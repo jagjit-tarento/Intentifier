@@ -15,8 +15,8 @@
 | Precompute intent centroid embeddings | Fine-tuning / training classifiers |
 | Embed probe via `hf` or `openai_compat` | Metrics beyond cosine distance |
 | Classify with cosine distance | Using intent `description` inside the centroid vector |
-| CLI: type / select / random from sentence bank | Shipping embedding artifacts in git |
-| Tabular run logs for model comparison | Multi-tenant HTTP service |
+| CLI: type / select / random / batch from sentence bank | Shipping embedding artifacts in git |
+| Tabular run logs + batch summary for model comparison | Multi-tenant HTTP service |
 
 ## Runtime
 

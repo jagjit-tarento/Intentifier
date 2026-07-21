@@ -10,7 +10,7 @@ Feature map and verify inventory for Intentifier. Must stay aligned with [as-bui
 |------|------|
 | `tests/unit/` | Mocked unit tests — collected by `make test` |
 | `tests/verify/` | Live / scripted verify — **not** pytest-collected |
-| `tests/fixtures/` | Mini intent banks (e.g. `intents_mini.yaml`) |
+| `tests/fixtures/` | Mini intent banks / sentences / gold (e.g. `intents_mini.yaml`) |
 
 ## Prerequisites
 
@@ -28,7 +28,8 @@ poetry run python -m tests.verify.verify_data_load_counts
 VERIFY_HF=0 poetry run python -m tests.verify.verify_precompute_hf_fixture
 VERIFY_HF=0 poetry run python -m tests.verify.verify_classify_fixture_intent
 VERIFY_HF=0 poetry run python -m tests.verify.verify_cli_classify_paths
-VERIFY_HF=1 poetry run python -m tests.verify.verify_cli_classify_paths
+VERIFY_HF=0 poetry run python -m tests.verify.verify_batch_benchmark_tsv
+VERIFY_HF=1 poetry run python -m tests.verify.verify_batch_benchmark_tsv
 poetry run python -m tests.verify.verify_all
 ```
 
@@ -47,7 +48,7 @@ poetry run python -m tests.verify.verify_all
 | OpenAI-compat embedder | `test_embedders.py` mocked | none | — |
 | Cosine classify | `test_cosine.py`, `test_classify.py` | `verify_classify_fixture_intent` | `VERIFY_HF=0` SKIP |
 | CLI + TSV logging | `test_logging_tsv.py`, `test_cli_args.py` | `verify_cli_classify_paths` | `VERIFY_HF=0` SKIP |
-| Batch / gold | planned W5 | planned W5 | — |
+| Batch + gold + summary | `test_gold.py`, `test_batch_summary.py`, `test_cli_args.py` | `verify_batch_benchmark_tsv` | `VERIFY_HF=0` SKIP |
 
 ## Verify inventory
 
@@ -57,5 +58,5 @@ poetry run python -m tests.verify.verify_all
 | `verify_precompute_hf_fixture` | W2 | **live** (PASS or SKIP) |
 | `verify_classify_fixture_intent` | W3 | **live** (PASS or SKIP) |
 | `verify_cli_classify_paths` | W4 | **live** (PASS or SKIP) |
+| `verify_batch_benchmark_tsv` | W5 | **live** (PASS or SKIP) |
 | `verify_all` aggregator | W1+ | **live** |
-| `verify_batch_benchmark_tsv` | W5 | planned |

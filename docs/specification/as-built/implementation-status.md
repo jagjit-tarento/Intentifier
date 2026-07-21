@@ -11,7 +11,7 @@
 | Pluggable embedders + precompute centroids | **Done** | W2 |
 | Cosine-distance classify pipeline | **Done** | W3 |
 | CLI type / select / random + Rich + TSV log | **Done** | W4 |
-| Batch benchmark + run comparison summary | Not started | W5 |
+| Batch benchmark + run comparison summary | **Done** | W5 |
 
 ## Verification matrix
 
@@ -22,7 +22,7 @@
 | embedders + precompute | yes | skip-or-pass | W2 |
 | classify cosine | yes | skip-or-pass | W3 — `test_cosine` / `test_classify`; `verify_classify_fixture_intent` PASS or `VERIFY_HF=0` SKIP |
 | CLI + results TSV | yes | skip-or-pass | W4 — `test_logging_tsv` / `test_cli_args`; `verify_cli_classify_paths` PASS or `VERIFY_HF=0` SKIP |
-| batch benchmark | — | — | W5 |
+| batch benchmark | yes | skip-or-pass | W5 — `test_gold` / `test_batch_summary` / CLI batch; `verify_batch_benchmark_tsv` PASS or `VERIFY_HF=0` SKIP |
 
 ## Testing harness
 
@@ -33,21 +33,22 @@ Initiative: [`INIT-INTENTIFIER-001`](../product/INIT-INTENTIFIER-001.md). Featur
 | Unit layout | `tests/unit/` |
 | Local gate | `make check` + `make test` — **no GitHub Actions** |
 | Live verify | `poetry run python -m tests.verify.verify_all` — requires `.env` |
-| Overlap policy | Unit: synthetic vectors / FakeEmbedder / mocked `classify` for CLI; verify: HF mini fixture classify/CLI or SKIP |
+| Overlap policy | Unit: synthetic vectors / FakeEmbedder / mocked `classify` for CLI; gold/summary math; verify: HF mini fixture or SKIP |
 | Classify | `intentifier.classify.classify` — top-k=3; mismatch refuse (embedder/model/hash/method) |
-| CLI | Typer `type` / `select --index` / `random --seed`; Rich table; append `results/runs.tsv` |
+| CLI | Typer `type` / `select --index` / `random --seed` / `batch`; Rich table; append `results/runs.tsv` |
+| Batch | Optional gold (`sentence<TAB>intent_id`); `summary_<run_id>.tsv`; fixture gold for verify |
 | HF stack | sentence-transformers + MiniLM |
 | `.env` | Required; not committed |
 | Artifacts | gitignored; precompute script W2 |
-| Results | gitignored; `runs.tsv` append-only (W4) |
+| Results | gitignored; `runs.tsv` + `summary_*.tsv` (W4–W5) |
 
 ## Deferred
 
 | Item | Reason |
 |------|--------|
 | GitHub Actions CI | Eng decision |
-| Batch / gold | W5 |
 | Live OpenAI verify | deferred |
 | Additional comparison metrics | v1 non-goal |
 | Description in centroid | ADR-002 |
 | Interactive select without `--index` | verify needs non-interactive flags |
+| Committed `data/sentences_gold.tsv` | optional; fixture gold used in verify |

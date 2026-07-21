@@ -1,0 +1,4 @@
+# sentence<TAB>intent_id — mini gold for W5 verify
+How far is Mysore from here?	distance
+Play a song on Spotify	music_play
+What time is it?	locale_time

@@ -10,6 +10,7 @@ REGISTERED = (
     "tests.verify.verify_precompute_hf_fixture",
     "tests.verify.verify_classify_fixture_intent",
     "tests.verify.verify_cli_classify_paths",
+    "tests.verify.verify_batch_benchmark_tsv",
 )
 
 

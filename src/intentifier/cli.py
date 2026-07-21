@@ -1,16 +1,19 @@
-"""Typer CLI — type / select / random classify + Rich + TSV log."""
+"""Typer CLI — type / select / random / batch classify + Rich + TSV log."""
 
 from __future__ import annotations
 
 import random
 from pathlib import Path
+from typing import Annotated
 
 import typer
 from rich.console import Console
 from rich.table import Table
 
+from intentifier.batch import BatchResult, make_run_id, run_batch
 from intentifier.classify import ClassifyError, Prediction, classify
 from intentifier.config import ConfigError, Settings
+from intentifier.data.gold import GoldDataError, GoldMap
 from intentifier.data.sentences import SentenceBank, SentenceDataError
 from intentifier.logging_tsv import append_run
 
@@ -117,7 +120,7 @@ def type_cmd(
 
 @app.command("select")
 def select_cmd(
-    index: int = typer.Option(..., "--index", help="0-based index into the sentence bank"),
+    index: Annotated[int, typer.Option("--index", help="0-based index into the sentence bank")],
 ) -> None:
     """Classify a sentence selected by index from the sentence bank."""
     try:
@@ -138,7 +141,7 @@ def select_cmd(
 
 @app.command("random")
 def random_cmd(
-    seed: int = typer.Option(..., "--seed", help="RNG seed for reproducible pick"),
+    seed: Annotated[int, typer.Option("--seed", help="RNG seed for reproducible pick")],
 ) -> None:
     """Classify a randomly chosen sentence from the bank (seeded)."""
     try:
@@ -150,6 +153,88 @@ def random_cmd(
         text = rng.choice(bank.sentences)
         run_classify_and_log(text, "random", settings)
     except (CliError, ClassifyError, ConfigError, SentenceDataError, OSError, ValueError) as exc:
+        _fail(str(exc))
+
+
+def _print_batch_summary(result: BatchResult) -> None:
+    table = Table(title=f"Batch summary ({result.run_id})")
+    table.add_column("intent_id", style="bold")
+    table.add_column("count")
+    table.add_column("correct_count")
+    table.add_column("accuracy")
+    for row in result.summary_rows:
+        table.add_row(
+            row.intent_id,
+            str(row.count),
+            str(row.correct_count),
+            row.accuracy_field if row.accuracy_field != "" else "—",
+        )
+    console.print(table)
+    console.print(f"Wrote {result.summary_path} ({len(result.probes)} probes)")
+
+
+def _default_gold_path() -> Path | None:
+    for candidate in (Path("data/sentences_gold.tsv"), Path.cwd() / "data" / "sentences_gold.tsv"):
+        if candidate.is_file():
+            return candidate
+    return None
+
+
+@app.command("batch")
+def batch_cmd(
+    gold: Annotated[
+        Path | None,
+        typer.Option(
+            "--gold",
+            help="Gold TSV (sentence<TAB>intent_id). Default: data/sentences_gold.tsv if present.",
+        ),
+    ] = None,
+    sentences: Annotated[
+        Path | None,
+        typer.Option(
+            "--sentences",
+            help="Sentence bank path (default: SENTENCES_PATH from .env)",
+        ),
+    ] = None,
+) -> None:
+    """Classify every sentence in the bank; optional gold accuracy + summary TSV."""
+    try:
+        settings = _load_settings()
+        sentences_path = (
+            _resolve_path(sentences)
+            if sentences is not None
+            else _resolve_path(settings.sentences_path)
+        )
+        bank = SentenceBank.load(sentences_path)
+        if not bank.sentences:
+            raise CliError(f"Sentence bank is empty: {bank.source_path}")
+
+        gold_path = gold if gold is not None else _default_gold_path()
+        gold_map: GoldMap | None = None
+        if gold_path is not None:
+            resolved_gold = _resolve_path(gold_path)
+            if not resolved_gold.is_file():
+                raise CliError(f"Gold file not found: {resolved_gold}")
+            gold_map = GoldMap.load(resolved_gold)
+
+        result = run_batch(
+            bank.sentences,
+            settings,
+            gold_map=gold_map,
+            run_id=make_run_id(),
+            artifacts_dir=_resolve_path(settings.artifacts_dir),
+            intents_path=_resolve_path(settings.intents_path),
+        )
+        _print_batch_summary(result)
+    except (
+        CliError,
+        ClassifyError,
+        ConfigError,
+        GoldDataError,
+        SentenceDataError,
+        OSError,
+        ValueError,
+    ) as exc:
         _fail(str(exc))
 
 

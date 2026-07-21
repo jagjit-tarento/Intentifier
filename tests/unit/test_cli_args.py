@@ -132,3 +132,31 @@ def test_help() -> None:
     assert "type" in result.output
     assert "select" in result.output
     assert "random" in result.output
+    assert "batch" in result.output
+
+
+def test_batch_dispatches_with_gold(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, fake_prediction: Prediction
+) -> None:
+    settings = _settings(tmp_path)
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr("intentifier.cli.Settings.load", lambda env_path=None: settings)
+    monkeypatch.setattr("intentifier.batch.classify", lambda text, **kwargs: fake_prediction)
+    monkeypatch.setattr("intentifier.batch.build_embedder", lambda settings: object())
+
+    gold = tmp_path / "gold.tsv"
+    gold.write_text("How far is Mysore from here?\tdistance\n", encoding="utf-8")
+    sentences = tmp_path / "sentences.txt"
+
+    result = runner.invoke(
+        app,
+        ["batch", "--sentences", str(sentences), "--gold", str(gold)],
+    )
+    assert result.exit_code == 0, result.output
+    assert "Batch summary" in result.output or "__overall__" in result.output
+    runs = (tmp_path / "results" / "runs.tsv").read_text(encoding="utf-8").splitlines()
+    assert len(runs) == 4  # header + 3 sentences
+    assert all("\tbatch\t" in line for line in runs[1:])
+    summaries = list((tmp_path / "results").glob("summary_*.tsv"))
+    assert len(summaries) == 1
+    assert "__overall__" in summaries[0].read_text(encoding="utf-8")
