@@ -27,7 +27,8 @@ make test
 poetry run python -m tests.verify.verify_data_load_counts
 VERIFY_HF=0 poetry run python -m tests.verify.verify_precompute_hf_fixture
 VERIFY_HF=0 poetry run python -m tests.verify.verify_classify_fixture_intent
-VERIFY_HF=1 poetry run python -m tests.verify.verify_classify_fixture_intent
+VERIFY_HF=0 poetry run python -m tests.verify.verify_cli_classify_paths
+VERIFY_HF=1 poetry run python -m tests.verify.verify_cli_classify_paths
 poetry run python -m tests.verify.verify_all
 ```
 
@@ -45,7 +46,8 @@ poetry run python -m tests.verify.verify_all
 | HF embedder | — | `verify_precompute_hf_fixture` | `VERIFY_HF=0` SKIP |
 | OpenAI-compat embedder | `test_embedders.py` mocked | none | — |
 | Cosine classify | `test_cosine.py`, `test_classify.py` | `verify_classify_fixture_intent` | `VERIFY_HF=0` SKIP |
-| CLI / TSV / batch | planned W4–W5 | planned W4–W5 | — |
+| CLI + TSV logging | `test_logging_tsv.py`, `test_cli_args.py` | `verify_cli_classify_paths` | `VERIFY_HF=0` SKIP |
+| Batch / gold | planned W5 | planned W5 | — |
 
 ## Verify inventory
 
@@ -54,6 +56,6 @@ poetry run python -m tests.verify.verify_all
 | `verify_data_load_counts` | W1 | **live** |
 | `verify_precompute_hf_fixture` | W2 | **live** (PASS or SKIP) |
 | `verify_classify_fixture_intent` | W3 | **live** (PASS or SKIP) |
+| `verify_cli_classify_paths` | W4 | **live** (PASS or SKIP) |
 | `verify_all` aggregator | W1+ | **live** |
-| `verify_cli_classify_paths` | W4 | planned |
 | `verify_batch_benchmark_tsv` | W5 | planned |

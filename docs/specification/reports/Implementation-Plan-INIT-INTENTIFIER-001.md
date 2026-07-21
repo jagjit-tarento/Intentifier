@@ -1,39 +1,41 @@
 ---
-goal: INIT-INTENTIFIER-001 — implementation plan (W3 executable slice)
+goal: INIT-INTENTIFIER-001 — implementation plan (W5 executable slice)
 initiative: INIT-INTENTIFIER-001
 status: Planned
 date_created: 2026-07-21
 updated: 2026-07-21
-active_wave: W3
+active_wave: W5
 source_spec: docs/specification/product/INIT-INTENTIFIER-001.md
 feasibility_report: docs/specification/reports/Feasibility-Report-INIT-INTENTIFIER-001.md
 ---
 
 # Implementation plan — INIT-INTENTIFIER-001
 
-**Base branch:** `main`.  
+**Base branch:** `main` (after **W4 merge**).  
 **PR rule:** one wave = one branch = one PR. Update as-built + `tests/README.md` in the **same PR** as code.
 
-**Active slice:** **W3** (W0–W2 **Done** on `main`; W2 @ `37b519e`).
+**Active slice:** **W5** (W0–W4 **Done** on `feature/INIT-INTENTIFIER-001-w4-cli-logging` working tree; land W4 before opening W5).
 
 ## Locked decisions
 
 | Topic | Decision |
 |-------|----------|
 | GitHub Actions | Not required |
-| `.env` | Required |
-| Duplicate examples | Dedupe + warn |
-| `verify_all` | Registered scripts only |
-| `OPENAI_API_KEY` | Only for `openai_compat` |
-| W2 HF verify | PASS or SKIP (`VERIFY_HF=0`) |
-| Centroids | Examples only; L2-normalized at write (W2) |
-| **W3 top-k** | **3** (matches `top3_intents` contract) |
-| **W3 probe vectors** | **L2-normalize** before cosine (ADR-002) |
-| **W3 distance** | \(d = 1 - \cos\); predicted = argmin |
-| **W3 mismatch guard** | Refuse if Settings `embedder` / `embedding_model` ≠ meta, or current intents file hash ≠ `meta.intents_hash`, or `COMPARISON_METHOD` ≠ `cosine_distance` / ≠ meta `comparison_method_default` when present |
-| **W3 verify** | **Live HF**: precompute `tests/fixtures/intents_mini.yaml` → classify a known example string → expect that intent; honor `VERIFY_HF=0` → SKIP exit 0 (same pragmatism as W2) |
-| **W3 units** | Synthetic vectors / FakeEmbedder — **no network** |
-| Out of W3 | CLI, TSV logging, batch (W4–W5) |
+| Prerequisite | **W4 committed/merged** (CLI + `logging_tsv` + Typer entry) |
+| CLI | Typer `batch` command; optional `--gold PATH` |
+| Default gold path | `data/sentences_gold.tsv` — use if file exists and `--gold` omitted; else predictions-only |
+| Gold join | Exact match after `strip()` on sentence text |
+| Gold seed | **Fixture-only** for verify (`tests/fixtures/`); no required committed `data/sentences_gold.tsv` |
+| Runs TSV | Each probe → `append_run(..., input_mode="batch", gold_intent=…, correct=true\|false\|"")` |
+| Summary file | `results/summary_<run_id>.tsv` |
+| `run_id` | UTC slug `YYYYMMDDTHHMMSSZ` (filesystem-safe) |
+| Summary columns | `intent_id`, `count`, `correct_count`, `accuracy` — one row per predicted intent; final row `intent_id=__overall__` with totals (accuracy empty if no gold) |
+| Accuracy | Only when gold present for that probe; overall = correct/labeled; unlabeled probes excluded from accuracy denom |
+| Rich | Print batch summary table (counts + overall accuracy if any gold) |
+| W5 verify | Mini fixture bank + optional gold → runs + summary; **PASS or SKIP** (`VERIFY_HF=0`) |
+| W5 units | Gold parse/join; summary/accuracy math; CLI `batch` with mocked `classify` — **no network** |
+| Docs | Fix `00-service-profile` in-scope to include batch |
+| Out of W5 | New metrics; OpenAI live verify; GitHub Actions; interactive UX |
 
 ---
 
@@ -41,99 +43,90 @@ feasibility_report: docs/specification/reports/Feasibility-Report-INIT-INTENTIFI
 
 | ID | Source | Summary | Status |
 |----|--------|---------|--------|
-| REQ-W0 | INIT § W0 | Scaffold | **Done** |
-| REQ-W1 | INIT W1 | Loaders + Settings | **Done** |
-| REQ-W2 | INIT W2; ADR-001 | Embedders + precompute | **Done** |
-| REQ-W3 | INIT W3; ADR-002; contracts §4 S5 | Cosine classify + mismatch | **Active** |
-| REQ-W4 | INIT W4 | CLI + TSV | Planned |
-| REQ-W5 | INIT W5 | Batch | Planned |
+| REQ-W0 … W4 | INIT | Scaffold → CLI/TSV | **Done** (land W4 first) |
+| REQ-W5 | INIT W5; S6/S7; contracts §2 gold + §5 | Batch + optional gold + summary | **Active** |
 
 ---
 
 ## 2. Implementation phases
 
-### Phases W0–W2 — **DONE**
+### Phases W0–W4 — **DONE** (prerequisite)
 
-W2 delivered: embedders, `compute_centroids`, artifacts npz/meta, `precompute_intent_embeddings.py`, `verify_precompute_hf_fixture`.
+Reuse: `classify()`, `logging_tsv.append_run`, Typer `cli.py`, SentenceBank, Settings.
 
 ---
 
-### Phase W3 — Cosine classify — **EXECUTE NEXT**
+### Phase W5 — Batch benchmark — **EXECUTE NEXT**
 
-**GOAL-W3:** Load centroids; guard env/artifact mismatch; embed probe; cosine-distance top-3 prediction.
+**GOAL-W5:** `intentifier batch` over sentence bank; optional gold labels; append `runs.tsv` with gold/correct; write `summary_<run_id>.tsv`; Rich summary.
 
-**Branch:** `feature/INIT-INTENTIFIER-001-w3-classify`
+**Branch:** `feature/INIT-INTENTIFIER-001-w5-batch-benchmark` (from `main` **after W4 merge**)
 
 | Task | Description | Done when |
 |------|-------------|-----------|
-| TASK-W3-01 | `ComparisonEngine` protocol: `rank(probe, centroids, intent_ids) -> list[(intent_id, distance)]` sorted ascending by distance | `compare/base.py` |
-| TASK-W3-02 | `CosineDistanceEngine`: L2-normalize probe if needed; \(d_i = 1 - q\cdot c_i\) for unit centroids; return full ranking | Pure NumPy; unit with known vectors |
-| TASK-W3-03 | `build_comparison_engine(settings)` — only `cosine_distance`; else error | Factory |
-| TASK-W3-04 | `assert_artifacts_match(settings, meta, intents_path)` — check embedder, embedding_model, intents_hash, comparison_method | Raises clear `ClassifyError` / `ValueError` |
-| TASK-W3-05 | `classify(text, *, settings, artifacts_dir) -> Prediction` — load artifacts, mismatch guard, `build_embedder`, embed+normalize probe, cosine rank, top_k=3 | Dataclass: `intent_id`, `distance`, `top_k: list[tuple[str,float]]` |
-| TASK-W3-06 | Units: `test_cosine.py`, `test_classify.py` (fake embedder + temp artifacts; mismatch cases) | `make test` green, no network |
-| TASK-W3-07 | `verify_classify_fixture_intent.py`: if `VERIFY_HF=0` SKIP exit 0; else Settings+`.env`, HfEmbedder, precompute mini fixture to temp dir, classify `"How far is Mysore from here?"` (or first `distance` example) → expect `distance` | PASS or SKIP |
-| TASK-W3-08 | Register in `verify_all.REGISTERED` | Aggregator runs W3 script |
-| TASK-W3-09 | As-built W3 Done; tests README; README one-liner that classify API exists (CLI still W4) | Docs updated |
+| TASK-W5-01 | `data/gold.py` — load TSV `sentence<TAB>intent_id`; skip blank/`#`; reject duplicate sentences; map `dict[str, str]` keyed by stripped sentence | Unit roundtrip + error cases |
+| TASK-W5-02 | `batch.py` — `run_batch(sentences, settings, gold_map\|None, run_id)` → for each sentence call `classify`, resolve gold via exact stripped key, set `correct` to `true`/`false`/``; `append_run` with `input_mode=batch`; aggregate summary rows; write `summary_<run_id>.tsv` | Units prove accuracy math without HF |
+| TASK-W5-03 | Summary writer — header `intent_id\tcount\tcorrect_count\taccuracy`; per predicted intent; `__overall__` row | Fixture assertions |
+| TASK-W5-04 | Typer `batch`: `--gold` optional Path; default path if exists else None; `--sentences` optional override else Settings; generate `run_id`; Rich table of summary | `poetry run intentifier batch --help` |
+| TASK-W5-05 | Units: `test_gold.py`, `test_batch_summary.py`, extend `test_cli_args.py` (batch + mock classify) | `make test` green, no network |
+| TASK-W5-06 | Fixture: `tests/fixtures/sentences_mini.txt` + `sentences_gold_mini.tsv` aligned to `intents_mini.yaml` examples | Files committed |
+| TASK-W5-07 | `verify_batch_benchmark_tsv.py`: if `VERIFY_HF=0` SKIP; else precompute mini intents, batch over mini sentences **with gold**, assert exit 0, ≥N runs rows with `input_mode=batch`, summary file exists with `__overall__` and accuracy in (0,1] | PASS or SKIP |
+| TASK-W5-08 | Register in `verify_all` | Aggregator includes W5 |
+| TASK-W5-09 | As-built W5 Done; tests README; README batch examples; `00-service-profile` add batch to in-scope CLI | Docs updated |
 
-**Explicitly out of W3:** Typer CLI, Rich tables, `results/runs.tsv`, batch benchmark.
+**Explicitly out of W5:** new comparison engines; committing full `data/sentences_gold.tsv`; GitHub Actions.
 
-#### Files (W3)
+#### Files (W5)
 
 | ID | Path | Action |
 |----|------|--------|
-| FILE-W3-01 | `src/intentifier/compare/__init__.py` | create |
-| FILE-W3-02 | `src/intentifier/compare/base.py` | create |
-| FILE-W3-03 | `src/intentifier/compare/cosine.py` | create |
-| FILE-W3-04 | `src/intentifier/compare/factory.py` | create |
-| FILE-W3-05 | `src/intentifier/classify.py` | create |
-| FILE-W3-06 | `tests/unit/test_cosine.py` | create |
-| FILE-W3-07 | `tests/unit/test_classify.py` | create |
-| FILE-W3-08 | `tests/verify/verify_classify_fixture_intent.py` | create |
-| FILE-W3-09 | `tests/verify/verify_all.py` | edit |
-| FILE-W3-10 | as-built + `tests/README.md` + `README.md` | edit |
+| FILE-W5-01 | `src/intentifier/data/gold.py` | create |
+| FILE-W5-02 | `src/intentifier/batch.py` | create |
+| FILE-W5-03 | `src/intentifier/cli.py` | edit — `batch` command |
+| FILE-W5-04 | `tests/unit/test_gold.py` | create |
+| FILE-W5-05 | `tests/unit/test_batch_summary.py` | create |
+| FILE-W5-06 | `tests/unit/test_cli_args.py` | edit — batch cases |
+| FILE-W5-07 | `tests/fixtures/sentences_mini.txt` | create |
+| FILE-W5-08 | `tests/fixtures/sentences_gold_mini.tsv` | create |
+| FILE-W5-09 | `tests/verify/verify_batch_benchmark_tsv.py` | create |
+| FILE-W5-10 | `tests/verify/verify_all.py` | edit |
+| FILE-W5-11 | as-built + `tests/README.md` + `README.md` + `00-service-profile.md` | edit |
 
-Reuse (no rewrite): `artifacts.load_artifacts`, `hash_intents_file`, `centroid.l2_normalize`, `embedders.build_embedder`, `config.Settings`, `data.IntentBank`.
-
-#### Tests (W3)
+#### Tests (W5)
 
 | ID | Layer | Command | Proves |
 |----|-------|---------|--------|
-| TEST-W3-U | unit | `make check && make test` | Cosine argmin/top-3; mismatch refuse; FakeEmbedder classify |
-| TEST-W3-V | verify | `VERIFY_HF=0 poetry run python -m tests.verify.verify_classify_fixture_intent` | SKIP exit 0 |
-| TEST-W3-V-live | verify | `VERIFY_HF=1 poetry run python -m tests.verify.verify_classify_fixture_intent` | Expected intent on fixture probe |
-| TEST-W3-ALL | verify | `poetry run python -m tests.verify.verify_all` | W1–W3 registered |
+| TEST-W5-U | unit | `make check && make test` | Gold parse/join; summary/accuracy; CLI batch dispatch |
+| TEST-W5-V | verify | `VERIFY_HF=0 poetry run python -m tests.verify.verify_batch_benchmark_tsv` | SKIP exit 0 |
+| TEST-W5-V-live | verify | `VERIFY_HF=1 poetry run python -m tests.verify.verify_batch_benchmark_tsv` | Batch rows + summary + accuracy |
+| TEST-W5-ALL | verify | `poetry run python -m tests.verify.verify_all` | W1–W5 |
 
-#### Prediction shape (normative)
+#### Summary TSV (normative)
 
 ```text
-Prediction(
-  intent_id: str,
-  distance: float,
-  top_k: list[tuple[str, float]]  # length <= 3, ascending distance
-)
+intent_id	count	correct_count	accuracy
+distance	2	2	1.0
+music_play	1	0	0.0
+__overall__	3	2	0.6666666666666666
 ```
 
-#### Mismatch matrix (normative)
+- `count` = probes whose **predicted** intent is this id  
+- `correct_count` / `accuracy` only count probes that had gold; if an intent row has zero gold-labeled probes, `correct_count=0` and `accuracy=` empty  
+- `__overall__`: `count` = all probes; `correct_count` / `accuracy` over gold-labeled probes only (if zero gold, leave accuracy empty)
 
-| Condition | Result |
-|-----------|--------|
-| meta.embedder ≠ settings.embedder | refuse |
-| meta.embedding_model ≠ settings.embedding_model | refuse |
-| hash(intents file) ≠ meta.intents_hash | refuse |
-| settings.comparison_method ≠ cosine_distance | refuse |
-| meta.comparison_method_default present and ≠ settings.comparison_method | refuse |
-| artifacts missing | refuse / FileNotFoundError |
+#### CLI UX (normative)
 
----
+```bash
+poetry run intentifier batch
+poetry run intentifier batch --gold tests/fixtures/sentences_gold_mini.tsv
+poetry run intentifier batch --sentences data/sentences.txt --gold data/sentences_gold.tsv
+```
 
-### Phase W4 — CLI + TSV (outline)
+Errors: missing `.env`, missing/mismatch artifacts, bad gold file → non-zero + clear message.
 
-Typer `type` / `select` / `random`; Rich table; append `results/runs.tsv`; call `classify()`.
+#### Model-swap note (S5 already live)
 
-### Phase W5 — Batch (outline)
-
-Batch over sentences + optional gold; summary TSV.
+README one-liner: changing `EMBEDDER`/`EMBEDDING_MODEL` requires re-precompute before batch (mismatch refused) — document under batch section; no new code.
 
 ---
 
@@ -141,12 +134,11 @@ Batch over sentences + optional gold; summary TSV.
 
 | ID | Dependency | Blocks |
 |----|------------|--------|
-| DEP-01 | W0–W2 **Done** | — |
-| DEP-02 | W3 `classify()` | W4 CLI / W5 batch |
-| DEP-03 | `.env` + (for live verify) HF model | W3 live verify |
+| DEP-01 | W0–W4 **Done and merged** | W5 branch |
+| DEP-02 | `.env` + artifacts (live verify) | W5 live verify |
 
 ```text
-W0 → W1 → W2 (done) → W3 (next) → W4 → W5
+W0 → W1 → W2 → W3 → W4 (done; merge) → W5 (next) → closure
 ```
 
 ---
@@ -155,19 +147,19 @@ W0 → W1 → W2 (done) → W3 (next) → W4 → W5
 
 | ID | Risk | Mitigation |
 |----|------|------------|
-| RISK-01 | Live classify verify needs HF | `VERIFY_HF=0` SKIP; units always green |
-| RISK-02 | Fixture probe ambiguous across intents | Use exact example from mini `distance` intent |
-| RISK-03 | Forgetting probe L2-norm | Unit asserts distance formula on normalized vectors |
+| RISK-01 | HF slow on full bank | Verify uses mini fixture only; `VERIFY_HF=0` SKIP |
+| RISK-02 | Gold join surprises | Exact strip match; unit tests for miss → empty gold/`correct` |
+| RISK-03 | W4 not on main | Do not open W5 PR until W4 merged |
+| RISK-04 | Summary accuracy denom ambiguity | Locked: unlabeled excluded from accuracy |
 
 ---
 
-## 5. Out of scope (W3)
+## 5. Out of scope (W5)
 
-- CLI / Rich / TSV (W4)
-- Batch / gold accuracy (W5)
-- New comparison metrics
-- Live OpenAI classify verify
+- New comparison metrics / OpenAI live verify
+- Required committed `data/sentences_gold.tsv`
 - GitHub Actions
+- Changing cosine / centroid math
 
 ---
 
@@ -185,18 +177,15 @@ work:
   - id: W2
     status: done
   - id: W3
-    title: "[W3] Cosine-distance classify pipeline"
-    branch: feature/INIT-INTENTIFIER-001-w3-classify
-    verify: "make check && make test && poetry run python -m tests.verify.verify_classify_fixture_intent"
-    merge_gate: "units green; verify PASS or SKIP (VERIFY_HF=0)"
+    status: done
   - id: W4
-    title: "[W4] CLI type/select/random and TSV logging"
+    status: done   # land on main before W5
     branch: feature/INIT-INTENTIFIER-001-w4-cli-logging
-    verify: "make check && make test && poetry run python -m tests.verify.verify_cli_classify_paths"
   - id: W5
     title: "[W5] Batch benchmark and run comparison summary"
     branch: feature/INIT-INTENTIFIER-001-w5-batch-benchmark
     verify: "make check && make test && poetry run python -m tests.verify.verify_batch_benchmark_tsv"
+    merge_gate: "units green; verify PASS or SKIP (VERIFY_HF=0)"
 ```
 
 ---
@@ -206,14 +195,14 @@ work:
 | Check | Status |
 |-------|--------|
 | P1 Every wave has ≥1 REQ | PASS |
-| P2 Every REQ has ≥1 TASK | PASS (W3 detailed) |
+| P2 Every REQ has ≥1 TASK | PASS (W5 detailed) |
 | P3 Every TASK has FILE paths | PASS |
 | P4 Every TASK has done when | PASS |
 | P5 Test commands named | PASS |
 | P6 No scope beyond INIT | PASS |
-| P7 Feasibility addressed | PASS — SF1 plan expanded; SF2 HF+skip; top-k=3; probe L2 |
+| P7 Feasibility addressed | PASS — batch CLI; gold join; summary schema; HF skip; fixture-only gold; W4 merge first |
 | P8 Wave order documented | PASS |
-| P9 As-built/README in same PR | PASS (TASK-W3-09) |
-| P10 Self-contained for W3 | PASS |
+| P9 As-built/README in same PR | PASS (TASK-W5-09) |
+| P10 Self-contained for W5 | PASS |
 
-**Next action:** `/pre-implement` W3 → implement TASK-W3-01…09 on `feature/INIT-INTENTIFIER-001-w3-classify`.
+**Next action:** Commit/merge W4 → `/pre-implement` W5 → implement TASK-W5-01…09 on `feature/INIT-INTENTIFIER-001-w5-batch-benchmark`.

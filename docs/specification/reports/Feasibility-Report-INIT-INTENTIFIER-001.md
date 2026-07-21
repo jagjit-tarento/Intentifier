@@ -1,128 +1,133 @@
-# Feasibility report — INIT-INTENTIFIER-001 (W3)
+# Feasibility report — INIT-INTENTIFIER-001 (W5)
 
 | Field | Value |
 |-------|-------|
 | Initiative | INIT-INTENTIFIER-001 |
-| Spec | [docs/specification/product/INIT-INTENTIFIER-001.md](../product/INIT-INTENTIFIER-001.md) (wave **W3**) |
-| Repo | `/home/vigil/Workspace/Intentifier` (`jagjit-tarento/Intentifier`) |
+| Spec | [docs/specification/product/INIT-INTENTIFIER-001.md](../product/INIT-INTENTIFIER-001.md) (wave **W5**) |
+| Repo | Intentifier |
 | Date | 2026-07-21 |
-| Branch | `main` @ `37b519e` |
-| Review scope | **W3 only** — cosine-distance classify + artifact/env mismatch guard |
-| Prior | W0–W2 **Done**; this file supersedes prior wave feasibility at same path |
-| Canon | ADR-002; ADR-001 mismatch rule; contracts §4 invalidation; plan Phase W3 (outline only) |
+| Branch | `feature/INIT-INTENTIFIER-001-w4-cli-logging` (W4 code present, **uncommitted**; `main` HEAD W3 `@e11d872`) |
+| Review scope | **W5 only** — batch benchmark over sentence bank + optional gold + summary TSV |
+| Canon | contracts §2 gold + §5 summary; INIT S6/S7; plan Phase W5 (outline) |
 
 ## Summary
 
-**W3 is buildable** and comparatively low risk: W2 already ships L2-normalized centroids, `load_artifacts`, embedders, and `intents_hash` in `meta.json`. Expected gaps: no `compare/`, `classify.py`, or `verify_classify_fixture_intent`. **0 Critical**. Main process gap: implementation plan **Phase W3 is still an outline** — expand via `/spec-implementation-plan` before coding. Decide whether live verify needs HF (precompute mini + classify example) or may use in-process FakeEmbedder artifacts for a network-free verify.
+**W5 is buildable** once **W4 lands** (Typer CLI + `logging_tsv` + `classify`). Expected gaps: no `batch` command, no gold loader, no summary writer, no `verify_batch_benchmark_tsv`, no `data/sentences_gold.tsv`. Contracts already define optional gold (`sentence<TAB>intent_id`) and `results/summary_<run_id>.tsv` at a high level. **0 Critical** for planning. Process gap: Phase W5 is outline-only — expand with `/spec-implementation-plan` before coding. Design risks: underspecified summary columns; gold join rules; live batch over full bank is slow — reuse mini fixture + `VERIFY_HF=0` SKIP.
 
-**Findings:** 6 total (0 Critical, 2 Should fix, 2 Verify, 2 Gap)
+**Findings:** 7 total (0 Critical, 3 Should fix, 2 Verify, 2 Gap)
 
 ## Baseline snapshot (F1)
 
 | Area | Current state | Evidence |
 |------|---------------|----------|
-| Unit tests | 19 — smoke, data, config, centroid, artifacts, mocked openai | `tests/unit/`; **no** classify/cosine tests |
-| Live verify | W1 counts + W2 HF fixture (skip-or-pass) | `verify_all` REGISTERED; **no** `verify_classify_fixture_intent` |
-| As-built | Classify **Not started** | [implementation-status.md](../as-built/implementation-status.md) L12, L23 |
-| Source | config, data, embedders, centroid, artifacts | `NO_CLASSIFY`, `NO_COMPARE` |
-| Artifacts API | `load_artifacts` / `save_artifacts` / `hash_intents_file` | [artifacts.py](../../../src/intentifier/artifacts.py) |
-| Settings | `COMPARISON_METHOD` only `cosine_distance` | [config.py](../../../src/intentifier/config.py) |
+| Unit tests | 11 modules incl. CLI/TSV (`test_cli_args`, `test_logging_tsv`); no batch/summary/gold | `tests/unit/`; `pyproject.toml` `testpaths=["tests/unit"]` |
+| Live verify | W1–W4 registered; `verify_batch_benchmark_tsv` **absent** | `tests/verify/verify_all.py` L8–13; `tests/README.md` L61 |
+| As-built | W0–W4 **Done** (on this branch tree); W5 **Not started** | `implementation-status.md` L9–14, L25 |
+| W4 prerequisite | CLI/TSV exist in working tree but **not committed** | `git status` untracked `cli.py` / `logging_tsv.py`; HEAD still W3 |
+| Gold data | No `data/sentences_gold.tsv` | `data/` has only `intents.yaml`, `sentences.txt` |
+| Reuse | `classify()`, `append_run(..., gold_intent=, correct=)`, SentenceBank | `src/intentifier/classify.py`, `logging_tsv.py`, `data/sentences.py` |
 
-## Traceability matrix (W3)
+## Traceability matrix (W5)
 
 | Spec ref / wave | Spec claim | Code evidence | Unit | Verify | Status |
 |-----------------|------------|---------------|------|--------|--------|
-| ADR-002 CosineDistanceEngine | \(d=1-\cos\); argmin; top-k | none | known vectors | — | **gap** |
-| ADR-002 ComparisonEngine protocol | Plugin seam; only cosine in v1 | none | — | — | **gap** |
-| Pipeline classify | Embed probe → compare to centroids | none | fake embedder + vectors | fixture string → intent | **gap** |
-| Contracts §4 / S5 mismatch | Refuse if embedder/model/`intents_hash` ≠ meta | none | mismatch cases | optional smoke | **gap** |
-| INIT W3 verify | `verify_classify_fixture_intent` | none | — | planned | **gap** |
-| W2 prerequisite | Centroids + load + embedders | present | yes | yes | **exists** |
+| INIT W5 / S6 | Batch mode + summary; accuracy when gold | none | planned accuracy math | `verify_batch_benchmark_tsv` planned | **gap** |
+| contracts §2 | Optional `data/sentences_gold.tsv` | file absent; no loader | — | — | **gap** |
+| contracts §5 | `input_mode=batch`; gold/correct columns; `summary_<run_id>.tsv` | TSV columns exist; gold always `""` in CLI; no summary file | `test_logging_tsv` (empty gold OK) | — | **partial** |
+| INIT L115 | Unit: accuracy math; Verify: fixture bank → TSV + summary | none | none | none | **gap** |
+| 00-service-profile | In-scope CLI lists type/select/random only | L18 omits batch | — | — | **drift** |
+| As-built W5 | Not started | aligned | — | — | **aligned** |
 
 ## Findings by severity
 
 ### Critical
 
-| ID | Check | Finding | Evidence |
-|----|-------|---------|----------|
-| — | — | None | — |
+_None._
 
 ### Should fix
 
 | ID | Check | Finding | Evidence |
 |----|-------|---------|----------|
-| SF1 | F6 | Plan **Phase W3 is outline-only** (“Load artifacts; refuse mismatch; cosine top-k…”) — not executable TASK/FILE tables. Refresh `/spec-implementation-plan` W3 before implement. | [Implementation-Plan](Implementation-Plan-INIT-INTENTIFIER-001.md) L132–134; DEP still says “W2 (next)” L157 |
-| SF2 | F3 / F8 | Spec does **not** define `VERIFY_HF` skip for W3 classify verify (unlike W2). Clarify: live HF required for verify, or allow FakeEmbedder end-to-end verify without network. | INIT L100, L113; W2 skip only on precompute verify |
+| SF1 | F6 | Plan **Phase W5 is outline-only** — need TASK/FILE/TEST before coding. | [Implementation-Plan](Implementation-Plan-INIT-INTENTIFIER-001.md) L115–117; DEP still “W4 (next)” L130 |
+| SF2 | F5/F10 | **W4 not committed/merged** — W5 implementation blocked until W4 lands on base branch. As-built marks W4 Done on this working tree only. | `git status` untracked CLI; HEAD `e11d872` W3; as-built L13 |
+| SF3 | F6 | `00-service-profile` in-scope CLI omits **batch** while INIT S6/W5 require it — docs drift. | [00-service-profile.md](../product/00-service-profile.md) L18 vs INIT L102, L160 |
 
 ### Verify
 
 | ID | Check | Finding | Evidence |
 |----|-------|---------|----------|
-| V1 | F7 | Keep overlap clean: unit = distance matrix / mismatch on synthetic vectors; verify = one fixture string → expected intent (do not re-assert all cosine edge cases). | INIT L124; ownership table L113 |
-| V2 | F10 | ADR-002: L2-normalize **probe** as well as centroids before distance — ensure classify does this (centroids already normalized at W2 write). | ADR-002 L24–28; [centroid.py](../../../src/intentifier/centroid.py) `l2_normalize` |
+| V1 | F7 | Unit: summary aggregation + gold accuracy math (no HF). Verify: mini fixture bank → `runs.tsv` batch rows + `summary_*.tsv` (or SKIP). Do not re-test cosine edges. | INIT L115, L124 overlap rule |
+| V2 | F8 | Live batch embeds N probes — lock **PASS or SKIP** via `VERIFY_HF=0`; keep verify bank small (fixture sentences, not full 40). | W2–W4 precedent; as-built skip-or-pass |
 
-### Gap (informational)
+### Gap
 
 | ID | Check | Finding | Evidence |
 |----|-------|---------|----------|
-| G1 | F2–F4 | No classify/compare modules — correct pre-W3. | F1 |
-| G2 | F5 | As-built W3 Not started — **aligned**. | as-built L12, L23 |
+| G1 | F2–F4 | No batch CLI / gold loader / summary module — correct pre-W5. | `src/intentifier/cli.py` commands type/select/random only |
+| G2 | F10 | Summary schema underspecified: “per-intent counts and overall accuracy” — no column list / `run_id` format. | contracts §5 L136 |
 
-## Impact surface (W3 implementation)
+## Impact surface (W5 implementation)
 
 | Wave / area | Likely files/modules | Test touch |
 |-------------|----------------------|------------|
-| Compare | `src/intentifier/compare/base.py`, `cosine.py` | `test_cosine.py` |
-| Classify | `src/intentifier/classify.py` — load artifacts, mismatch guard, embed probe, top-k | `test_classify.py` |
-| Factory | comparison engine from `Settings.comparison_method` | thin unit |
-| Verify | `verify_classify_fixture_intent.py`; register in `verify_all` | mini fixture + embedder |
-| Docs | as-built W3; tests README feature map | same PR |
+| Gold load | `src/intentifier/data/gold.py` (or extend sentences) | `test_gold.py` |
+| Batch + summary | `src/intentifier/batch.py` or CLI-local helpers | `test_batch_summary.py` (accuracy math) |
+| CLI | `src/intentifier/cli.py` — `batch` command | `test_cli_args.py` (mock classify) |
+| TSV | reuse `logging_tsv.append_run` with gold/correct | extend `test_logging_tsv` |
+| Optional seed | `data/sentences_gold.tsv` and/or `tests/fixtures/` | verify only |
+| Verify | `tests/verify/verify_batch_benchmark_tsv.py` + `verify_all` | HF SKIP policy |
+| Docs | as-built W5; tests README; README batch usage; optionally 00-service-profile | same PR |
 
-**Not in W3:** CLI, TSV logging (W4), batch (W5).
+**Not in W5:** new comparison metrics; OpenAI live verify; GitHub Actions; interactive UX.
 
 ## Risks & assumptions
 
 | ID | Risk / assumption | Mitigation |
 |----|-------------------|------------|
-| A1 | Verify needs artifacts that match current embedder | Build from `intents_mini.yaml` in verify (precompute then classify) or inject FakeEmbedder |
-| A2 | Default top-k = 3 (matches `top3_intents` in results contract) | Lock in plan; W4 logs later |
-| A3 | Mismatch checks: `embedder`, `embedding_model`, `intents_hash` vs current Settings + intents file | Hard error with clear message (S5) |
-| A4 | No new deps beyond NumPy (already present) | Effort low vs W2 |
+| A1 | Full-bank HF batch too slow for verify | Mini sentence list + fixture intents; `VERIFY_HF=0` SKIP |
+| A2 | Gold sentence join ambiguous (whitespace/case) | Lock exact match after strip; unit-test mismatches → empty gold |
+| A3 | Summary columns undefined → flaky verify | Lock columns in plan (e.g. intent_id, n, n_correct, accuracy + overall row) |
+| A4 | W4 unmerged | Commit/push/merge W4 before W5 branch from updated base |
+| A5 | Optional gold absent | Spec already: predictions-only, no accuracy — verify both paths or gold-present path only |
 
 ## Recommended spec / plan edits
 
-- Expand Phase W3 TASK/FILE/TEST in implementation plan (SF1).
-- Document W3 verify strategy: HF live vs FakeEmbedder (SF2).
-- State top-k default = 3 and probe L2-normalize (V2).
+- Expand Phase W5 TASK/FILE/TEST (`/spec-implementation-plan` W5).
+- Add **batch** to `00-service-profile` in-scope CLI (or explicitly “W5”).
+- Normative summary TSV columns + `run_id` generation (ISO timestamp or UUID).
+- Document gold match rule and optional `--gold` / default `data/sentences_gold.tsv`.
+- Land W4 on `main` before opening W5 PR.
 
 ## PM questions
 
 ### Blocking
 
-_None for starting W3 planning under FakeEmbedder-or-HF verify._
+_None for starting W5 **planning** after W4 is committed, under defer assumptions below._
 
 ### Defer
 
-1. **W3 verify network?** Prefer (A) live HF: precompute mini fixture then classify a known example string, or (B) network-free: FakeEmbedder + temp artifacts in verify? *(Assumption: **A** for realism, with optional **B**-style coverage only in unit tests.)*
-2. **top-k default?** *(Assumption: **3**.)*
-3. **Mismatch on `COMPARISON_METHOD`?** Meta has `comparison_method_default`; refuse if Settings method ≠ meta / ≠ cosine? *(Assumption: refuse if Settings ≠ `cosine_distance` or ≠ meta default when present.)*
-4. Expand W3 plan before code? *(Assumption: **yes** — `/spec-implementation-plan` W3 next.)*
+1. **CLI shape:** `intentifier batch` with optional `--gold PATH` (default `data/sentences_gold.tsv` if present)? *(Assumption: **yes**.)*
+2. **Summary schema:** lock columns e.g. `intent_id`, `count`, `correct_count`, `accuracy` + overall row; `run_id` = UTC timestamp slug? *(Assumption: **yes** — finalize in plan.)*
+3. **Gold join:** exact string match after `strip()`? *(Assumption: **yes**.)*
+4. **W5 merge with `VERIFY_HF=0` SKIP** on batch verify (units still green)? *(Assumption: **yes**.)*
+5. Expand W5 implementation plan before code? *(Assumption: **yes**.)*
+6. Commit a seed `data/sentences_gold.tsv`, or fixture-only for verify? *(Assumption: **fixture-only** OK; optional seed later.)*
 
 ## Check summary
 
 | Check | Status | Findings |
 |-------|--------|----------|
-| F1 Baseline snapshot | PASS | Post-W2 baseline recorded |
-| F2 Spec → service map | FAIL (gap) | classify/compare absent — G1 |
-| F3 Spec → verify map | FAIL (gap) | verify script absent — expected; SF2 |
-| F4 Spec → unit map | FAIL (gap) | No cosine/classify units — expected |
-| F5 As-built drift | PASS | W3 Not started matches reality |
-| F6 Docs drift | FAIL | SF1 thin W3 plan; stale “W2 next” |
-| F7 Overlap risk | PASS | V1 guidance clear |
-| F8 CI vs live boundary | FAIL | SF2 W3 verify/HF policy unclear |
-| F9 Cross-service touch | SKIPPED | N/A |
-| F10 Assumptions | FAIL | V2 probe normalize; top-k; verify strategy |
-| F11 Effort drivers | PASS | Pure NumPy + reuse W2 — low complexity |
-| F12 PM questions | PASS | Defer Q1–Q4; zero blocking |
+| F1 Baseline snapshot | PASS | W0–W4 present on branch tree; W5 absent |
+| F2 Spec → service map | FAIL (gap) | No batch/gold/summary modules — expected |
+| F3 Spec → verify map | FAIL (gap) | `verify_batch_benchmark_tsv` planned only |
+| F4 Spec → unit map | FAIL (gap) | No batch/summary units — expected |
+| F5 As-built drift | PASS / note | W5 Not started aligned; W4 Done only in uncommitted tree |
+| F6 Docs drift | FAIL | SF1 thin W5 plan; SF3 service-profile omits batch |
+| F7 Overlap risk | PASS (guidance) | V1 unit math vs verify happy path |
+| F8 CI vs live boundary | FAIL (clarify) | V2 HF skip for batch verify |
+| F9 Cross-service | SKIPPED | N/A — local CLI only |
+| F10 Assumptions | FAIL | G2 summary schema; A2 gold join; SF2 W4 land |
+| F11 Effort drivers | PASS | Loop N embeds; gold join; summary agg; fixture verify |
+| F12 PM questions | PASS | Defer Q1–Q6; no blockers for planning |
 
-**W3 start recommendation:** **Go** after `/spec-implementation-plan` W3, under defer assumptions Q1–Q3.
+**W5 start recommendation:** **Go** for `/spec-implementation-plan` W5 after **W4 commit/merge**, under defer assumptions Q1–Q5.
