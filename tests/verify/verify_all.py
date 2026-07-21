@@ -5,7 +5,10 @@ from __future__ import annotations
 import importlib
 
 # Only modules that have landed. Append as waves complete.
-REGISTERED = ("tests.verify.verify_data_load_counts",)
+REGISTERED = (
+    "tests.verify.verify_data_load_counts",
+    "tests.verify.verify_precompute_hf_fixture",
+)
 
 
 def main() -> int:
