@@ -8,23 +8,25 @@ Feature map and verify inventory for Intentifier. Must stay aligned with [as-bui
 
 | Path | Role |
 |------|------|
-| `tests/unit/` | Mocked unit tests — collected by `make test` (W0+) |
+| `tests/unit/` | Mocked unit tests — collected by `make test` |
 | `tests/verify/` | Live / scripted verify — **not** pytest-collected |
-| `tests/fixtures/` | Small intent/sentence fixtures (W0+) |
+| `tests/fixtures/` | Small intent/sentence fixtures (populated W2+) |
 
 ## Commands
 
 ```bash
-make check    # lint/format gate (W0)
+make check    # ruff check + ruff format --check
 make test     # pytest tests/unit/ only
 poetry run python -m tests.verify.verify_all   # after W1+
 ```
 
-## Feature map (skeleton)
+**CI:** none — local Makefile gate only.
+
+## Feature map
 
 | Capability | Unit | Verify | Skip policy |
 |------------|------|--------|-------------|
-| Scaffold / CI | smoke import (W0) | docs paths exist | none |
+| Scaffold / local make gate | `test_smoke_import.py` (W0) | none — `make check && make test` | none |
 | Intents + sentences load | schema validation | print counts | none |
 | Env config | invalid env errors | load `.env.example` defaults | none |
 | Centroid math | fake embedder | — | — |

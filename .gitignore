@@ -9,6 +9,7 @@ __pycache__/
 .ruff_cache/
 dist/
 *.egg-info/
+.python-version
 
 # Embeddings & run logs (local only)
 artifacts/
