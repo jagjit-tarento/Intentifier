@@ -7,7 +7,7 @@
 | Capability | Status | Wave |
 |------------|--------|------|
 | Poetry project + local Makefile gate | **Done** | W0 |
-| Intent / sentence loaders + env config | Not started | W1 |
+| Intent / sentence loaders + env config | **Done** | W1 |
 | Pluggable embedders + precompute centroids | Not started | W2 |
 | Cosine-distance classify pipeline | Not started | W3 |
 | CLI type / select / random + Rich + TSV log | Not started | W4 |
@@ -17,8 +17,8 @@
 
 | Capability | unit-tested | live-verified | Notes |
 |------------|-------------|---------------|-------|
-| repo scaffold / local make gate | yes | n/a | W0 — smoke import; no verify script; **no GitHub Actions** |
-| data + config load | — | — | W1 |
+| repo scaffold / local make gate | yes | n/a | W0 — smoke import; **no GitHub Actions** |
+| data + config load | yes | yes | W1 — `test_intents` / `test_sentences` / `test_config`; `verify_data_load_counts` |
 | embedders + precompute | — | — | W2; HF verify may skip via `VERIFY_HF=0` |
 | classify cosine | — | — | W3 |
 | CLI + results TSV | — | — | W4 |
@@ -32,9 +32,11 @@ Initiative: [`INIT-INTENTIFIER-001`](../product/INIT-INTENTIFIER-001.md). Featur
 |------|-------|
 | Unit layout | `tests/unit/`; `testpaths = ["tests/unit"]` in `pyproject.toml` |
 | Local gate | `make check` (ruff) + `make test` (pytest unit) — **no GitHub Actions** |
-| Live verify | `poetry run python -m tests.verify.verify_all` (W1+) — not part of local unit gate |
-| Overlap policy | Pure math / parsing / config branches in unit; live embedder + CLI happy paths in verify |
-| Data seed | `data/intents.yaml` (45 intents), `data/sentences.txt` (40 probes); converter `scripts/convert_intent_definitions.py` |
+| Live verify | `poetry run python -m tests.verify.verify_all` — requires repo-root `.env` (`cp .env.example .env`) |
+| Overlap policy | Unit: schema/config edges; verify: counts on committed `data/` only |
+| Data seed | `data/intents.yaml` (45 intents), `data/sentences.txt` (40 probes) |
+| Duplicate examples | **Dedupe + warn** (keep first) — W1 |
+| `.env` | **Required** for Settings / verify; not committed |
 
 ## Deferred
 
@@ -45,3 +47,4 @@ Initiative: [`INIT-INTENTIFIER-001`](../product/INIT-INTENTIFIER-001.md). Featur
 | Description text in centroid | ADR-002 |
 | Full launchpad harness submodules | Optional |
 | torch / sentence-transformers | Start W2 |
+| `OPENAI_API_KEY` when `EMBEDDER=hf` | Not required (W1+) |

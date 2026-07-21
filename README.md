@@ -2,13 +2,13 @@
 
 CLI tool to **benchmark intent identification** via embedding centroids and pluggable comparison metrics.
 
-**Initiative:** [INIT-INTENTIFIER-001](docs/specification/product/INIT-INTENTIFIER-001.md) — W0 scaffold landed; classify/CLI in later waves.
+**Initiative:** [INIT-INTENTIFIER-001](docs/specification/product/INIT-INTENTIFIER-001.md) — W0–W1 landed; embed/classify/CLI in later waves.
 
 ## Setup
 
 ```bash
 poetry install
-cp .env.example .env   # optional until W1+
+cp .env.example .env   # required — app and verify refuse to run without .env
 ```
 
 ## Local gate (no GitHub Actions)
@@ -16,6 +16,13 @@ cp .env.example .env   # optional until W1+
 ```bash
 make check   # ruff
 make test    # pytest tests/unit/
+```
+
+## Verify (W1+)
+
+```bash
+poetry run python -m tests.verify.verify_data_load_counts
+poetry run python -m tests.verify.verify_all
 ```
 
 ## Data
@@ -35,7 +42,8 @@ poetry run python scripts/precompute_intent_embeddings.py
 poetry run intentifier type "How far is Mysore from here?"
 ```
 
-Default embedder (W2+): Hugging Face `sentence-transformers/all-MiniLM-L6-v2` (`EMBEDDER=hf`).
+Default embedder (W2+): Hugging Face `sentence-transformers/all-MiniLM-L6-v2` (`EMBEDDER=hf`).  
+`OPENAI_API_KEY` is only required when `EMBEDDER=openai_compat`.
 
 ## Spec
 

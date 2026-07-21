@@ -1,45 +1,45 @@
-# Feasibility report — INIT-INTENTIFIER-001 (W0)
+# Feasibility report — INIT-INTENTIFIER-001 (W1)
 
 | Field | Value |
 |-------|-------|
 | Initiative | INIT-INTENTIFIER-001 |
-| Spec | [docs/specification/product/INIT-INTENTIFIER-001.md](../product/INIT-INTENTIFIER-001.md) (§ W0 scope) |
+| Spec | [docs/specification/product/INIT-INTENTIFIER-001.md](../product/INIT-INTENTIFIER-001.md) (wave **W1**) |
 | Repo | `/home/vigil/Workspace/Intentifier` (`jagjit-tarento/Intentifier`) |
 | Date | 2026-07-21 |
 | Branch | `main` |
-| Review scope | **W0 only** (structure / scaffold) |
-| Prior report | [Initiative-Feasibility-Report-INIT-INTENTIFIER-001.md](Initiative-Feasibility-Report-INIT-INTENTIFIER-001.md) (full INIT) |
+| Review scope | **W1 only** — intents/sentences loaders + env config |
+| Prior | W0 delivered (`4fa4661`); [prior W0 feasibility](Feasibility-Report-INIT-INTENTIFIER-001.md) superseded by this W1 review at same path |
+| Canon | [03-data-contracts.md](../product/03-data-contracts.md) §1–3; [Implementation-Plan](Implementation-Plan-INIT-INTENTIFIER-001.md) Phase W1 |
 
 ## Summary
 
-**W0 is buildable** on this greenfield repo. Expected pre-W0 gaps (`pyproject.toml`, `Makefile`, `src/`, `data/`) match the Spec’s “docs-only Spec; W0 lands code” baseline and as-built “Not started” rows — not drift. No Critical blockers to open the W0 implementation PR. Tighten three Spec ambiguities before or in W0: portable seed corpus (host absolute path), what `make check` means, and whether the optional CI stub is required for the W0 gate.
+**W1 is buildable** on the post-W0 baseline. Committed `data/intents.yaml` (45 intents, ids match contract regex) and `data/sentences.txt` (40 probes) unblock loaders; `.env.example` defines Settings defaults. Expected gaps: no `config.py` / `data/*.py`, no PyYAML/`python-dotenv` deps, no `verify_data_load_counts` / `verify_all`. **0 Critical** blockers. Clarify whether Settings requires a physical `.env` file or env-vars-only with `.env.example` defaults (defer assumption: env-vars + optional dotenv file).
 
-**Findings:** 7 total (0 Critical, 3 Should fix, 2 Verify, 2 Gap)
+**Findings:** 6 total (0 Critical, 2 Should fix, 2 Verify, 2 Gap)
 
 ## Baseline snapshot (F1)
 
 | Area | Current state | Evidence |
 |------|---------------|----------|
-| Unit tests | Dir exists; no test modules; no pytest config | `tests/unit/.gitkeep` only; **no** `pyproject.toml` |
-| Live verify | Dir exists; no scripts; no aggregator | `tests/verify/.gitkeep` only; inventory in `tests/README.md` is planned W1+ |
-| As-built | Poetry/Makefile W0 = Not started; harness skeleton present | [implementation-status.md](../as-built/implementation-status.md) |
-| Poetry / package | Absent | `NO_PYPROJECT`, `NO_SRC` |
-| Makefile / CI | Absent | `NO_MAKEFILE`, `NO_CI` |
-| Data seed | Not in repo; external file present on this host | `NO_DATA`; `/home/vigil/Downloads/intent_definitions.txt` exists |
-| `.gitignore` | Already covers `.env`, `artifacts/`, `results/` | [.gitignore](../../../.gitignore) — partial W0 deliverable **already done** |
+| Unit tests | Smoke only (`test_smoke_import.py`); `testpaths=["tests/unit"]` | `tests/unit/`; [pyproject.toml](../../../pyproject.toml) |
+| Live verify | Empty dir; inventory planned W1+ | `tests/verify/.gitkeep`; [tests/README.md](../../../tests/README.md) |
+| As-built | W0 Done; W1 loaders **Not started** | [implementation-status.md](../as-built/implementation-status.md) |
+| Source | Package shell only | `src/intentifier/__init__.py` — no `config.py` / `data/` |
+| Data files | Present and schema-shaped | `data/intents.yaml`, `data/sentences.txt` |
+| Config contract | `.env.example` present; no `python-dotenv` / PyYAML in Poetry | [.env.example](../../../.env.example); `NO_YAML_DOTENV_DEPS` |
+| Local gate | `make check && make test` (no GHA) | as-built Testing harness |
 
-## Traceability matrix (W0)
+## Traceability matrix (W1)
 
 | Spec ref / wave | Spec claim | Code evidence | Unit | Verify | Status |
 |-----------------|------------|---------------|------|--------|--------|
-| W0 Poetry | `pyproject.toml`, `src/intentifier` shell, Python ≥3.11 | none | smoke planned | — | **gap** (expected) |
-| W0 Makefile | `check`, `test` → pytest `tests/unit/` only | none | — | gate = make | **gap** (expected) |
-| W0 CI stub | Optional workflow `make check && make test` | no `.github/workflows` | — | — | **gap** / ambiguity |
-| W0 Data seed | `data/intents.yaml` + `data/sentences.txt` from Downloads | seed file on host only | — | — | **gap** (expected) |
-| W0 `.gitignore` | artifacts, results, `.env`, caches | [.gitignore](../../../.gitignore) | — | — | **exists** (partial) |
-| W0 Docs | Refresh as-built W0 rows; keep feature map | as-built skeleton; [tests/README.md](../../../tests/README.md) | — | docs paths | **partial** |
-| W0 Smoke unit | Import package / version smoke only | no tests | planned | — | **gap** (expected) |
-| W0 non-goals | No embedders / classify / CLI beyond shell | none present | — | — | **aligned** |
+| W1 IntentBank | Load/validate YAML per contracts §1 | none | planned `test_intents.py` | counts only | **gap** (expected) |
+| W1 SentenceBank | Load TXT; ignore blank/`#` | none | planned `test_sentences.py` | counts | **gap** (expected) |
+| W1 Settings | Env / `.env`; reject bad `EMBEDDER` / `COMPARISON_METHOD` | none | planned `test_config.py` | defaults from `.env.example` | **gap** (expected) |
+| W1 verify | `verify_data_load_counts` | none | — | planned | **gap** (expected) |
+| W1 verify_all | Aggregator stub (plan) | none | — | planned | **gap** (expected) |
+| W0 data seed | Committed intents/sentences | `data/*` | — | — | **exists** (prerequisite met) |
+| Deps | PyYAML + python-dotenv (plan dotenv; YAML implied) | not in `pyproject.toml` | — | — | **gap** (W1 must add) |
 
 ## Findings by severity
 
@@ -53,80 +53,77 @@
 
 | ID | Check | Finding | Evidence |
 |----|-------|---------|----------|
-| SF1 | F10 | Seed corpus is pinned to a **host-absolute** path. Cloners/CI without that file cannot run W0 conversion unless `data/` is committed in the W0 PR (stated in W0 table but contracts still cite only Downloads). | Spec appendix / [03-data-contracts.md](../product/03-data-contracts.md) L5: `/home/vigil/Downloads/intent_definitions.txt`; repo has `NO_DATA` |
-| SF2 | F8 / F6 | W0 gate requires `make check && make test`, but Spec never defines **what `check` runs** (ruff? format?). AGENTS already documents those commands. | INIT L77–78, L145; [AGENTS.md](../../../AGENTS.md) L44–46; `NO_MAKEFILE` |
-| SF3 | F8 | CI workflow is **Optional**, yet Wave PR gate / W0 verify focus treat `make check && make test` as the acceptance gate — unclear if missing CI blocks W0 merge. | INIT L79 “CI stub \| Optional”; L93 gate; L97 verify focus |
+| SF1 | F10 / F2 | W1 needs **PyYAML** (and plan’s **python-dotenv**) but neither is declared in Poetry yet — add in W1 PR, not W2. | Plan TASK-W1-03; `pyproject.toml` has only pytest/ruff; contracts §1 is YAML |
+| SF2 | F6 | Contracts §1 says duplicate examples “warn, keep one (implementation choice documented in as-built)” — W1 must pick warn-vs-reject and record in as-built, or Spec stays ambiguous for unit expectations. | [03-data-contracts.md](../product/03-data-contracts.md) L38–39; as-built has no W1 note yet |
 
 ### Verify
 
 | ID | Check | Finding | Evidence |
 |----|-------|---------|----------|
-| V1 | F6 | `tests/README.md` lists `tests/fixtures/` as W0+, but W0 deliverable table does not create that directory — confirm fixtures land in W0 or slip to W1/W2. | [tests/README.md](../../../tests/README.md) L13; INIT W0 table L75–83 |
-| V2 | F5 / F11 | Prior full-INIT feasibility mentions Poetry pins for `sentence-transformers`/`torch` in **W0/W2**. W0 scope forbids embedders — confirm W0 `pyproject.toml` stays **shell-only** (pytest/ruff), heavy ML deps deferred to W2. | [Initiative-Feasibility-Report](Initiative-Feasibility-Report-INIT-INTENTIFIER-001.md) §3.1; INIT L85 “W0 does not: implement embedders” |
+| V1 | F3 / F8 | INIT unit/verify table: Config verify = “Load defaults from `.env.example`”. Confirm verify may run **without** a copied `.env` (read example file or rely on code defaults matching example). | INIT L109; plan TEST-W1-V only mentions counts — slight plan/spec wording drift |
+| V2 | F3 | `verify_all` first appears in W1 plan — should run only landed scripts (W1 count verify) and not fail on missing W2–W5 scripts. | Plan TASK-W1-05; tests README inventory W2+ still planned |
 
 ### Gap (informational)
 
 | ID | Check | Finding | Evidence |
 |----|-------|---------|----------|
-| G1 | F1–F4 | No `src/`, unit modules, verify scripts, or pytest — correct for Spec-only baseline. | F1 snapshot |
-| G2 | F3 | W0 has **no** named verify script (unlike W1+). Acceptance is Makefile + layout — fine if documented; do not invent `verify_all` in W0. | INIT L97; `tests/README.md` inventory starts W1 |
+| G1 | F2–F4 | No loaders, Settings, or W1 unit/verify modules — correct pre-W1 state. | F1 snapshot |
+| G2 | F5 | As-built W1 = Not started / `—` — **aligned** with Spec (not drift). | as-built L10, L21 |
 
-## Impact surface (W0 implementation)
+## Impact surface (W1 implementation)
 
 | Wave / area | Likely files/modules | Test touch |
 |-------------|----------------------|------------|
-| Poetry package | `pyproject.toml`, `src/intentifier/__init__.py` (+ `__version__`) | `tests/unit/test_smoke_import.py` |
-| Tooling | `Makefile`, optional `.github/workflows/ci.yml` | CI runs `make check && make test` |
-| Data seed | `data/intents.yaml`, `data/sentences.txt`; optional one-shot converter under `scripts/` | no domain tests in W0 |
-| Docs | as-built W0 rows → Done; feature map scaffold row | — |
-| Ignore | already mostly done; confirm Poetry/`poetry.lock` policy | — |
+| Intents load | `src/intentifier/data/intents.py` (+ `__init__.py`) | `tests/unit/test_intents.py` (tmp_path bad YAML, empty examples, id regex) |
+| Sentences load | `src/intentifier/data/sentences.py` | `tests/unit/test_sentences.py` |
+| Settings | `src/intentifier/config.py` | `tests/unit/test_config.py` (bad EMBEDDER/COMPARISON_METHOD) |
+| Deps | `pyproject.toml` / `poetry.lock` — `pyyaml`, `python-dotenv` | — |
+| Verify | `tests/verify/verify_data_load_counts.py`, `verify_all.py` | print counts from `data/`; exit 0 |
+| Docs | as-built W1 rows; `tests/README.md` feature map | same PR |
 
 ## Risks & assumptions
 
 | ID | Risk / assumption | Mitigation |
 |----|-------------------|------------|
-| A1 | Engineer implementing W0 can read `/home/vigil/Downloads/intent_definitions.txt` **or** will be given the file | Commit converted `data/` in W0 PR; treat Downloads path as authoring source only (SF1) |
-| A2 | Default branch remains `main` until gitflow/`develop` exists | INIT already allows `main` (L91) |
-| A3 | W0 will not install torch/sentence-transformers | Keep deps minimal (V2); add ML deps in W2 |
-| A4 | `ast.literal_eval` migration of legacy dict is sufficient | Confirmed in prior feasibility; source file is assignment RHS |
+| A1 | Settings work with process env + optional `.env`; `.env.example` is documentation + verify baseline, not required on disk as `.env` | Document in as-built; verify uses code defaults or parses `.env.example` |
+| A2 | Committed `data/intents.yaml` already validates under contract rules | Spot-check: 45 ids, 0 regex failures |
+| A3 | Gold TSV / batch accuracy out of W1 | Defer to W5 per Spec |
+| A4 | No GHA — verify run is local/manual | PR checklist includes verify command |
 
 ## Recommended spec edits
 
-- Mark Downloads path as **authoring seed only**; W0 Definition of Done = committed `data/intents.yaml` + `data/sentences.txt` in-repo.
-- Define `make check` (recommend: `ruff check` + `ruff format --check`) in INIT W0 table or 00-service-profile.
-- Change CI stub from Optional → **Required minimal workflow** *or* explicitly say “local Makefile gate suffices; CI deferred.”
-- Add one line: W0 Poetry deps = packaging/test/lint only; ML embedder deps start W2.
-- Clarify whether `tests/fixtures/` is created in W0.
+- Optional: align INIT Config verify row with plan (“print counts” vs “load `.env.example`”) — both OK if verify does counts **and** asserts Settings defaults match `.env.example` keys.
+- Optional: state duplicate-example policy as **dedupe with warning** (or reject) so unit tests are unambiguous.
+- Contracts L5 Downloads path is historical after W0 — mark as authoring-only (non-blocking).
 
 ## PM questions
 
 ### Blocking
 
-_None for starting W0._ (SF1–SF3 can be resolved by documented assumptions below if PM silent.)
+_None for starting W1._
 
 ### Defer
 
-1. **Seed portability:** Confirm W0 must **commit** `data/intents.yaml` / `data/sentences.txt` so the repo is cloneable without `/home/vigil/Downloads/…`? *(Assumption if unanswered: **yes**.)*
-2. **`make check` tool:** Approve **Ruff** for lint/format as the W0 `check` target? *(Assumption: **yes**.)*
-3. **CI in W0:** Require a GitHub Actions workflow on `main` PRs, or Makefile-only until later? *(Assumption: **add minimal CI** in W0 so remote matches local gate.)*
-4. **Fixtures dir:** Create empty `tests/fixtures/` in W0, or wait until W2 HF fixture verify? *(Assumption: **create empty dir + `.gitkeep` in W0** to match tests README.)*
-5. **W0 dependency budget:** Confirm no `torch` / `sentence-transformers` until W2? *(Assumption: **yes** — aligns with W0 non-goals.)*
+1. **`.env` required?** May Settings load from environment variables alone when `.env` is absent, with defaults equal to `.env.example`? *(Assumption: **yes**.)*
+2. **Duplicate examples:** Dedupe+warn, or hard-fail validation? *(Assumption: **dedupe + warn** per contracts wording.)*
+3. **`verify_all` in W1:** Only invoke scripts that exist (W1), skip/omit future waves? *(Assumption: **yes** — fail only on registered-and-present failures.)*
+4. **Settings validate `OPENAI_API_KEY` when `EMBEDDER=openai_compat` in W1?** *(Assumption: **warn or soft-check in W1; hard-require at embed time in W2** — keeps W1 offline-friendly.)*
 
 ## Check summary
 
 | Check | Status | Findings |
 |-------|--------|----------|
-| F1 Baseline snapshot | PASS | Snapshot recorded; pre-W0 empty tooling expected |
-| F2 Spec → service map | FAIL (gap) | W0 `src/intentifier` absent — expected; tracked G1 |
-| F3 Spec → verify map | PASS | W0 uses Makefile gate not named verify scripts; G2 noted |
-| F4 Spec → unit map | FAIL (gap) | Smoke unit absent — expected; tracked G1 |
-| F5 As-built drift | PASS | As-built “Not started” matches Spec “no src yet” |
-| F6 Docs drift | FAIL | SF2, V1 (check undefined; fixtures timing) |
-| F7 Overlap risk | PASS / N/A | No classify/HTTP journeys in W0 |
-| F8 CI vs live boundary | FAIL | SF3 optional CI vs hard make gate; SF2 |
-| F9 Cross-service touch | SKIPPED | N/A — CLI tool; no peer service contracts |
-| F10 Assumptions | FAIL | SF1 host-absolute seed path |
-| F11 Effort drivers | PASS | V2 dependency-scope driver called out |
-| F12 PM questions | PASS | Defer Q1–Q5; zero blocking |
+| F1 Baseline snapshot | PASS | Post-W0 baseline recorded |
+| F2 Spec → service map | FAIL (gap) | Loaders absent — expected G1; SF1 deps |
+| F3 Spec → verify map | FAIL (gap) | Scripts absent — expected; V1–V2 wording |
+| F4 Spec → unit map | FAIL (gap) | W1 unit modules absent — expected G1 |
+| F5 As-built drift | PASS | W1 Not started matches reality |
+| F6 Docs drift | FAIL | SF2 duplicate-example policy |
+| F7 Overlap risk | PASS | Unit=schema edges; verify=counts — no overlap if followed |
+| F8 CI vs live boundary | PASS | Local make + manual verify; no GHA (locked) |
+| F9 Cross-service touch | SKIPPED | N/A — CLI, no peer services |
+| F10 Assumptions | FAIL | SF1 missing YAML/dotenv deps until W1 |
+| F11 Effort drivers | PASS | Small pure-Python wave; deps add is main driver |
+| F12 PM questions | PASS | Defer Q1–Q4; zero blocking |
 
-**W0 start recommendation:** **Go** — implement W0 under assumptions D1–D5 unless PM overrides.
+**W1 start recommendation:** **Go** under defer assumptions Q1–Q4.

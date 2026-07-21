@@ -1,0 +1,75 @@
+"""Unit tests for Settings / .env loading."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+from intentifier.config import ConfigError, Settings
+
+
+def _write_env(path: Path, body: str) -> Path:
+    path.write_text(body, encoding="utf-8")
+    return path
+
+
+HF_ENV = """\
+EMBEDDER=hf
+EMBEDDING_MODEL=sentence-transformers/all-MiniLM-L6-v2
+COMPARISON_METHOD=cosine_distance
+OPENAI_BASE_URL=https://api.openai.com/v1
+OPENAI_API_KEY=
+INTENTS_PATH=data/intents.yaml
+SENTENCES_PATH=data/sentences.txt
+ARTIFACTS_DIR=artifacts
+RESULTS_DIR=results
+VERIFY_HF=1
+"""
+
+
+def test_missing_env_file_fails(tmp_path: Path) -> None:
+    with pytest.raises(ConfigError, match="Required .env file not found"):
+        Settings.load(tmp_path / "nope.env")
+
+
+def test_hf_allows_empty_api_key(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    for key in (
+        "EMBEDDER",
+        "EMBEDDING_MODEL",
+        "COMPARISON_METHOD",
+        "OPENAI_API_KEY",
+        "INTENTS_PATH",
+        "SENTENCES_PATH",
+    ):
+        monkeypatch.delenv(key, raising=False)
+    env = _write_env(tmp_path / ".env", HF_ENV)
+    settings = Settings.load(env)
+    assert settings.embedder == "hf"
+    assert settings.openai_api_key == ""
+    assert settings.intents_path == Path("data/intents.yaml")
+
+
+def test_openai_compat_requires_api_key(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    for key in ("EMBEDDER", "OPENAI_API_KEY"):
+        monkeypatch.delenv(key, raising=False)
+    body = HF_ENV.replace("EMBEDDER=hf", "EMBEDDER=openai_compat")
+    env = _write_env(tmp_path / ".env", body)
+    with pytest.raises(ConfigError, match="OPENAI_API_KEY"):
+        Settings.load(env)
+
+
+def test_bad_embedder_rejected(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("EMBEDDER", raising=False)
+    body = HF_ENV.replace("EMBEDDER=hf", "EMBEDDER=magic")
+    env = _write_env(tmp_path / ".env", body)
+    with pytest.raises(ConfigError, match="Invalid EMBEDDER"):
+        Settings.load(env)
+
+
+def test_bad_comparison_method_rejected(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("COMPARISON_METHOD", raising=False)
+    body = HF_ENV.replace("COMPARISON_METHOD=cosine_distance", "COMPARISON_METHOD=euclidean")
+    env = _write_env(tmp_path / ".env", body)
+    with pytest.raises(ConfigError, match="Invalid COMPARISON_METHOD"):
+        Settings.load(env)
