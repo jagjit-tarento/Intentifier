@@ -8,6 +8,7 @@ import importlib
 REGISTERED = (
     "tests.verify.verify_data_load_counts",
     "tests.verify.verify_precompute_hf_fixture",
+    "tests.verify.verify_classify_fixture_intent",
 )
 
 

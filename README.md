@@ -2,7 +2,7 @@
 
 CLI tool to **benchmark intent identification** via embedding centroids and pluggable comparison metrics.
 
-**Initiative:** [INIT-INTENTIFIER-001](docs/specification/product/INIT-INTENTIFIER-001.md) — W0–W2 landed; classify/CLI in later waves.
+**Initiative:** [INIT-INTENTIFIER-001](docs/specification/product/INIT-INTENTIFIER-001.md) — W0–W3 landed; CLI in W4.
 
 ## Setup
 
@@ -18,22 +18,38 @@ make check
 make test
 ```
 
-## Precompute intent centroids (W2)
+## Precompute + classify (W2–W3)
 
 ```bash
 poetry run python scripts/precompute_intent_embeddings.py
 # writes artifacts/intent_centroids.npz + artifacts/meta.json (gitignored)
+
+poetry run python - <<'PY'
+from pathlib import Path
+from intentifier.config import Settings
+from intentifier.classify import classify
+
+settings = Settings.load(Path(".env"))
+pred = classify(
+    "How far is Mysore from here?",
+    settings=settings,
+    artifacts_dir=Path(settings.artifacts_dir),
+)
+print(pred.intent_id, pred.distance, pred.top_k)
+PY
 ```
 
 Uses `EMBEDDER` / `EMBEDDING_MODEL` from `.env`. Default: Hugging Face MiniLM (`EMBEDDER=hf`).  
-`OPENAI_API_KEY` is only required when `EMBEDDER=openai_compat`.
+`OPENAI_API_KEY` is only required when `EMBEDDER=openai_compat`.  
+Classify refuses mismatched artifacts (re-precompute after model/intents changes).
 
 ## Verify
 
 ```bash
 poetry run python -m tests.verify.verify_data_load_counts
-VERIFY_HF=0 poetry run python -m tests.verify.verify_precompute_hf_fixture   # skip live model
-VERIFY_HF=1 poetry run python -m tests.verify.verify_precompute_hf_fixture   # download/run MiniLM
+VERIFY_HF=0 poetry run python -m tests.verify.verify_precompute_hf_fixture
+VERIFY_HF=0 poetry run python -m tests.verify.verify_classify_fixture_intent
+VERIFY_HF=1 poetry run python -m tests.verify.verify_classify_fixture_intent
 poetry run python -m tests.verify.verify_all
 ```
 
@@ -47,7 +63,7 @@ poetry run python -m tests.verify.verify_all
 python3 scripts/convert_intent_definitions.py /path/to/intent_definitions.txt
 ```
 
-## Planned usage (after W3–W4)
+## Planned CLI (W4)
 
 ```bash
 poetry run intentifier type "How far is Mysore from here?"

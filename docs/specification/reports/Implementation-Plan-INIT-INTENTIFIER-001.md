@@ -1,10 +1,10 @@
 ---
-goal: INIT-INTENTIFIER-001 — implementation plan (W2 executable slice)
+goal: INIT-INTENTIFIER-001 — implementation plan (W3 executable slice)
 initiative: INIT-INTENTIFIER-001
 status: Planned
 date_created: 2026-07-21
 updated: 2026-07-21
-active_wave: W2
+active_wave: W3
 source_spec: docs/specification/product/INIT-INTENTIFIER-001.md
 feasibility_report: docs/specification/reports/Feasibility-Report-INIT-INTENTIFIER-001.md
 ---
@@ -14,24 +14,26 @@ feasibility_report: docs/specification/reports/Feasibility-Report-INIT-INTENTIFI
 **Base branch:** `main`.  
 **PR rule:** one wave = one branch = one PR. Update as-built + `tests/README.md` in the **same PR** as code.
 
-**Active slice:** **W2** (W0 @ `4fa4661`, W1 @ `033975c` **Done**).
+**Active slice:** **W3** (W0–W2 **Done** on `main`; W2 @ `37b519e`).
 
 ## Locked decisions
 
 | Topic | Decision |
 |-------|----------|
-| GitHub Actions | **Not required** |
-| `.env` | **Required** |
+| GitHub Actions | Not required |
+| `.env` | Required |
 | Duplicate examples | Dedupe + warn |
 | `verify_all` | Registered scripts only |
-| `OPENAI_API_KEY` | Required only for `openai_compat` |
-| **W2 merge gate** | `make check && make test` green **and** `verify_precompute_hf_fixture` **PASS or SKIP** (`VERIFY_HF=0`) — live HF **not** required to merge |
-| **HF stack** | Prefer **`sentence-transformers`** + MiniLM; if install blocked on py3.13/aarch64, document in as-built and keep skip path |
-| **OpenAI in W2** | **Unit-mock only** (no live openai verify script) |
-| **Precompute inputs** | Manual/script default: full `data/intents.yaml`; verify: `tests/fixtures/intents_mini.yaml` |
-| Default model | `sentence-transformers/all-MiniLM-L6-v2` |
-| Centroids | Mean of **examples only**; **L2-normalize** before save (ADR-002) |
-| Cosine classify | **W3** — W2 only writes artifacts |
+| `OPENAI_API_KEY` | Only for `openai_compat` |
+| W2 HF verify | PASS or SKIP (`VERIFY_HF=0`) |
+| Centroids | Examples only; L2-normalized at write (W2) |
+| **W3 top-k** | **3** (matches `top3_intents` contract) |
+| **W3 probe vectors** | **L2-normalize** before cosine (ADR-002) |
+| **W3 distance** | \(d = 1 - \cos\); predicted = argmin |
+| **W3 mismatch guard** | Refuse if Settings `embedder` / `embedding_model` ≠ meta, or current intents file hash ≠ `meta.intents_hash`, or `COMPARISON_METHOD` ≠ `cosine_distance` / ≠ meta `comparison_method_default` when present |
+| **W3 verify** | **Live HF**: precompute `tests/fixtures/intents_mini.yaml` → classify a known example string → expect that intent; honor `VERIFY_HF=0` → SKIP exit 0 (same pragmatism as W2) |
+| **W3 units** | Synthetic vectors / FakeEmbedder — **no network** |
+| Out of W3 | CLI, TSV logging, batch (W4–W5) |
 
 ---
 
@@ -40,106 +42,98 @@ feasibility_report: docs/specification/reports/Feasibility-Report-INIT-INTENTIFI
 | ID | Source | Summary | Status |
 |----|--------|---------|--------|
 | REQ-W0 | INIT § W0 | Scaffold | **Done** |
-| REQ-W1 | INIT W1; contracts §1–3 | Loaders + Settings | **Done** |
-| REQ-W2 | INIT W2; ADR-001; contracts §4/§6 | Embedders + centroid precompute + meta | **Active** |
-| REQ-W3 | INIT W3; ADR-002 | Cosine classify | Planned |
+| REQ-W1 | INIT W1 | Loaders + Settings | **Done** |
+| REQ-W2 | INIT W2; ADR-001 | Embedders + precompute | **Done** |
+| REQ-W3 | INIT W3; ADR-002; contracts §4 S5 | Cosine classify + mismatch | **Active** |
 | REQ-W4 | INIT W4 | CLI + TSV | Planned |
-| REQ-W5 | INIT W5 | Batch benchmark | Planned |
+| REQ-W5 | INIT W5 | Batch | Planned |
 
 ---
 
 ## 2. Implementation phases
 
-### Phase W0 — **DONE** / Phase W1 — **DONE**
+### Phases W0–W2 — **DONE**
 
-W1 delivered: `IntentBank`, `SentenceBank`, `Settings` (`.env` required), `verify_data_load_counts`, `verify_all`.
+W2 delivered: embedders, `compute_centroids`, artifacts npz/meta, `precompute_intent_embeddings.py`, `verify_precompute_hf_fixture`.
 
 ---
 
-### Phase W2 — Embedders + precompute — **EXECUTE NEXT**
+### Phase W3 — Cosine classify — **EXECUTE NEXT**
 
-**GOAL-W2:** Pluggable `hf` / `openai_compat` embedders; precompute L2-normalized intent centroids + `meta.json`; HF fixture verify with skip.
+**GOAL-W3:** Load centroids; guard env/artifact mismatch; embed probe; cosine-distance top-3 prediction.
 
-**Branch:** `feature/INIT-INTENTIFIER-001-w2-embed-precompute`
+**Branch:** `feature/INIT-INTENTIFIER-001-w3-classify`
 
 | Task | Description | Done when |
 |------|-------------|-----------|
-| TASK-W2-01 | Add deps: `numpy`, `sentence-transformers` (pulls torch); `httpx` for openai_compat. Pin versions that install on this host when possible; if ST/torch fail on aarch64/py3.13, stop and record as-built note + keep verify skip — do not block units | `poetry install` succeeds **or** failure documented and units still land with mocked embedder tests only after deps present for imports… **Normative:** attempt ST install first; if blocked, use thin protocol + fake in units and skip live HF (as-built RISK note). Prefer succeeding install. |
-| TASK-W2-02 | `Embedder` protocol: `name`, `model_id`, `dim`, `embed_texts(texts) -> np.ndarray[float32]` shape `(n, dim)` | Protocol in `embedders/base.py` |
-| TASK-W2-03 | `HfEmbedder` via sentence-transformers `SentenceTransformer.encode` | Loads `Settings.embedding_model` |
-| TASK-W2-04 | `OpenAICompatEmbedder` via `httpx` POST `{base}/embeddings`; uses API key from Settings | Unit-tested with mocked transport; construction assumes key present when selected |
-| TASK-W2-05 | `build_embedder(settings) -> Embedder` factory | `hf` / `openai_compat` dispatch |
-| TASK-W2-06 | `compute_centroids(intent_bank, embedder) -> (ids, centroids, counts)` — embed each intent’s examples, mean, L2-normalize rows; **never** embed description | Pure function; unit with `FakeEmbedder` |
-| TASK-W2-07 | `save_artifacts` / `load_artifacts`: `intent_centroids.npz` keys per contracts §4; `meta.json` with `schema_version`, embedder, model, dim, `intents_hash` (sha256 of intents file bytes), paths, counts, `created_at` | Roundtrip unit test |
-| TASK-W2-08 | `scripts/precompute_intent_embeddings.py`: load Settings (`.env`), IntentBank from `INTENTS_PATH`, embedder, write under `ARTIFACTS_DIR` | CLI exits 0; creates npz+meta |
-| TASK-W2-09 | `tests/fixtures/intents_mini.yaml` — 2–3 intents, few examples | Fixture committed |
-| TASK-W2-10 | Units: `test_centroid.py`, `test_embedders.py` (mocked HF/OpenAI), `test_artifacts.py` | `make test` green without network |
-| TASK-W2-11 | `verify_precompute_hf_fixture.py`: if `VERIFY_HF=0` or `settings.verify_hf` false → print SKIP exit 0; else precompute mini fixture with HfEmbedder into temp/artifacts dir, assert npz+meta shape/hash fields | PASS or SKIP |
-| TASK-W2-12 | Register script in `verify_all.REGISTERED` | `verify_all` runs it |
-| TASK-W2-13 | As-built W2 Done; feature map; README precompute usage + install/skip notes | Docs updated |
+| TASK-W3-01 | `ComparisonEngine` protocol: `rank(probe, centroids, intent_ids) -> list[(intent_id, distance)]` sorted ascending by distance | `compare/base.py` |
+| TASK-W3-02 | `CosineDistanceEngine`: L2-normalize probe if needed; \(d_i = 1 - q\cdot c_i\) for unit centroids; return full ranking | Pure NumPy; unit with known vectors |
+| TASK-W3-03 | `build_comparison_engine(settings)` — only `cosine_distance`; else error | Factory |
+| TASK-W3-04 | `assert_artifacts_match(settings, meta, intents_path)` — check embedder, embedding_model, intents_hash, comparison_method | Raises clear `ClassifyError` / `ValueError` |
+| TASK-W3-05 | `classify(text, *, settings, artifacts_dir) -> Prediction` — load artifacts, mismatch guard, `build_embedder`, embed+normalize probe, cosine rank, top_k=3 | Dataclass: `intent_id`, `distance`, `top_k: list[tuple[str,float]]` |
+| TASK-W3-06 | Units: `test_cosine.py`, `test_classify.py` (fake embedder + temp artifacts; mismatch cases) | `make test` green, no network |
+| TASK-W3-07 | `verify_classify_fixture_intent.py`: if `VERIFY_HF=0` SKIP exit 0; else Settings+`.env`, HfEmbedder, precompute mini fixture to temp dir, classify `"How far is Mysore from here?"` (or first `distance` example) → expect `distance` | PASS or SKIP |
+| TASK-W3-08 | Register in `verify_all.REGISTERED` | Aggregator runs W3 script |
+| TASK-W3-09 | As-built W3 Done; tests README; README one-liner that classify API exists (CLI still W4) | Docs updated |
 
-**Explicitly out of W2:** cosine classify pipeline, CLI, batch benchmark, live OpenAI verify, committing `artifacts/`.
+**Explicitly out of W3:** Typer CLI, Rich tables, `results/runs.tsv`, batch benchmark.
 
-#### Files (W2)
+#### Files (W3)
 
 | ID | Path | Action |
 |----|------|--------|
-| FILE-W2-01 | `pyproject.toml` / `poetry.lock` | edit — numpy, sentence-transformers, httpx |
-| FILE-W2-02 | `src/intentifier/embedders/__init__.py` | create |
-| FILE-W2-03 | `src/intentifier/embedders/base.py` | create |
-| FILE-W2-04 | `src/intentifier/embedders/hf.py` | create |
-| FILE-W2-05 | `src/intentifier/embedders/openai_compat.py` | create |
-| FILE-W2-06 | `src/intentifier/embedders/factory.py` | create |
-| FILE-W2-07 | `src/intentifier/centroid.py` | create |
-| FILE-W2-08 | `src/intentifier/artifacts.py` | create |
-| FILE-W2-09 | `scripts/precompute_intent_embeddings.py` | create |
-| FILE-W2-10 | `tests/fixtures/intents_mini.yaml` | create |
-| FILE-W2-11 | `tests/unit/test_centroid.py` | create |
-| FILE-W2-12 | `tests/unit/test_embedders.py` | create |
-| FILE-W2-13 | `tests/unit/test_artifacts.py` | create |
-| FILE-W2-14 | `tests/verify/verify_precompute_hf_fixture.py` | create |
-| FILE-W2-15 | `tests/verify/verify_all.py` | edit — register W2 script |
-| FILE-W2-16 | as-built + `tests/README.md` + `README.md` | edit |
+| FILE-W3-01 | `src/intentifier/compare/__init__.py` | create |
+| FILE-W3-02 | `src/intentifier/compare/base.py` | create |
+| FILE-W3-03 | `src/intentifier/compare/cosine.py` | create |
+| FILE-W3-04 | `src/intentifier/compare/factory.py` | create |
+| FILE-W3-05 | `src/intentifier/classify.py` | create |
+| FILE-W3-06 | `tests/unit/test_cosine.py` | create |
+| FILE-W3-07 | `tests/unit/test_classify.py` | create |
+| FILE-W3-08 | `tests/verify/verify_classify_fixture_intent.py` | create |
+| FILE-W3-09 | `tests/verify/verify_all.py` | edit |
+| FILE-W3-10 | as-built + `tests/README.md` + `README.md` | edit |
 
-#### Tests (W2)
+Reuse (no rewrite): `artifacts.load_artifacts`, `hash_intents_file`, `centroid.l2_normalize`, `embedders.build_embedder`, `config.Settings`, `data.IntentBank`.
+
+#### Tests (W3)
 
 | ID | Layer | Command | Proves |
 |----|-------|---------|--------|
-| TEST-W2-U | unit | `make check && make test` | Centroid mean+L2; mocked embedders; artifact roundtrip; **no network** |
-| TEST-W2-V | verify | `VERIFY_HF=0 poetry run python -m tests.verify.verify_precompute_hf_fixture` | SKIP exit 0 |
-| TEST-W2-V-live | verify | `VERIFY_HF=1 poetry run python -m tests.verify.verify_precompute_hf_fixture` | PASS when model available (optional for merge) |
-| TEST-W2-ALL | verify | `poetry run python -m tests.verify.verify_all` | W1 + W2 scripts |
+| TEST-W3-U | unit | `make check && make test` | Cosine argmin/top-3; mismatch refuse; FakeEmbedder classify |
+| TEST-W3-V | verify | `VERIFY_HF=0 poetry run python -m tests.verify.verify_classify_fixture_intent` | SKIP exit 0 |
+| TEST-W3-V-live | verify | `VERIFY_HF=1 poetry run python -m tests.verify.verify_classify_fixture_intent` | Expected intent on fixture probe |
+| TEST-W3-ALL | verify | `poetry run python -m tests.verify.verify_all` | W1–W3 registered |
 
-#### Artifact meta schema (normative write)
+#### Prediction shape (normative)
 
-```json
-{
-  "schema_version": 1,
-  "embedder": "hf",
-  "embedding_model": "sentence-transformers/all-MiniLM-L6-v2",
-  "embedding_dim": 384,
-  "comparison_method_default": "cosine_distance",
-  "intents_path": "...",
-  "intents_hash": "<sha256 hex>",
-  "created_at": "<ISO-8601>",
-  "intent_count": <int>,
-  "example_count": <int>
-}
+```text
+Prediction(
+  intent_id: str,
+  distance: float,
+  top_k: list[tuple[str, float]]  # length <= 3, ascending distance
+)
 ```
+
+#### Mismatch matrix (normative)
+
+| Condition | Result |
+|-----------|--------|
+| meta.embedder ≠ settings.embedder | refuse |
+| meta.embedding_model ≠ settings.embedding_model | refuse |
+| hash(intents file) ≠ meta.intents_hash | refuse |
+| settings.comparison_method ≠ cosine_distance | refuse |
+| meta.comparison_method_default present and ≠ settings.comparison_method | refuse |
+| artifacts missing | refuse / FileNotFoundError |
 
 ---
 
-### Phase W3 — Cosine classify (outline)
-
-Load artifacts; refuse embedder/model/`intents_hash` mismatch; cosine distance top-k; `verify_classify_fixture_intent`.
-
 ### Phase W4 — CLI + TSV (outline)
 
-Typer type/select/random; Rich; `results/runs.tsv`.
+Typer `type` / `select` / `random`; Rich table; append `results/runs.tsv`; call `classify()`.
 
-### Phase W5 — Batch benchmark (outline)
+### Phase W5 — Batch (outline)
 
-Batch + optional gold; summary TSV.
+Batch over sentences + optional gold; summary TSV.
 
 ---
 
@@ -147,14 +141,12 @@ Batch + optional gold; summary TSV.
 
 | ID | Dependency | Blocks |
 |----|------------|--------|
-| DEP-01 | W0–W1 **Done** | — |
-| DEP-02 | W2 artifacts + embedders | W3 classify |
-| DEP-03 | W3 classify | W4 / W5 |
-| DEP-04 | `.env` present | precompute + verify |
-| DEP-05 | Network + disk (optional) | live HF verify only |
+| DEP-01 | W0–W2 **Done** | — |
+| DEP-02 | W3 `classify()` | W4 CLI / W5 batch |
+| DEP-03 | `.env` + (for live verify) HF model | W3 live verify |
 
 ```text
-W0 (done) → W1 (done) → W2 (next) → W3 → W4 → W5
+W0 → W1 → W2 (done) → W3 (next) → W4 → W5
 ```
 
 ---
@@ -163,20 +155,19 @@ W0 (done) → W1 (done) → W2 (next) → W3 → W4 → W5
 
 | ID | Risk | Mitigation |
 |----|------|------------|
-| RISK-01 | torch/ST install fails on py3.13 aarch64 | Skip live HF; document; units with FakeEmbedder always green |
-| RISK-02 | Full 215-example precompute slow on Pi | Mini fixture for verify; full bank is manual |
-| RISK-03 | Mixing models/artifacts | meta.json fields; W3 mismatch guard |
-| RISK-04 | No GHA | Local make + verify before push |
+| RISK-01 | Live classify verify needs HF | `VERIFY_HF=0` SKIP; units always green |
+| RISK-02 | Fixture probe ambiguous across intents | Use exact example from mini `distance` intent |
+| RISK-03 | Forgetting probe L2-norm | Unit asserts distance formula on normalized vectors |
 
 ---
 
-## 5. Out of scope (W2)
+## 5. Out of scope (W3)
 
-- Cosine classify / CLI / batch
-- Live OpenAI verify
+- CLI / Rich / TSV (W4)
+- Batch / gold accuracy (W5)
+- New comparison metrics
+- Live OpenAI classify verify
 - GitHub Actions
-- Committing embedding artifacts
-- Embedding intent `description`
 
 ---
 
@@ -192,14 +183,12 @@ work:
   - id: W1
     status: done
   - id: W2
-    title: "[W2] Pluggable embedders and centroid precompute"
-    branch: feature/INIT-INTENTIFIER-001-w2-embed-precompute
-    verify: "make check && make test && poetry run python -m tests.verify.verify_precompute_hf_fixture"
-    merge_gate: "units green; verify PASS or SKIP (VERIFY_HF=0)"
+    status: done
   - id: W3
     title: "[W3] Cosine-distance classify pipeline"
     branch: feature/INIT-INTENTIFIER-001-w3-classify
     verify: "make check && make test && poetry run python -m tests.verify.verify_classify_fixture_intent"
+    merge_gate: "units green; verify PASS or SKIP (VERIFY_HF=0)"
   - id: W4
     title: "[W4] CLI type/select/random and TSV logging"
     branch: feature/INIT-INTENTIFIER-001-w4-cli-logging
@@ -217,14 +206,14 @@ work:
 | Check | Status |
 |-------|--------|
 | P1 Every wave has ≥1 REQ | PASS |
-| P2 Every REQ has ≥1 TASK | PASS (W2 fully detailed) |
+| P2 Every REQ has ≥1 TASK | PASS (W3 detailed) |
 | P3 Every TASK has FILE paths | PASS |
 | P4 Every TASK has done when | PASS |
 | P5 Test commands named | PASS |
 | P6 No scope beyond INIT | PASS |
-| P7 Feasibility addressed | PASS — SF1–SF3 locked (skip merge, ST first, plan expanded) |
+| P7 Feasibility addressed | PASS — SF1 plan expanded; SF2 HF+skip; top-k=3; probe L2 |
 | P8 Wave order documented | PASS |
-| P9 As-built/README in same PR | PASS (TASK-W2-13) |
-| P10 Self-contained for W2 | PASS |
+| P9 As-built/README in same PR | PASS (TASK-W3-09) |
+| P10 Self-contained for W3 | PASS |
 
-**Next action:** `/pre-implement` W2 → implement TASK-W2-01…13 on `feature/INIT-INTENTIFIER-001-w2-embed-precompute`.
+**Next action:** `/pre-implement` W3 → implement TASK-W3-01…09 on `feature/INIT-INTENTIFIER-001-w3-classify`.
