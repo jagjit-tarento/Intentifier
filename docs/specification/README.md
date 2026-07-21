@@ -1,0 +1,33 @@
+# Intentifier specification
+
+Product and engineering documentation for this repo. **Specs are truth**; as-built is what is live.
+
+| Layer | Path | Purpose |
+|-------|------|---------|
+| **Product** | [`product/`](product/) | What Intentifier does, contracts, INIT slices |
+| **As-built** | [`as-built/`](as-built/) | What is implemented today (ground truth) |
+| **ADR** | [`adr/`](adr/) | Architecture decisions |
+| **Reports** | [`reports/`](reports/) | Feasibility, implementation plans, ground reports |
+
+## Product files
+
+| File | Purpose |
+|------|---------|
+| [`product/00-service-profile.md`](product/00-service-profile.md) | Purpose, boundaries, runtime |
+| [`product/02-api-contract.md`](product/02-api-contract.md) | HTTP API — N/A for CLI v1 |
+| [`product/03-data-contracts.md`](product/03-data-contracts.md) | Intents, sentences, env, artifacts, results schemas |
+| [`product/INIT-INTENTIFIER-001.md`](product/INIT-INTENTIFIER-001.md) | Intent embedding benchmark — waves W0–W5 |
+
+## Active initiative
+
+| Initiative | Status | Reports |
+|------------|--------|---------|
+| [`INIT-INTENTIFIER-001`](product/INIT-INTENTIFIER-001.md) | Spec | [Feasibility](reports/Initiative-Feasibility-Report-INIT-INTENTIFIER-001.md) · [Plan](reports/Implementation-Plan-INIT-INTENTIFIER-001.md) |
+
+## Related
+
+| Location | Role |
+|----------|------|
+| [`AGENTS.md`](../../AGENTS.md) | Agent router — pins, verify commands |
+| [`tests/README.md`](../../tests/README.md) | Feature map + verify inventory |
+| [launchpad playbook](https://github.com/0xbeefdead/launchpad/blob/main/playbook/sdd-workflow.md) | SDD workflow SSOT |

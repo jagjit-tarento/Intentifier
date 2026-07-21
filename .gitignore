@@ -1,0 +1,19 @@
+# Intentifier ignores
+
+.env
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+dist/
+*.egg-info/
+
+# Embeddings & run logs (local only)
+artifacts/
+results/
+
+# Model caches (if stored in-repo by mistake)
+.cache/
+models/
