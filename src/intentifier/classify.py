@@ -59,6 +59,13 @@ def assert_artifacts_match(
             f"(meta={meta_hash!r} current={current_hash!r})"
         )
 
+    schema = meta.get("schema_version")
+    if schema != 2:
+        raise ClassifyError(
+            f"artifacts schema_version={schema!r}; expected 2 "
+            "(re-run scripts/precompute_intent_embeddings.py)"
+        )
+
 
 def classify(
     text: str,
@@ -74,7 +81,10 @@ def classify(
         raise ClassifyError("probe text must be non-empty")
 
     artifacts_dir = Path(artifacts_dir)
-    bundle = load_artifacts(artifacts_dir)
+    try:
+        bundle = load_artifacts(artifacts_dir)
+    except ValueError as exc:
+        raise ClassifyError(str(exc)) from exc
 
     resolved_intents = (
         Path(intents_path)

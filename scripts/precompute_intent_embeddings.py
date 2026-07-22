@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Precompute per-intent example centroids for the configured embedder."""
+"""Precompute per-intent and per-capability centroids for the configured embedder."""
 
 from __future__ import annotations
 
+import json
 import sys
 from pathlib import Path
 
-from intentifier.artifacts import hash_intents_file, save_artifacts
-from intentifier.centroid import compute_centroids
+from intentifier.artifacts import hash_intents_file, save_artifacts_from_bank
 from intentifier.config import ConfigError, Settings
 from intentifier.data.intents import IntentBank, IntentDataError
 from intentifier.embedders import build_embedder
@@ -36,26 +36,26 @@ def main() -> int:
     try:
         bank = IntentBank.load(intents_path)
         embedder = build_embedder(settings)
-        intent_ids, centroids, counts = compute_centroids(bank, embedder)
         intents_hash = hash_intents_file(intents_path)
-        example_count = int(counts.sum())
-        npz_path, meta_path = save_artifacts(
+        npz_path, meta_path = save_artifacts_from_bank(
             artifacts_dir,
-            intent_ids=intent_ids,
-            centroids=centroids,
-            example_counts=counts,
+            bank=bank,
             embedder=embedder,
             intents_path=intents_path,
             intents_hash=intents_hash,
-            example_count=example_count,
         )
+        meta = json.loads(meta_path.read_text(encoding="utf-8"))
     except (ConfigError, IntentDataError, OSError, ValueError) as exc:
         print(f"FAIL: {exc}", file=sys.stderr)
         return 1
 
     print(f"Wrote {npz_path}")
     print(f"Wrote {meta_path}")
-    print(f"intents={len(intent_ids)} examples={example_count} dim={centroids.shape[1]}")
+    print(
+        f"capabilities={meta.get('capability_count')} intents={meta.get('intent_count')} "
+        f"examples={meta.get('example_count')} dim={meta.get('embedding_dim')} "
+        f"schema_version={meta.get('schema_version')}"
+    )
     return 0
 
 

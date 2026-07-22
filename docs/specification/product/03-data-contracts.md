@@ -115,9 +115,11 @@ See repo root [`.env.example`](../../../.env.example).
 
 Gitignored. Produced by `scripts/precompute_intent_embeddings.py`.
 
-### 4a. Current (flat, schema_version 1)
+### 4a. Historical (flat, schema_version 1 — superseded)
 
-#### `artifacts/intent_centroids.npz`
+Pre-INIT-003-W2 artifacts used intent-only keys and `schema_version: 1`. **Runtime now requires schema 2** (refuse in `load_artifacts` / classify). Re-run precompute after upgrade.
+
+#### Former `artifacts/intent_centroids.npz` (v1)
 
 | Key | Shape / dtype | Content |
 |-----|---------------|---------|
@@ -125,7 +127,7 @@ Gitignored. Produced by `scripts/precompute_intent_embeddings.py`.
 | `centroids` | `(N, D)` float32 | L2-normalized intent centroids |
 | `example_counts` | `(N,)` int32 | Examples averaged into each centroid |
 
-#### `artifacts/meta.json` (v1)
+#### Former `artifacts/meta.json` (v1)
 
 ```json
 {
@@ -142,23 +144,26 @@ Gitignored. Produced by `scripts/precompute_intent_embeddings.py`.
 }
 ```
 
-### 4b. INIT-003 target (hierarchical, schema_version 2)
+### 4b. Live (hierarchical bank + dual centroids, schema_version 2)
 
-May be one `.npz` with both levels or split files; keys must include:
+Single file `artifacts/intent_centroids.npz` with both levels:
 
 | Key | Content |
 |-----|---------|
-| `capability_ids` | `(C,)` | Capability id per row |
+| `capability_ids` | `(C,)` | Capability id per row (YAML order) |
 | `capability_centroids` | `(C, D)` float32 | L2-normalized capability centroids |
 | `capability_example_counts` | `(C,)` int32 | Examples rolled into each capability |
 | `intent_ids` | `(N,)` | Intent id per row |
-| `intent_centroids` / `centroids` | `(N, D)` | L2-normalized intent centroids |
+| `centroids` | `(N, D)` | Intent centroids (**classify** uses this until hierarchical W3) |
+| `intent_centroids` | `(N, D)` | Alias of `centroids` |
 | `example_counts` | `(N,)` | Per-intent example counts |
-| `intent_capability_ids` | `(N,)` | Capability id for each intent row (parallel to `intent_ids`) |
+| `intent_capability_ids` | `(N,)` | Capability id for each intent row |
 
-`meta.json` adds at least: `schema_version: 2`, `capability_count`, `intent_count`, `example_count`, plus existing embedder / hash fields.
+`meta.json` includes: `schema_version: 2`, `capability_count`, `intent_count`, `example_count`, plus embedder / hash fields.
 
-**Cache invalidation:** classify **must refuse** if `.env` `EMBEDDER` / `EMBEDDING_MODEL` or current `intents_hash` ≠ `meta.json`, or if runtime expects schema 2 and artifacts are schema 1. User must re-run precompute.
+Capability centroid = **weighted mean** of child intent centroids by `example_counts`, then L2-normalize (ADR-004 example-union equivalence).
+
+**Cache invalidation:** classify **must refuse** if embedder/model/`intents_hash` mismatch **or** `schema_version != 2`. User must re-run precompute.
 
 ---
 
@@ -206,14 +211,14 @@ For intent \(i\) with example embeddings \(e_{i1},\ldots,e_{in}\):
 \bar{e}_i = \frac{1}{n}\sum_{j=1}^{n} e_{ij}
 \]
 
-### Capability (ADR-004 / INIT-003)
+### Capability (ADR-004 / INIT-003 W2)
 
-For capability \(c\) with the multiset of all child-intent example embeddings \(E_c\):
+For capability \(c\) with child intents having example counts \(n_i\) and intent centroids \(\bar{e}_i\):
 
 \[
-\bar{e}_c = \frac{1}{|E_c|}\sum_{e \in E_c} e
+\bar{e}_c = \frac{\sum_{i \in c} n_i \bar{e}_i}{\sum_{i \in c} n_i}
 \]
 
-L2-normalize centroids when using cosine distance.
+then L2-normalize \(\bar{e}_c\). Equivalent to the mean of all child example embeddings when each \(\bar{e}_i\) is the arithmetic mean of its examples.
 
 **Description text is not embedded** into either prototype.

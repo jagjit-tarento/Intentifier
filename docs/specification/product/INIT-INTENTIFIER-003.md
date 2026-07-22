@@ -101,7 +101,7 @@ One PR per wave. Branch: `feature/INIT-INTENTIFIER-003-w<N>-<slug>`.
 |------|--------------|------------|--------|
 | **W0** | Docs gate | none (docs) | **Done (this wave)** — Spec + ADR-004 Accepted; draft locked; as-built Planned |
 | **W1** | Loader units | IntentBank v2 parse/validate; mini fixture | **Done (this wave)** — promote draft; reject v1; flat intents index |
-| **W2** | Precompute verify | Artifact keys / meta schema | Dual centroids + `intent_capability_ids` in artifacts |
+| **W2** | Precompute verify | Artifact keys / meta schema | **Done (this wave)** — dual centroids + `intent_capability_ids`; schema_version 2 |
 | **W3** | Classify verify | Hierarchical FakeEmbedder ranking | `classify()` returns capability + intent; mismatch guards |
 | **W4** | TUI + TSV | append_run columns; screen widgets | Show/log capability + intent on type/select/random/batch |
 | **W5** | `verify_all` | Gold capability derivation; summary optional cols | Polish, as-built Done, `/ground-spec`; optional weak-margin note in docs |
@@ -172,3 +172,4 @@ One PR per wave. Branch: `feature/INIT-INTENTIFIER-003-w<N>-<slug>`.
 | 0.1 | 2026-07-22 | Draft INIT — capability→intent; waves W0–W5; draft YAML; no code |
 | 0.2 | 2026-07-22 | **W0 Accepted** — ADR-004 Accepted; taxonomy ids locked to draft; INIT-002 on `main` |
 | 0.3 | 2026-07-22 | **W1** — v2 IntentBank + promoted `data/intents.yaml`; flat classify interim |
+| 0.4 | 2026-07-22 | **W2** — dual capability/intent centroids; artifacts schema 2; flat classify + schema refuse |

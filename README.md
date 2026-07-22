@@ -33,9 +33,9 @@ poetry run python scripts/precompute_intent_embeddings.py
 ```
 
 Uses `EMBEDDER` / `EMBEDDING_MODEL` from `.env`. Default: Hugging Face MiniLM (`EMBEDDER=hf`).  
-Changing embedder/model **or** `data/intents.yaml` requires **re-precompute** (mismatch refused via `intents_hash`).
+Changing embedder/model **or** `data/intents.yaml` requires **re-precompute** (mismatch refused via `intents_hash`). Artifacts must be **schema_version 2** (capability + intent centroids).
 
-`data/intents.yaml` is schema **v2** (capabilities → intents). Classify is still **flat** nearest-intent until INIT-003 W2–W3.
+`data/intents.yaml` is schema **v2** (capabilities → intents). Classify is still **flat** nearest-intent until INIT-003 W3 (capability centroids are stored for the next wave).
 
 ## Library APIs
 

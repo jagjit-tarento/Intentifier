@@ -7,8 +7,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from intentifier.artifacts import hash_intents_file, save_artifacts
-from intentifier.centroid import compute_centroids
+from intentifier.artifacts import hash_intents_file, save_artifacts_from_bank
 from intentifier.classify import ClassifyError, classify
 from intentifier.config import ConfigError, Settings
 from intentifier.data.intents import IntentBank, IntentDataError
@@ -52,19 +51,15 @@ def main() -> int:
     try:
         bank = IntentBank.load(FIXTURE)
         embedder = HfEmbedder(settings.embedding_model)
-        intent_ids, centroids, counts = compute_centroids(bank, embedder)
         intents_hash = hash_intents_file(FIXTURE)
         with tempfile.TemporaryDirectory(prefix="intentifier-classify-") as tmp:
             out = Path(tmp)
-            save_artifacts(
+            save_artifacts_from_bank(
                 out,
-                intent_ids=intent_ids,
-                centroids=centroids,
-                example_counts=counts,
+                bank=bank,
                 embedder=embedder,
                 intents_path=FIXTURE,
                 intents_hash=intents_hash,
-                example_count=int(counts.sum()),
             )
             pred = classify(
                 PROBE,

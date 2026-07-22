@@ -7,8 +7,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from intentifier.artifacts import hash_intents_file, load_artifacts, save_artifacts
-from intentifier.centroid import compute_centroids
+from intentifier.artifacts import hash_intents_file, load_artifacts, save_artifacts_from_bank
 from intentifier.config import ConfigError, Settings
 from intentifier.data.intents import IntentBank, IntentDataError
 from intentifier.embedders.hf import HfEmbedder
@@ -49,38 +48,47 @@ def main() -> int:
     try:
         bank = IntentBank.load(FIXTURE)
         embedder = HfEmbedder(settings.embedding_model)
-        intent_ids, centroids, counts = compute_centroids(bank, embedder)
         intents_hash = hash_intents_file(FIXTURE)
         with tempfile.TemporaryDirectory(prefix="intentifier-hf-") as tmp:
             out = Path(tmp)
-            save_artifacts(
+            save_artifacts_from_bank(
                 out,
-                intent_ids=intent_ids,
-                centroids=centroids,
-                example_counts=counts,
+                bank=bank,
                 embedder=embedder,
                 intents_path=FIXTURE,
                 intents_hash=intents_hash,
-                example_count=int(counts.sum()),
             )
             bundle = load_artifacts(out)
     except (ConfigError, IntentDataError, OSError, ValueError, ImportError) as exc:
         print(f"FAIL: {exc}", file=sys.stderr)
         return 1
 
+    if bundle.meta.get("schema_version") != 2:
+        print("FAIL: schema_version != 2", file=sys.stderr)
+        return 1
     if bundle.centroids.ndim != 2:
         print("FAIL: centroids not 2-D", file=sys.stderr)
         return 1
     if bundle.centroids.shape[0] != len(bank):
         print("FAIL: intent count mismatch", file=sys.stderr)
         return 1
+    if bundle.capability_centroids.shape[0] != len(bank.capabilities):
+        print("FAIL: capability count mismatch", file=sys.stderr)
+        return 1
+    if len(bundle.intent_capability_ids) != len(bundle.intent_ids):
+        print("FAIL: intent_capability_ids length mismatch", file=sys.stderr)
+        return 1
     if bundle.meta.get("intents_hash") != intents_hash:
         print("FAIL: intents_hash mismatch", file=sys.stderr)
         return 1
+    if bundle.meta.get("capability_count") != len(bank.capabilities):
+        print("FAIL: meta capability_count mismatch", file=sys.stderr)
+        return 1
 
     print(
-        f"PASS verify_precompute_hf_fixture intents={len(bank)} "
-        f"dim={bundle.centroids.shape[1]} model={settings.embedding_model}"
+        f"PASS verify_precompute_hf_fixture capabilities={len(bank.capabilities)} "
+        f"intents={len(bank)} dim={bundle.centroids.shape[1]} "
+        f"model={settings.embedding_model} schema_version=2"
     )
     return 0
 

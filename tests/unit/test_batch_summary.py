@@ -15,7 +15,7 @@ from intentifier.batch import (
     resolve_gold_and_correct,
     run_batch,
 )
-from intentifier.centroid import l2_normalize
+from intentifier.centroid import compute_capability_centroids, l2_normalize
 from intentifier.classify import Prediction
 from intentifier.config import Settings
 from intentifier.data.gold import GoldMap
@@ -66,29 +66,52 @@ def _write_artifacts(tmp_path: Path) -> tuple[Path, Path]:
     intents = tmp_path / "intents.yaml"
     intents.write_text(
         """
-version: 1
-intents:
-  distance:
-    description: d
-    examples: ["How far is Mysore from here?"]
-  music_play:
-    description: m
-    examples: ["Play a song"]
-  locale_time:
-    description: t
-    examples: ["What time is it?"]
+version: 2
+capabilities:
+  navigation:
+    description: nav
+    intents:
+      distance:
+        description: d
+        examples: ["How far is Mysore from here?"]
+  media:
+    description: media
+    intents:
+      music_play:
+        description: m
+        examples: ["Play a song"]
+  time:
+    description: time
+    intents:
+      locale_time:
+        description: t
+        examples: ["What time is it?"]
 """,
         encoding="utf-8",
     )
     centroids = l2_normalize(
         np.asarray([[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]], dtype=np.float32)
     )
+    intent_ids = ["distance", "music_play", "locale_time"]
+    intent_capability_ids = ["navigation", "media", "time"]
+    capability_ids = ["navigation", "media", "time"]
+    counts = np.asarray([1, 1, 1], dtype=np.int32)
+    cap_centroids, cap_counts = compute_capability_centroids(
+        intent_centroids=centroids,
+        example_counts=counts,
+        intent_capability_ids=intent_capability_ids,
+        capability_ids=capability_ids,
+    )
     out = tmp_path / "artifacts"
     save_artifacts(
         out,
-        intent_ids=["distance", "music_play", "locale_time"],
+        capability_ids=capability_ids,
+        capability_centroids=cap_centroids,
+        capability_example_counts=cap_counts,
+        intent_ids=intent_ids,
         centroids=centroids,
-        example_counts=np.asarray([1, 1, 1], dtype=np.int32),
+        intent_capability_ids=intent_capability_ids,
+        example_counts=counts,
         embedder=FakeEmbedder(),
         intents_path=intents,
         intents_hash=hash_intents_file(intents),

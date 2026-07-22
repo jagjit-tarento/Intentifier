@@ -47,6 +47,7 @@ poetry run python -m tests.verify.verify_all
 | Scaffold / local make gate | `test_smoke_import.py` | none | none |
 | Intents + sentences load | `test_intents.py`, `test_sentences.py` | `verify_data_load_counts` | none |
 | Intent bank schema v2 | `test_intents.py` | `verify_data_load_counts` | none (INIT-003 W1) |
+| Dual centroids schema 2 | `test_artifacts.py`, `test_centroid.py` | `verify_precompute_hf_fixture` | `VERIFY_HF=0` SKIP (INIT-003 W2) |
 | Env config | `test_config.py` | via Settings in verify | none |
 | Centroid math | `test_centroid.py` | — | — |
 | Artifacts IO | `test_artifacts.py` | part of HF verifies | — |

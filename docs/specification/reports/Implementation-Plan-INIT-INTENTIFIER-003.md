@@ -1,194 +1,183 @@
 ---
-goal: INIT-INTENTIFIER-003 — W1 IntentBank v2 + promote corpus
+goal: INIT-INTENTIFIER-003 — W2 dual centroid precompute (schema_version 2)
 initiative: INIT-INTENTIFIER-003
 status: Planned
 date_created: 2026-07-22
 updated: 2026-07-22
-active_wave: W1
+active_wave: W2
 source_spec: docs/specification/product/INIT-INTENTIFIER-003.md
 feasibility_report: docs/specification/reports/Feasibility-Report-INIT-INTENTIFIER-003.md
 adr: docs/specification/adr/ADR-004-capability-intent-hierarchy.md
-draft_corpus: docs/specification/product/drafts/intents-v2-capabilities.yaml
 ---
 
 # Implementation plan — INIT-INTENTIFIER-003
 
-**Product lock:** On-disk schema **v2** (`capabilities → intents`). Hard hierarchy classify lands W2–W3. **W1** = loader + promote only.
+**Product lock:** On-disk intent bank v2 (W1 Done). **W2** writes **dual centroids** (capability + intent) into artifacts `schema_version: 2`. Two-stage **classify** remains **W3**.
 
-**Active slice:** W1 **landing** — IntentBank v2 + promote.
+**Active slice:** **W2** — precompute + artifact I/O.
 
-**W0:** Done (`e45d46d`).
+| Prior wave | Tip (approx) | Status |
+|------------|--------------|--------|
+| W0 | `e45d46d` | Done — Spec/ADR Accepted |
+| W1 | `e736f1b` | Done — IntentBank v2 + promoted corpus |
 
-### W1 locked decisions (feasibility defaults)
-
-| Topic | Decision |
-|-------|----------|
-| Merge policy | **W1 alone OK on `main`** — flat classify remains until W2/W3 |
-| TASK-W1-04 | **(A)** Preserve flat `bank.intents` index so `compute_centroids` / precompute / classify keep working |
-| On-disk | `version: 2` only — **reject v1** (no dual-read) |
-| In-memory | `IntentBank.capabilities` + flat `intents: dict[str, Intent]` with `Intent.capability_id` |
-| Verify counts | Load succeeds; print counts — **no** hard-assert 63/17 in verify (units own validation) |
-| Settings stubs | Convert to minimal v2 if touched; otherwise leave if never `IntentBank.load`’d — prefer convert when editing those tests |
-| Draft promote | Copy to `data/intents.yaml`; **strip** “DRAFT — not loaded” banner; keep schema content |
-| Legacy converter | **Defer** updating `convert_intent_definitions.py` (Gap G2) |
-
----
-
-## Locked decisions (initiative-wide)
+### W2 locked decisions (feasibility defaults)
 
 | Topic | Decision |
 |-------|----------|
-| Schema | `version: 2` nested capabilities |
-| Hierarchy classify | W2–W3 (not W1) |
-| Capability prototype | Mean of all child examples (W2) |
-| Artifact map key | `intent_capability_ids` |
-| Draft canon | `product/drafts/intents-v2-capabilities.yaml` |
+| Packaging | **Single** `artifacts/intent_centroids.npz` with both levels |
+| Capability prototype | **(A)** Weighted mean of intent centroids by `example_counts` (≡ example-union mean); then L2-normalize |
+| Intent prototype | Unchanged ADR-002 / existing `compute_centroids` |
+| Intent matrix key | Write **`centroids`** (compat) **and** **`intent_centroids`** (alias, same array) |
+| Map key | `intent_capability_ids` parallel to `intent_ids` |
+| Capability order | `bank.capability_ids` (YAML insertion order) |
+| Classify in W2 | Still **flat** on intent centroids; `assert_artifacts_match` **refuses** `schema_version != 2` |
+| Schema 1 artifacts | Unsupported after W2 — re-precompute required |
 
 ---
 
 ## 1. Requirements (REQ)
 
-| ID | Source (spec) | Summary | Feasibility ref | Wave |
-|----|---------------|---------|-----------------|------|
-| REQ-W0-* | INIT W0 | Spec/ADR Accepted | — | **Done** |
-| REQ-W1-01 | Contracts §1a / INIT W1 | `IntentBank` loads v2; validates caps/intents; **reject v1** | SF2 | W1 |
-| REQ-W1-02 | INIT S1 | Promote draft → `data/intents.yaml` (17 caps / all listed intents) | — | W1 |
-| REQ-W1-03 | INIT W1 | Mini fixture + unit tests v2 | SF3 | W1 |
-| REQ-W1-04 | Plan / SF1 | Flat `intents` index preserved; centroid/precompute/classify still callable | SF1 A | W1 |
-| REQ-W1-05 | Contracts lead-in | Docs say runtime loads **v2 only** | SF4 | W1 |
-| REQ-W1-06 | As-built / tests README | v2 bank load row; hierarchy still Planned (not Done) | G3 | W1 |
-| REQ-W1-07 | V3 | README/PR note: re-precompute after promote (hash change) | V3 | W1 |
-| REQ-W2-01 | Contracts §4b | Dual centroids + map | — | W2 |
+| ID | Source | Summary | Feasibility | Wave |
+|----|--------|---------|-------------|------|
+| REQ-W0-* / REQ-W1-* | — | Spec + v2 bank | — | **Done** |
+| REQ-W2-01 | Contracts §4b / ADR-004 | Compute + store capability centroids + counts | SF2 A | W2 |
+| REQ-W2-02 | Contracts §4b | Store intent centroids + `intent_capability_ids` + capability_ids | SF1 | W2 |
+| REQ-W2-03 | Contracts §4b | `meta.schema_version: 2`, `capability_count`, `intent_count`, `example_count` | — | W2 |
+| REQ-W2-04 | S2 / SF3 | `load_artifacts` / `ArtifactBundle` expose both levels; `.centroids` remains intent matrix for classify | SF3 | W2 |
+| REQ-W2-05 | S2 | `assert_artifacts_match` refuses schema ≠ 2 | Blocking Q3 default | W2 |
+| REQ-W2-06 | INIT W2 | Precompute script writes schema 2; prints capability_count | — | W2 |
+| REQ-W2-07 | Docs | As-built dual centroids Done; README re-precompute; contracts §4a historical | G2 | W2 |
 | REQ-W3-01 | ADR-004 / S3 | Two-stage classify | — | W3 |
-| REQ-W3-02 | S6 | Settings probe fixture | — | W3 |
 | REQ-W4-01 | S4–S5 | TSV + TUI capability | — | W4 |
-| REQ-W5-01 | S7 | Close initiative | — | W5 |
+| REQ-W5-01 | S7 | Close | — | W5 |
 
 ---
 
 ## 2. Implementation phases
 
-### Phase W0 — Spec acceptance — **DONE**
+### Phase W0 / W1 — **DONE**
 
-See git `e45d46d`. Not re-executed.
+Not re-executed. W1 provides `Intent.capability_id` and flat `bank.intents`.
 
 ---
 
-### Phase W1 — IntentBank v2 + promote (ACTIVE)
+### Phase W2 — Dual centroid precompute (ACTIVE)
 
-**GOAL-W1:** On-disk and loader are v2; S1 satisfied for bank shape; flat classify still works via preserved `bank.intents`; units + `verify_data_load_counts` green; docs/as-built note re-precompute.
+**GOAL-W2:** Precompute emits schema_version 2 artifacts with capability + intent centroids and maps; flat classify still works against intent matrix; stale schema 1 refused.
 
-**Branch:** `feature/INIT-INTENTIFIER-003-w1-intent-bank-v2` (from updated `main` after W0 merge, or from W0 tip if W0 not yet on `main`).
+**Branch:** `feature/INIT-INTENTIFIER-003-w2-dual-centroids` (from W1 tip / `main` after W0+W1 merge).
 
 | Task | Description | Done when | Branch |
 |------|-------------|-----------|--------|
-| TASK-W1-01 | Rewrite `Intent` / `IntentBank` for v2: parse `capabilities`, build flat `intents`, set `capability_id`, reject v1 + invalid graphs | Unit matrix below green | w1 branch |
-| TASK-W1-02 | Promote draft → `data/intents.yaml` (strip draft-only banner) | `version: 2`; `IntentBank.load` succeeds; ≥17 capabilities | same |
-| TASK-W1-03 | Rewrite `tests/fixtures/intents_mini.yaml` to v2 with at least `distance`, `music_play`, `locale_time` under correct caps (`navigation`/`places`? — **distance→navigation**, music→`media`, time→`time`) | Mini loads; existing mini-based verifies still find those intent ids | same |
-| TASK-W1-04 | Keep `compute_centroids(bank, …)` working without API break (flat `.intents`) | `test_centroid.py` + classify units PASS without centroid rewrite (or minimal touch) | same |
-| TASK-W1-05 | Expand `test_intents.py` validation cases | All cases in Tests (W1) PASS | same |
-| TASK-W1-06 | Update contracts lead-in to **v2 only** runtime | `03-data-contracts.md` L3 no longer says v1-only until W1 | same |
-| TASK-W1-07 | As-built: add/adjust “v2 intent bank load” verification; hierarchy capability stays **Planned**; note interim flat classify | Rows accurate | same |
-| TASK-W1-08 | `tests/README.md` feature map: v2 bank load unit + verify_data_load_counts | Map lists W1 | same |
-| TASK-W1-09 | Short README or as-built note: **re-run precompute** after pull (intents_hash) | Documented | same |
-| TASK-W1-10 | Gate | `make check && make test`; `poetry run python -m tests.verify.verify_data_load_counts` | same |
+| TASK-W2-01 | Add `compute_capability_centroids(intent_ids, intent_centroids, example_counts, intent_capability_ids, capability_ids)` → capability centroids + capability_example_counts (weighted mean + L2) | Unit FakeEmbedder: known vectors → expected capability mean | w2 |
+| TASK-W2-02 | Keep/extend `compute_centroids(bank)` for intents; build `intent_capability_ids` from `bank.intents[id].capability_id` | Lists aligned length N | w2 |
+| TASK-W2-03 | Rewrite `save_artifacts` / `load_artifacts` / `ArtifactBundle` for §4b keys; meta schema 2 | Roundtrip unit green; `bundle.centroids` == intent matrix | w2 |
+| TASK-W2-04 | Update `scripts/precompute_intent_embeddings.py` to compute both levels and save | Script exit 0; prints capabilities=… intents=… | w2 |
+| TASK-W2-05 | `assert_artifacts_match`: require `meta["schema_version"] == 2` | Unit: schema 1 → ClassifyError | w2 |
+| TASK-W2-06 | Migrate **all** `save_artifacts` call sites to schema 2 kwargs | `rg save_artifacts` callers compile/pass | w2 |
+| TASK-W2-07 | Update `verify_precompute_hf_fixture` schema 2 asserts | PASS or SKIP (`VERIFY_HF=0`) | w2 |
+| TASK-W2-08 | Docs: as-built, README, contracts note §4b live / §4a historical | Rows accurate | w2 |
+| TASK-W2-09 | Gate | Commands below green | w2 |
 
-#### Target in-memory shape (normative for TASK-W1-01)
+#### Normative npz keys (single file)
+
+| Key | Shape | Notes |
+|-----|-------|-------|
+| `capability_ids` | `(C,)` | YAML order |
+| `capability_centroids` | `(C, D)` float32 | L2-normalized |
+| `capability_example_counts` | `(C,)` int32 | Sum of child intent example_counts |
+| `intent_ids` | `(N,)` | |
+| `centroids` | `(N, D)` | Intent matrix (**required** for classify compat) |
+| `intent_centroids` | `(N, D)` | Duplicate of `centroids` |
+| `example_counts` | `(N,)` | Per intent |
+| `intent_capability_ids` | `(N,)` | Parallel to `intent_ids` |
+
+#### Capability math (TASK-W2-01)
+
+For capability \(c\) with child intents \(i \in c\):
+
+\[
+\bar{e}_c = \frac{\sum_i n_i \bar{e}_i}{\sum_i n_i}
+\quad\text{then L2-normalize }\bar{e}_c
+\]
+
+where \(\bar{e}_i\) are **already** L2-normalized intent centroids and \(n_i\) = example_counts. (Document: equivalent to mean of raw example embeddings when intent means are arithmetic means of those examples.)
+
+#### `ArtifactBundle` (target)
 
 ```text
-Intent(intent_id, capability_id, description, examples)
-IntentBank(
-  version=2,
-  capabilities: dict[str, Capability],  # id, description, intent_ids
-  intents: dict[str, Intent],             # flat, globally unique
-  source_path,
-)
-# helpers: capability_of(intent_id) -> str
+capability_ids: list[str]
+capability_centroids: np.ndarray  # (C, D)
+capability_example_counts: np.ndarray
+intent_ids: list[str]
+centroids: np.ndarray             # intent (N, D) — classify uses this
+intent_capability_ids: list[str]
+example_counts: np.ndarray
+meta: dict  # schema_version == 2
 ```
 
-#### Mini fixture sketch (TASK-W1-03)
+#### `save_artifacts` signature change
 
-```yaml
-version: 2
-capabilities:
-  navigation:
-    description: "…"
-    intents:
-      distance:
-        description: "…"
-        examples: ["How far is Mysore from here?", "…"]
-  media:
-    description: "…"
-    intents:
-      music_play: { … }
-  time:
-    description: "…"
-    intents:
-      locale_time: { … }
-```
+Accept capability arrays + `intent_capability_ids`; always write schema_version 2. Update every caller:
 
-#### Files (W1)
+| Caller | Path |
+|--------|------|
+| Precompute | `scripts/precompute_intent_embeddings.py` |
+| Units | `tests/unit/test_artifacts.py`, `test_classify.py`, `test_batch_summary.py` |
+| Verify | `verify_precompute_hf_fixture.py`, `verify_classify_fixture_intent.py`, `verify_tui_type_classify.py`, `verify_tui_select_random.py`, `verify_tui_batch_summary.py`, `verify_batch_benchmark_tsv.py` |
+
+Helper OK: `save_artifacts_from_bank(artifacts_dir, bank, embedder, …)` used by script + verifies to avoid duplication.
+
+#### Files (W2)
 
 | ID | Path | Action |
 |----|------|--------|
-| FILE-W1-01 | `src/intentifier/data/intents.py` | rewrite load/validate + dataclasses |
-| FILE-W1-02 | `src/intentifier/data/__init__.py` | export any new types if needed |
-| FILE-W1-03 | `data/intents.yaml` | replace with promoted v2 |
-| FILE-W1-04 | `tests/fixtures/intents_mini.yaml` | rewrite v2 |
-| FILE-W1-05 | `tests/unit/test_intents.py` | rewrite for v2 matrix |
-| FILE-W1-06 | `docs/specification/product/03-data-contracts.md` | edit lead-in (SF4) |
-| FILE-W1-07 | `docs/specification/as-built/implementation-status.md` | v2 load row; Planned hierarchy |
-| FILE-W1-08 | `tests/README.md` | feature map row |
-| FILE-W1-09 | `README.md` (root) | one-line re-precompute if intents section exists; else as-built only |
-| FILE-W1-10 | `src/intentifier/centroid.py` | **prefer no change** |
-| FILE-W1-11 | Settings stubs in `tests/unit/test_tui_*.py` etc. | optional v2 stub if edited; not required if unused by IntentBank |
+| FILE-W2-01 | `src/intentifier/centroid.py` | add capability aggregation |
+| FILE-W2-02 | `src/intentifier/artifacts.py` | schema 2 save/load/bundle |
+| FILE-W2-03 | `src/intentifier/classify.py` | schema_version == 2 guard |
+| FILE-W2-04 | `scripts/precompute_intent_embeddings.py` | dual write |
+| FILE-W2-05 | `tests/unit/test_centroid.py` | capability weighted-mean cases |
+| FILE-W2-06 | `tests/unit/test_artifacts.py` | schema 2 roundtrip + map alignment |
+| FILE-W2-07 | `tests/unit/test_classify.py` | schema 1 refuse; save_artifacts kwargs |
+| FILE-W2-08 | `tests/unit/test_batch_summary.py` | save_artifacts kwargs |
+| FILE-W2-09 | `tests/verify/verify_precompute_hf_fixture.py` | schema 2 asserts |
+| FILE-W2-10 | Other verify `save_artifacts` sites | migrate |
+| FILE-W2-11 | `docs/specification/as-built/implementation-status.md` | dual centroids Done |
+| FILE-W2-12 | `README.md` | re-precompute / schema 2 note |
+| FILE-W2-13 | `docs/specification/product/03-data-contracts.md` | §4b = live; §4a historical |
+| FILE-W2-14 | `tests/README.md` | feature map precompute schema 2 |
+| FILE-W2-15 | `docs/specification/product/INIT-INTENTIFIER-003.md` | W2 Done row / revision |
 
-**Out of W1 files:** `classify.py` hierarchy, `artifacts.py` dual centroids, TUI capability widgets, `convert_intent_definitions.py`.
+**Out of W2:** two-stage `Prediction`, TSV capability columns, TUI capability widgets.
 
-#### Tests (W1)
+#### Tests (W2)
 
 | ID | Layer | Command | Proves |
 |----|-------|---------|--------|
-| TEST-W1-U1 | unit | `pytest tests/unit/test_intents.py -v` | v2 happy path; reject v1; empty capabilities; dup intent across caps; bad capability/intent id; missing descriptions; duplicate examples warn |
-| TEST-W1-U2 | unit | `make test` | centroid/classify/TUI still green with flat intents |
-| TEST-W1-V | verify | `poetry run python -m tests.verify.verify_data_load_counts` | committed bank loads; prints intents/sentences counts |
-| TEST-W1-G | gate | `make check && make test` | full unit gate |
+| TEST-W2-U1 | unit | `pytest tests/unit/test_centroid.py tests/unit/test_artifacts.py -v` | weighted capability; roundtrip keys |
+| TEST-W2-U2 | unit | `pytest tests/unit/test_classify.py -v` | flat classify + schema refuse |
+| TEST-W2-U3 | unit | `make test` | all callers migrated |
+| TEST-W2-V | verify | `VERIFY_HF=0 poetry run python -m tests.verify.verify_precompute_hf_fixture` | SKIP or PASS schema 2 |
+| TEST-W2-G | gate | `make check && make test && VERIFY_HF=0 poetry run python -m tests.verify.verify_precompute_hf_fixture` | W2 gate |
 
-**Optional unit:** load promoted `data/intents.yaml` from repo root in one test (or tmp copy) asserting `len(bank.intents) >= 63` and `len(bank.capabilities) == 17` — prefer fixture path to avoid cwd fragility; can load via Path relative to repo.
+**Overlap:** Units own math/map; HF verify only shapes + meta + hash.
 
-**Overlap:** Do not put full validation matrix in `verify_data_load_counts`.
-
-**PR checklist:** Initiative `INIT-INTENTIFIER-003`; Spec `docs/specification/product/INIT-INTENTIFIER-003.md`; Verify `make check && make test && poetry run python -m tests.verify.verify_data_load_counts`.
-
----
-
-### Phase W2 — Dual centroid precompute (PENDING)
-
-**GOAL-W2:** schema_version 2 artifacts with capability + intent centroids + `intent_capability_ids`.
-
-| Task | Done when |
-|------|-----------|
-| TASK-W2-01…03 | See prior plan; npz/meta match contracts §4b; FakeEmbedder units; HF verify SKIP/PASS |
-
-Depends on **W1** bank shape (`capability_id` on each intent).
+**PR checklist:** Initiative `INIT-INTENTIFIER-003`; Spec path `docs/specification/product/INIT-INTENTIFIER-003.md`; Verify `make check && make test && VERIFY_HF=0 poetry run python -m tests.verify.verify_precompute_hf_fixture`.
 
 ---
 
 ### Phase W3 — Hierarchical classify (PENDING)
 
-Two-stage `classify`; `Prediction` gains capability fields; S6 settings fixture.
+Use `capability_centroids` then intent subset; extend `Prediction`.
 
 ---
 
 ### Phase W4 — TSV + TUI (PENDING)
 
-`predicted_capability` in TSV; TUI shows capability + intent.
-
 ---
 
 ### Phase W5 — Close (PENDING)
-
-as-built Done; `verify_all`; ground-spec.
 
 ---
 
@@ -196,15 +185,9 @@ as-built Done; `verify_all`; ground-spec.
 
 | ID | Dependency | Blocks |
 |----|------------|--------|
-| DEP-01 | W0 Spec Accepted | W1 |
-| DEP-02 | INIT-002 on `main` | W1 merge |
-| DEP-03 | W0 on `main` (or W1 branched from W0 tip then rebase) | clean W1 PR |
-| DEP-04 | W1 bank + `capability_id` | W2 |
-| DEP-05 | W2 artifacts | W3 |
-| DEP-06 | W3 Prediction | W4 |
-| DEP-07 | W1–W4 | W5 |
-
-**Wave order:** W0 ✓ → **W1** → W2 → W3 → W4 → W5.
+| DEP-W1 | IntentBank v2 + `capability_id` (`e736f1b`) | W2 |
+| DEP-W2 | Schema 2 artifacts | W3 |
+| DEP-merge | Prefer W0+W1 on `main` before W2 merge | clean history |
 
 ---
 
@@ -212,22 +195,20 @@ as-built Done; `verify_all`; ground-spec.
 
 | ID | Risk | Mitigation |
 |----|------|------------|
-| RISK-01 | Promote without loader → load FAIL | Same commit: FILE-W1-01 + FILE-W1-03 |
-| RISK-02 | Flat classify after W1 confuses “hierarchy Done” | As-built stays Planned; PR notes interim |
-| RISK-03 | Artifact hash mismatch after promote | TASK-W1-09 re-precompute note; existing ClassifyError |
-| RISK-04 | Mini fixture drops intent ids used by gold/verifies | Keep distance / music_play / locale_time |
-| RISK-05 | Accidentally implement two-stage classify in W1 | Out of scope — reject in review |
+| RISK-01 | Dropping `centroids` key breaks classify | Dual-write `centroids` + `intent_centroids` |
+| RISK-02 | Missed `save_artifacts` caller leaves schema 1 | TASK-W2-06 checklist + full `make test` |
+| RISK-03 | Weighted mean vs re-embed confusion | Document A in as-built / ADR note if needed |
+| RISK-04 | Schema refuse breaks local old artifacts | README re-precompute (expected) |
 
 ---
 
-## 5. Out of scope (W1)
+## 5. Out of scope (W2)
 
-- Capability/intent dual centroid precompute (W2)
-- Two-stage classify / Prediction.capability_* (W3)
-- TSV/TUI capability columns (W4)
-- Soft re-rank, ML heads, abstain thresholds
-- Updating `scripts/convert_intent_definitions.py` to v2
-- Hard-assert exact 63/17 in live verify
+- Two-stage classify / `Prediction.capability_*` (W3)
+- TSV `predicted_capability` / TUI display (W4)
+- Soft re-rank, ML heads
+- Split artifact files
+- Re-embedding all examples for capability centroids (option B)
 
 ---
 
@@ -238,21 +219,20 @@ initiative: INIT-INTENTIFIER-003
 delivery_model: waves
 codebase: Intentifier
 status: planned
-active_wave: W1
+active_wave: W2
 work:
   - id: W0
     status: done
-    title: "[W0] Accept Spec + ADR-004"
-    branch: feature/INIT-INTENTIFIER-003-w0-capability-spec
     tip: e45d46d
   - id: W1
     status: done
-    title: "[W1] IntentBank v2 + promote intents.yaml"
+    tip: e736f1b
     branch: feature/INIT-INTENTIFIER-003-w1-intent-bank-v2
-    verify: "make check && make test && poetry run python -m tests.verify.verify_data_load_counts"
   - id: W2
-    status: pending
-    title: "[W2] Dual centroid precompute"
+    status: done
+    title: "[W2] Dual centroid precompute schema_version 2"
+    branch: feature/INIT-INTENTIFIER-003-w2-dual-centroids
+    verify: "make check && make test && VERIFY_HF=0 poetry run python -m tests.verify.verify_precompute_hf_fixture"
   - id: W3
     status: pending
     title: "[W3] Hierarchical classify + Prediction"
@@ -270,15 +250,15 @@ work:
 
 | Check | Status | Notes |
 |-------|--------|-------|
-| P1 | PASS | W0–W5 REQs present |
-| P2 | PASS | W1 REQs → TASK-W1-01…10 |
-| P3 | PASS | FILE-W1-* listed |
-| P4 | PASS | Done when on each TASK |
-| P5 | PASS | test_intents + make test + verify_data_load_counts |
-| P6 | PASS | No hierarchy classify in W1 |
-| P7 | PASS | SF1–SF4 addressed via locked decisions + tasks |
-| P8 | PASS | DEP + wave order |
-| P9 | PASS | as-built + tests/README + contracts in FILE list |
-| P10 | PASS | Fresh agent can execute Phase W1 alone |
+| P1 | PASS | REQs for W2 + later waves |
+| P2 | PASS | TASK-W2-01…09 |
+| P3 | PASS | FILE-W2-* |
+| P4 | PASS | Done when set |
+| P5 | PASS | unit + verify_precompute named |
+| P6 | PASS | No W3 classify scope creep |
+| P7 | PASS | SF1–SF3 locked as defaults |
+| P8 | PASS | DEP-W1 → W2 → W3 |
+| P9 | PASS | as-built/README/contracts/tests README |
+| P10 | PASS | Fresh agent can execute Phase W2 |
 
-**Next action:** Commit/push W1; merge W0 then W1 to `main` (or stack). Then `/pre-implement W2` for dual centroids. Re-precompute after pull.
+**Next action:** `/pre-implement W2` then implement on `feature/INIT-INTENTIFIER-003-w2-dual-centroids`.

@@ -8,8 +8,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from intentifier.artifacts import hash_intents_file, save_artifacts
-from intentifier.centroid import compute_centroids
+from intentifier.artifacts import hash_intents_file, save_artifacts_from_bank
 from intentifier.config import ConfigError, Settings
 from intentifier.data.intents import IntentBank
 from intentifier.embedders.hf import HfEmbedder
@@ -55,7 +54,6 @@ def main() -> int:
     try:
         bank = IntentBank.load(FIXTURE)
         embedder = HfEmbedder(settings.embedding_model)
-        intent_ids, centroids, counts = compute_centroids(bank, embedder)
         intents_hash = hash_intents_file(FIXTURE)
 
         with tempfile.TemporaryDirectory(prefix="intentifier-tui-sr-") as tmp:
@@ -67,15 +65,12 @@ def main() -> int:
                 f"{PROBE}\nPlay a song on Spotify\nWhat time is it?\n",
                 encoding="utf-8",
             )
-            save_artifacts(
+            save_artifacts_from_bank(
                 artifacts,
-                intent_ids=intent_ids,
-                centroids=centroids,
-                example_counts=counts,
+                bank=bank,
                 embedder=embedder,
                 intents_path=FIXTURE,
                 intents_hash=intents_hash,
-                example_count=int(counts.sum()),
             )
 
             os.environ["ARTIFACTS_DIR"] = str(artifacts)
