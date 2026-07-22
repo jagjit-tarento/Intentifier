@@ -15,6 +15,7 @@
 | Textual TUI replaces Typer CLI | **Done** | INIT-002 W1–W5 |
 | TUI Type / Select / Random / Batch | **Done** | INIT-002 W2–W4 |
 | Minimal Home status (embedder/model) | **Done** | INIT-002 W5 |
+| Capability → intent hierarchy (v2 bank + two-stage classify) | **Planned** | INIT-003 W0–W5 |
 
 ## Verification matrix
 
@@ -33,7 +34,7 @@
 
 ## Testing harness
 
-Domain: [`INIT-INTENTIFIER-001`](../product/INIT-INTENTIFIER-001.md). Surface: [`INIT-INTENTIFIER-002`](../product/INIT-INTENTIFIER-002.md) (**Done**). Feature map: [`tests/README.md`](../../../tests/README.md).
+Domain: [`INIT-INTENTIFIER-001`](../product/INIT-INTENTIFIER-001.md). Surface: [`INIT-INTENTIFIER-002`](../product/INIT-INTENTIFIER-002.md) (**Done**). Hierarchy: [`INIT-INTENTIFIER-003`](../product/INIT-INTENTIFIER-003.md) (**Draft** / Planned). Feature map: [`tests/README.md`](../../../tests/README.md).
 
 | Item | Value |
 |------|-------|
@@ -62,3 +63,5 @@ Domain: [`INIT-INTENTIFIER-001`](../product/INIT-INTENTIFIER-001.md). Surface: [
 | Full artifacts-health status dashboard | polish beyond W5 minimal status |
 | Mid-batch cancel | deferred |
 | Committed `data/sentences_gold.tsv` | optional; fixture gold used in verify |
+| Soft capability re-rank / ML classifier heads | Deferred past INIT-003 (hard hierarchy only) |
+| Runtime load of draft `intents-v2-capabilities.yaml` | Promote in INIT-003 W1 — not live yet |

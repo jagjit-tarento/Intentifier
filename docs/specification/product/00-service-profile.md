@@ -4,7 +4,7 @@
 |-------|-------|
 | **Name** | Intentifier |
 | **Type** | Local Textual TUI (Poetry / Python 3.11+) |
-| **Purpose** | Benchmark intent identification for a probe string by comparing its embedding to precomputed **per-intent centroids** of example embeddings |
+| **Purpose** | Benchmark intent identification by comparing a probe embedding to precomputed centroids (flat intents today; **capability → intent** hierarchy in INIT-003) |
 | **Primary users** | Engineers evaluating embedding models and comparison metrics |
 
 ## Boundaries
@@ -15,6 +15,7 @@
 | Precompute intent centroid embeddings | Fine-tuning / training classifiers |
 | Embed probe via `hf` or `openai_compat` | Metrics beyond cosine distance |
 | Classify with cosine distance | Using intent `description` inside the centroid vector |
+| Capability→intent hierarchy (INIT-003 target) | Soft re-rank / supervised heads (post-003) |
 | Textual TUI: type / select / random / batch | **Typer / Click CLI** (removed by INIT-002) |
 | Tabular run logs + batch summary (`results/`) | Shipping embedding artifacts in git |
 | Library APIs for TUI + tests (`classify`, `run_batch`, …) | Multi-tenant HTTP service |
@@ -37,6 +38,6 @@
 
 ## Related
 
-- Initiatives: [INIT-INTENTIFIER-001.md](INIT-INTENTIFIER-001.md) (domain path), [INIT-INTENTIFIER-002.md](INIT-INTENTIFIER-002.md) (TUI-only surface)
+- Initiatives: [INIT-INTENTIFIER-001.md](INIT-INTENTIFIER-001.md) (domain path), [INIT-INTENTIFIER-002.md](INIT-INTENTIFIER-002.md) (TUI-only surface), [INIT-INTENTIFIER-003.md](INIT-INTENTIFIER-003.md) (capability→intent — Draft)
 - Data contracts: [03-data-contracts.md](03-data-contracts.md)
-- ADRs: [ADR-001](../adr/ADR-001-pluggable-embedders.md), [ADR-002](../adr/ADR-002-centroid-cosine.md), [ADR-003](../adr/ADR-003-textual-tui.md)
+- ADRs: [ADR-001](../adr/ADR-001-pluggable-embedders.md), [ADR-002](../adr/ADR-002-centroid-cosine.md), [ADR-003](../adr/ADR-003-textual-tui.md), [ADR-004](../adr/ADR-004-capability-intent-hierarchy.md) (Proposed)

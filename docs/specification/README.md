@@ -17,12 +17,15 @@ Product and engineering documentation for this repo. **Specs are truth**; as-bui
 | [`product/02-api-contract.md`](product/02-api-contract.md) | HTTP API — N/A (local TUI / library) |
 | [`product/03-data-contracts.md`](product/03-data-contracts.md) | Intents, sentences, env, artifacts, results schemas |
 | [`product/INIT-INTENTIFIER-001.md`](product/INIT-INTENTIFIER-001.md) | Intent embedding benchmark — waves W0–W5 (**Done** product path) |
-| [`product/INIT-INTENTIFIER-002.md`](product/INIT-INTENTIFIER-002.md) | Textual TUI replaces CLI — waves W0–W5 |
+| [`product/INIT-INTENTIFIER-002.md`](product/INIT-INTENTIFIER-002.md) | Textual TUI replaces CLI — waves W0–W5 (**Done**) |
+| [`product/INIT-INTENTIFIER-003.md`](product/INIT-INTENTIFIER-003.md) | Capability → intent hierarchy — waves W0–W5 (**Draft**) |
+| [`product/drafts/intents-v2-capabilities.yaml`](product/drafts/intents-v2-capabilities.yaml) | Draft v2 corpus (promote in INIT-003 W1) |
 
 ## Active initiative
 
 | Initiative | Status | Reports |
 |------------|--------|---------|
+| [`INIT-INTENTIFIER-003`](product/INIT-INTENTIFIER-003.md) | **Draft** (spec / ADR / draft corpus; no runtime yet) | [Plan](reports/Implementation-Plan-INIT-INTENTIFIER-003.md) · ADR-004 Proposed |
 | [`INIT-INTENTIFIER-001`](product/INIT-INTENTIFIER-001.md) | Product path Done (W0–W5) | [Feasibility](reports/Initiative-Feasibility-Report-INIT-INTENTIFIER-001.md) · [Plan](reports/Implementation-Plan-INIT-INTENTIFIER-001.md) |
 | [`INIT-INTENTIFIER-002`](product/INIT-INTENTIFIER-002.md) | **Done** (TUI-only; Typer removed) | [Plan](reports/Implementation-Plan-INIT-INTENTIFIER-002.md) · [Feasibility](reports/Feasibility-Report-INIT-INTENTIFIER-002.md) · ADR-003 Accepted |
 

@@ -1,14 +1,55 @@
 # 03 — Data contracts
 
-Canonical schemas for Intentifier v1. Implementation (W0–W5) must match these contracts.
+Canonical schemas for Intentifier. **Runtime today (INIT-001/002):** schema **v1** flat intents. **Target (INIT-INTENTIFIER-003):** schema **v2** capability → intent hierarchy. Implement v2 only in INIT-003 waves; until W1 cutover, loaders accept **v1 only**.
 
-Seed corpus (examples only): `/home/vigil/Downloads/intent_definitions.txt` (~45 intents, ~215 examples) — convert to `data/intents.yaml` in **W0**.
+Draft v2 corpus (not loaded yet): [`drafts/intents-v2-capabilities.yaml`](drafts/intents-v2-capabilities.yaml).
 
 ---
 
 ## 1. Intents file — `data/intents.yaml`
 
 Path override: `INTENTS_PATH` (default `data/intents.yaml`).
+
+### 1a. Schema version 2 (INIT-003 target)
+
+```yaml
+version: 2
+capabilities:
+  navigation:
+    description: "I want geographic navigation, travel time, traffic, or public-transit routing."
+    intents:
+      navigate_direct:
+        description: "I want turn-by-turn navigation to a destination."
+        examples:
+          - "Navigate me to Marina Beach"
+          - "Take me to the airport"
+  vehicle_settings:
+    description: "I want to open or refine in-vehicle settings screens (HMI)."
+    intents:
+      open_drive_settings:
+        description: "I want the drive / ADAS settings page."
+        examples:
+          - "Take me to the page where I can refine drive settings"
+```
+
+| Field | Type | Required | Notes |
+|-------|------|----------|-------|
+| `version` | int | yes | **`2`** for hierarchical bank |
+| `capabilities` | map | yes | Keys = capability ids (`snake_case`) |
+| `capabilities.<id>.description` | string | yes | Human-readable; **not** embedded |
+| `capabilities.<id>.intents` | map | yes | Non-empty; keys = intent ids |
+| `…intents.<id>.description` | string | yes | Human-readable; **not** embedded |
+| `…intents.<id>.examples` | string[] | yes | ≥1; used for intent **and** rolled into capability centroid |
+
+**Validation rules (v2)**
+
+- Capability id and intent id: `[a-z][a-z0-9_]*`
+- Intent ids **globally unique** across all capabilities
+- Each capability has ≥1 intent; each intent ≥1 non-empty example
+- Duplicate examples within an intent: warn, keep one
+- Loader **rejects** `version: 1` after INIT-003 W1 cutover
+
+### 1b. Schema version 1 (current runtime — superseded by INIT-003)
 
 ```yaml
 version: 1
@@ -18,28 +59,17 @@ intents:
     examples:
       - "Can you suggest some songs from Arijit Singh?"
       - "Play any song by Arijit Singh"
-  distance:
-    description: "I want to know how far a place is or how long it would take to reach a destination."
-    examples:
-      - "How far is Lal Bagh from here?"
 ```
 
 | Field | Type | Required | Notes |
 |-------|------|----------|-------|
-| `version` | int | yes | Schema version; v1 = `1` |
-| `intents` | map | yes | Keys = intent ids (`snake_case`) |
-| `intents.<id>.description` | string | yes | Human-readable; **not** embedded into the centroid |
-| `intents.<id>.examples` | string[] | yes | ≥1 non-empty string; used for centroid |
-
-**Validation rules**
-
-- Intent id: non-empty, unique, `[a-z][a-z0-9_]*`
-- Each example trimmed; empty strings rejected
-- Duplicate examples within an intent: warn, keep one (implementation choice documented in as-built)
-
-**Legacy migration:** Python dict form `intent_definitions = { ... }` in `.txt` → this YAML (one-shot converter in W0).
+| `version` | int | yes | `1` |
+| `intents` | map | yes | Keys = intent ids |
+| `intents.<id>.description` | string | yes | Not embedded |
+| `intents.<id>.examples` | string[] | yes | Centroid inputs |
 
 ---
+
 
 ## 2. Sentences bank — `data/sentences.txt`
 
@@ -50,16 +80,17 @@ Path override: `SENTENCES_PATH` (default `data/sentences.txt`).
 - Blank lines and lines starting with `#` ignored
 - Used by CLI **select** (list) and **random**
 
-Optional gold labels for batch eval (W5): `data/sentences_gold.tsv`
+Optional gold labels for batch eval: `data/sentences_gold.tsv`
 
 ```text
 sentence<TAB>intent_id
 How far is Mysore from here?	distance
 ```
 
-If gold file absent, batch mode logs predictions only (no accuracy).
+If gold file absent, batch mode logs predictions only (no accuracy). Under INIT-003, gold remains **intent_id**; `predicted_capability` correctness is derived via the bank’s intent→capability map when needed.
 
 ---
+
 
 ## 3. Environment — `.env` / `.env.example`
 
@@ -82,19 +113,19 @@ See repo root [`.env.example`](../../../.env.example).
 
 ## 4. Precompute artifacts — `artifacts/`
 
-Gitignored. Produced by `scripts/precompute_intent_embeddings.py` (W2).
+Gitignored. Produced by `scripts/precompute_intent_embeddings.py`.
 
-### `artifacts/intent_centroids.npz`
+### 4a. Current (flat, schema_version 1)
 
-NumPy archive:
+#### `artifacts/intent_centroids.npz`
 
 | Key | Shape / dtype | Content |
 |-----|---------------|---------|
 | `intent_ids` | `(N,)` unicode/object | Intent id per row |
-| `centroids` | `(N, D)` float32 | L2-normalized centroids (recommended) |
+| `centroids` | `(N, D)` float32 | L2-normalized intent centroids |
 | `example_counts` | `(N,)` int32 | Examples averaged into each centroid |
 
-### `artifacts/meta.json`
+#### `artifacts/meta.json` (v1)
 
 ```json
 {
@@ -111,13 +142,31 @@ NumPy archive:
 }
 ```
 
-**Cache invalidation:** classify **must refuse** if `.env` `EMBEDDER` / `EMBEDDING_MODEL` or current `intents_hash` ≠ `meta.json`. User must re-run precompute.
+### 4b. INIT-003 target (hierarchical, schema_version 2)
+
+May be one `.npz` with both levels or split files; keys must include:
+
+| Key | Content |
+|-----|---------|
+| `capability_ids` | `(C,)` | Capability id per row |
+| `capability_centroids` | `(C, D)` float32 | L2-normalized capability centroids |
+| `capability_example_counts` | `(C,)` int32 | Examples rolled into each capability |
+| `intent_ids` | `(N,)` | Intent id per row |
+| `intent_centroids` / `centroids` | `(N, D)` | L2-normalized intent centroids |
+| `example_counts` | `(N,)` | Per-intent example counts |
+| `intent_capability_ids` | `(N,)` | Capability id for each intent row (parallel to `intent_ids`) |
+
+`meta.json` adds at least: `schema_version: 2`, `capability_count`, `intent_count`, `example_count`, plus existing embedder / hash fields.
+
+**Cache invalidation:** classify **must refuse** if `.env` `EMBEDDER` / `EMBEDDING_MODEL` or current `intents_hash` ≠ `meta.json`, or if runtime expects schema 2 and artifacts are schema 1. User must re-run precompute.
 
 ---
 
 ## 5. Results log — `results/runs.tsv`
 
-Append-only TSV (header on first write). Columns:
+Append-only TSV (header on first write).
+
+### 5a. Current columns (INIT-001/002)
 
 | Column | Description |
 |--------|-------------|
@@ -128,23 +177,43 @@ Append-only TSV (header on first write). Columns:
 | `input_mode` | `type` / `select` / `random` / `batch` |
 | `input_text` | probe string (escape tabs/newlines) |
 | `predicted_intent` | winning intent id |
-| `distance` | cosine distance to winning centroid |
+| `distance` | cosine distance to winning **intent** centroid |
 | `top3_intents` | `id:dist;id:dist;id:dist` |
 | `gold_intent` | empty unless gold available |
 | `correct` | `true`/`false`/empty |
 
-Batch summary (W5): `results/summary_<run_id>.tsv` with per-intent counts and overall accuracy when gold present.
+### 5b. INIT-003 additions (W4)
+
+| Column | Description |
+|--------|-------------|
+| `predicted_capability` | Winning capability id |
+| `capability_distance` | Distance to winning capability centroid |
+| `top3_capabilities` | `id:dist;…` (optional but recommended) |
+
+`distance` / `top3_intents` remain **intent-level** (stage-2, within selected capability).
+
+Batch summary: keep per-**intent** rows + `__overall__`; optional per-capability accuracy is a W5 nice-to-have, not required for S-criteria.
 
 ---
 
 ## 6. Centroid computation (normative)
 
-For intent \(i\) with example embeddings \(e_{i1},\ldots,e_{in}\) from the configured embedder:
+### Intent (ADR-002)
+
+For intent \(i\) with example embeddings \(e_{i1},\ldots,e_{in}\):
 
 \[
 \bar{e}_i = \frac{1}{n}\sum_{j=1}^{n} e_{ij}
 \]
 
-Optionally L2-normalize \(\bar{e}_i\) before storage (required if using cosine distance for numerical stability — see ADR-002).
+### Capability (ADR-004 / INIT-003)
 
-**Description text is not embedded** into \(\bar{e}_i\).
+For capability \(c\) with the multiset of all child-intent example embeddings \(E_c\):
+
+\[
+\bar{e}_c = \frac{1}{|E_c|}\sum_{e \in E_c} e
+\]
+
+L2-normalize centroids when using cosine distance.
+
+**Description text is not embedded** into either prototype.

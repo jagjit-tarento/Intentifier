@@ -17,7 +17,7 @@ Playbook SSOT: **launchpad** `playbook/` ([sdd-workflow](https://github.com/0xbe
 | Topic | Where |
 |-------|--------|
 | Spec layout | `docs/specification/` — product / as-built / adr |
-| Active INIT | [`docs/specification/product/INIT-INTENTIFIER-002.md`](docs/specification/product/INIT-INTENTIFIER-002.md) (**Done** — TUI-only; domain baseline [INIT-001](docs/specification/product/INIT-INTENTIFIER-001.md)) |
+| Active INIT | [`docs/specification/product/INIT-INTENTIFIER-003.md`](docs/specification/product/INIT-INTENTIFIER-003.md) (**Draft** — capability→intent; prior: [INIT-002](docs/specification/product/INIT-INTENTIFIER-002.md) Done, [INIT-001](docs/specification/product/INIT-INTENTIFIER-001.md) Done) |
 | As-built | [`docs/specification/as-built/implementation-status.md`](docs/specification/as-built/implementation-status.md) |
 
 **PRs:** Initiative id, Spec path, Verify command.
