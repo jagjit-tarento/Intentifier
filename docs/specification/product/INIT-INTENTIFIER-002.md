@@ -1,16 +1,16 @@
-# INIT-INTENTIFIER-002 — Terminal UI (TUI) surface
+# INIT-INTENTIFIER-002 — Textual TUI replaces CLI
 
 | Field | Value |
 |-------|-------|
 | **Initiative** | `INIT-INTENTIFIER-002` |
-| **Status** | **Planned** — wave plan drafted; no code until W0 Spec/ADR lands |
+| **Status** | **Spec** — W0 accepted (TUI-only); code from W1 |
 | **delivery_model** | `waves` |
 | **Depends on** | [`INIT-INTENTIFIER-001`](INIT-INTENTIFIER-001.md) W0–W5 (**Done** on product path) |
 | **Board** | One issue per wave after Spec acceptance |
 
-**Type:** Evolve Intentifier from a **command-oriented Typer CLI** to a **full-screen Textual TUI** for interactive classify/batch, while **keeping the Typer CLI** for scripts and live verify.
+**Type:** Replace the **Typer CLI** with a **full-screen Textual TUI** as the **only** user-facing entrypoint. Domain library APIs (`classify`, `run_batch`, loaders) remain for the TUI and tests — **no** Typer/Click command surface after this initiative closes.
 
-**Constraint:** **Do not** add initiative blocks to `AGENTS.md`. Core classify / embedder / TSV contracts stay unchanged unless a wave explicitly amends them.
+**Constraint:** **Do not** add initiative blocks to `AGENTS.md`. Core classify / embedder / TSV **contracts** stay unchanged unless a wave explicitly amends them.
 
 ---
 
@@ -18,22 +18,23 @@
 
 | Goal | Outcome |
 |------|---------|
-| **Interactive UX** | Keyboard-driven TUI for type / select / random / batch |
-| **Parity** | Same classify + `results/runs.tsv` (+ batch summary) as CLI |
-| **Automation** | Existing Typer commands remain for non-TTY / verify / CI-like runs |
+| **TUI-only UX** | All user flows (type / select / random / batch) live in Textual screens |
+| **Parity** | Same classify + `results/runs.tsv` (+ batch summary) as INIT-001 CLI did |
+| **No CLI** | Remove Typer `type` / `select` / `random` / `batch` / Rich one-shot tables |
+| **Verify** | Scripted Textual Pilot / headless replaces CliRunner CLI verifies |
 | **Observability** | Status bar shows embedder, model, artifacts health |
 | **Traceability** | Feature map + as-built rows for TUI waves |
 
 ---
 
-## As-delivered baseline (do not re-implement)
+## As-delivered baseline (do not re-implement domain)
 
 | Item | Evidence |
 |------|----------|
 | Classify + mismatch guards | `src/intentifier/classify.py` (INIT-001 W3) |
-| Typer CLI + Rich tables + TSV | `cli.py`, `logging_tsv.py` (W4) |
-| Batch + gold + summary | `batch.py`, `data/gold.py` (W5) |
-| Verify inventory W1–W5 | `tests/verify/verify_*.py` |
+| TSV + batch + gold | `logging_tsv.py`, `batch.py`, `data/gold.py` (W4–W5) |
+| Typer CLI (to be removed) | `cli.py` — temporary until INIT-002 W5 |
+| Verify inventory W1–W5 | CLI-based scripts — migrate or replace in INIT-002 |
 | TUI was out of scope in v1 | [00-service-profile](00-service-profile.md) |
 
 ---
@@ -42,15 +43,15 @@
 
 | Decision | Choice |
 |----------|--------|
-| TUI framework | **Textual** (Rich-compatible; headless/Pilot testable) |
-| CLI retention | **Keep** Typer `type` / `select` / `random` / `batch` for automation |
-| TUI entry (interim) | `intentifier tui` |
-| TUI entry (final) | W5 may make bare `intentifier` open TUI when stdin is a TTY; CLI subcommands always work |
+| User surface | **Textual TUI only** — no Typer/Click CLI at closure |
+| Framework | **Textual** (Rich-compatible; Pilot/headless testable) |
+| Entrypoint | `intentifier` / `python -m intentifier` → runs the TUI app |
 | Domain logic | Reuse `classify`, `run_batch`, `append_run` — **no duplicate** scoring paths |
+| Automation / verify | Textual **Pilot / headless** (and direct library calls in units) — **not** a CLI |
 | Web UI | Still **out of scope** |
-| Contracts §5 | Unchanged (same TSV columns / `input_mode` values) |
+| Contracts §5 | Unchanged (`input_mode` values unchanged) |
 
-Canon: [03-data-contracts](03-data-contracts.md). New ADR: `ADR-003-textual-tui.md` (W0).
+Canon: [03-data-contracts](03-data-contracts.md). ADR: [ADR-003](../adr/ADR-003-textual-tui.md) (W0).
 
 ---
 
@@ -58,10 +59,10 @@ Canon: [03-data-contracts](03-data-contracts.md). New ADR: `ADR-003-textual-tui.
 
 ```text
 [before run]  intents.yaml → Embedder → centroids.npz + meta.json
-[user picks]  probe (TUI screens OR CLI flags)
+[user picks]  probe via TUI screens (type | select | random | batch)
 [classify]    classify() / run_batch()
 [log]         results/runs.tsv (+ summary_* for batch)
-[present]     TUI widgets  |  CLI Rich tables
+[present]     TUI widgets only
 ```
 
 ---
@@ -72,24 +73,23 @@ One PR per wave. Branch: `feature/INIT-INTENTIFIER-002-w<N>-<slug>`.
 
 | Wave | Verify focus | Unit focus | Target |
 |------|--------------|------------|--------|
-| **W0** | Docs + ADR exist; `make check && make test` green | none (docs) | Service profile; ADR-003; this INIT |
-| **W1** | `verify_tui_app_boots` (headless) | App mount / screen registry | Textual scaffold + `tui` command |
-| **W2** | `verify_tui_type_classify` (Pilot or SKIP) | Screen actions with mocked classify | Type input + result + TSV |
-| **W3** | `verify_tui_select_random` | List selection / seed random helpers | Select + Random screens |
-| **W4** | `verify_tui_batch_summary` | Progress callbacks; no HF in unit | Batch progress + summary view |
-| **W5** | `verify_tui_default_entry` + full `verify_all` | TTY detection helper | Default entry, polish, docs, as-built closure |
+| **W0** | Docs + ADR; `make check && make test` | none (docs) | Profile + ADR: TUI-only; this INIT |
+| **W1** | `verify_tui_app_boots` | App mount / screen registry | Textual scaffold; entrypoint → App |
+| **W2** | `verify_tui_type_classify` | Screen + mocked classify | Type screen + TSV |
+| **W3** | `verify_tui_select_random` | List / seed helpers | Select + Random screens |
+| **W4** | `verify_tui_batch_summary` | Progress callbacks | Batch progress + summary |
+| **W5** | `verify_all` (TUI + domain; **no** CliRunner) | Entrypoint smoke | Remove Typer CLI; migrate verifies; polish |
 
 ### Unit vs verify ownership
 
 | Area | Unit (mocked) | Verify | Skip |
 |------|---------------|--------|------|
-| App boot | Screen IDs registered | Headless `App.run` / Pilot | none |
-| Type screen | Submit → mocked `classify` → widgets | Live HF mini probe or SKIP | `VERIFY_HF=0` |
-| Select/random | Index/seed → text resolution | Scripted Pilot keys | `VERIFY_HF=0` if classify live |
-| Batch UI | Progress events + summary bind | Mini bank + gold | `VERIFY_HF=0` |
-| CLI regression | Existing CLI units | Existing `verify_cli_*` / `verify_batch_*` | unchanged |
+| App boot | Screen IDs | Headless / Pilot | none |
+| Type / select / random / batch UI | Pilot + mocked domain | Live HF mini or SKIP | `VERIFY_HF=0` |
+| Domain (cosine, gold math) | Existing INIT-001 units | Unchanged domain verifies | as today |
+| Typer CLI | **Delete** with CLI | **Retire** `verify_cli_*` / CLI-driven batch | — |
 
-**Overlap rule:** Do not re-assert cosine/mismatch math in TUI verify (already INIT-001).
+**Overlap rule:** Do not re-assert cosine/mismatch math in TUI verify.
 
 ---
 
@@ -97,12 +97,12 @@ One PR per wave. Branch: `feature/INIT-INTENTIFIER-002-w<N>-<slug>`.
 
 | ID | Criterion |
 |----|-----------|
-| S1 | `intentifier tui` opens a usable Textual app |
+| S1 | `intentifier` opens a usable Textual app |
 | S2 | Type / select / random in TUI append schema-valid `runs.tsv` rows |
 | S3 | Batch in TUI writes summary + shows overall accuracy when gold present |
-| S4 | Typer CLI paths still pass INIT-001 verifies |
-| S5 | As-built + feature map list INIT-002 waves Done |
-| S6 | No web UI; domain contracts unchanged |
+| S4 | No Typer CLI commands remain; README/docs are TUI-only |
+| S5 | `verify_all` green without CliRunner CLI scripts (Pilot/headless + domain) |
+| S6 | As-built + feature map list INIT-002 Done; no web UI; contracts unchanged |
 
 ---
 
@@ -118,9 +118,9 @@ One PR per wave. Branch: `feature/INIT-INTENTIFIER-002-w<N>-<slug>`.
 ## Out of scope
 
 - Browser / web dashboard
+- Keeping Typer CLI “for scripts”
 - Mouse-only workflows (keyboard-first OK; mouse optional)
 - New comparison metrics or embedders
-- Removing Typer CLI in this initiative (may soft-deprecate interactive-only docs)
 
 ---
 
@@ -130,7 +130,7 @@ One PR per wave. Branch: `feature/INIT-INTENTIFIER-002-w<N>-<slug>`.
 2. [ADR-003](../adr/ADR-003-textual-tui.md) (after W0)
 3. [Implementation plan](../reports/Implementation-Plan-INIT-INTENTIFIER-002.md)
 4. As-built + `tests/README.md`
-5. INIT-001 as baseline (do not reopen W0–W5 domain work)
+5. INIT-001 domain baseline (do not reopen centroid/embedder math)
 
 ---
 
@@ -138,4 +138,6 @@ One PR per wave. Branch: `feature/INIT-INTENTIFIER-002-w<N>-<slug>`.
 
 | Ver | Date | Notes |
 |-----|------|-------|
-| 0.1 | 2026-07-21 | Draft INIT + wave plan for CLI → TUI |
+| 0.1 | 2026-07-21 | Draft INIT — TUI alongside CLI |
+| 0.2 | 2026-07-22 | **TUI-only** — remove Typer CLI; Pilot verify |
+| 0.3 | 2026-07-22 | **W0 Spec accepted** — ADR-003 Accepted; service profile TUI-only |

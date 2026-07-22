@@ -12,23 +12,23 @@
 | Cosine-distance classify pipeline | **Done** | W3 |
 | CLI type / select / random + Rich + TSV log | **Done** | W4 |
 | Batch benchmark + run comparison summary | **Done** | W5 |
-| Textual TUI interactive surface | Planned | W0–W5 (INIT-002) |
+| Textual TUI replaces Typer CLI | Planned (W0 Spec **Accepted**) | W1–W5 (INIT-002) |
 
 ## Verification matrix
 
 | Capability | unit-tested | live-verified | Notes |
 |------------|-------------|---------------|-------|
-| repo scaffold / local make gate | yes | n/a | W0 — **no GitHub Actions** |
+| repo scaffold / local make gate | yes | n/a | W0 INIT-001 — **no GitHub Actions** |
 | data + config load | yes | yes | W1 |
 | embedders + precompute | yes | skip-or-pass | W2 |
 | classify cosine | yes | skip-or-pass | W3 — `test_cosine` / `test_classify`; `verify_classify_fixture_intent` PASS or `VERIFY_HF=0` SKIP |
-| CLI + results TSV | yes | skip-or-pass | W4 — `test_logging_tsv` / `test_cli_args`; `verify_cli_classify_paths` PASS or `VERIFY_HF=0` SKIP |
-| batch benchmark | yes | skip-or-pass | W5 — `test_gold` / `test_batch_summary` / CLI batch; `verify_batch_benchmark_tsv` PASS or `VERIFY_HF=0` SKIP |
-| TUI (Textual) | — | — | INIT-002 — not started |
+| CLI + results TSV | yes | skip-or-pass | W4 — Typer CLI (removed at INIT-002 W5) |
+| batch benchmark | yes | skip-or-pass | W5 — library + CLI today; TUI batch in INIT-002 W4 |
+| TUI (Textual) replaces CLI | — | — | INIT-002 W0 Spec Accepted; code not started; Pilot verify; Typer removed at W5 |
 
 ## Testing harness
 
-Initiative: [`INIT-INTENTIFIER-001`](../product/INIT-INTENTIFIER-001.md). Feature map: [`tests/README.md`](../../../tests/README.md).
+Initiative: [`INIT-INTENTIFIER-001`](../product/INIT-INTENTIFIER-001.md) (domain). Active surface INIT: [`INIT-INTENTIFIER-002`](../product/INIT-INTENTIFIER-002.md) (TUI-only; W0 Spec Accepted). Feature map: [`tests/README.md`](../../../tests/README.md).
 
 | Item | Value |
 |------|-------|
