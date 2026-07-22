@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| **Status** | Proposed (accept in INIT-INTENTIFIER-003 W0) |
+| **Status** | Accepted |
 | **Date** | 2026-07-22 |
 | **Initiative** | INIT-INTENTIFIER-003 |
 | **Deciders** | Intentifier eng (Spec PR) |

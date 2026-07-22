@@ -3,9 +3,9 @@
 | Field | Value |
 |-------|-------|
 | **Initiative** | `INIT-INTENTIFIER-003` |
-| **Status** | **Draft** — Spec / ADR / draft corpus only (no runtime code yet) |
+| **Status** | **Accepted** — Spec accepted (W0); runtime hierarchy starts W1 |
 | **delivery_model** | `waves` |
-| **Depends on** | [`INIT-INTENTIFIER-001`](INIT-INTENTIFIER-001.md) (**Done**), [`INIT-INTENTIFIER-002`](INIT-INTENTIFIER-002.md) (**Done**) |
+| **Depends on** | [`INIT-INTENTIFIER-001`](INIT-INTENTIFIER-001.md) (**Done**), [`INIT-INTENTIFIER-002`](INIT-INTENTIFIER-002.md) (**Done** on `main`) |
 | **Board** | One issue per wave after Spec acceptance |
 
 **Type:** Restructure the intent bank into **capabilities** that contain **intents**, classify in two stages (capability then intent), and surface **both** `predicted_capability` and `predicted_intent` in library results, TSV, and TUI.
@@ -52,31 +52,31 @@ Canon draft corpus: [`drafts/intents-v2-capabilities.yaml`](drafts/intents-v2-ca
 
 ---
 
-## Target taxonomy (normative summary)
+## Target taxonomy (normative)
 
-Promote and extend the draft YAML. Capability ids (`snake_case`):
+Canon = [`drafts/intents-v2-capabilities.yaml`](drafts/intents-v2-capabilities.yaml). Intent ids below are **exact** (promote in W1).
 
-| Capability | Role | Includes (non-exhaustive) |
-|------------|------|---------------------------|
-| `navigation` | Geo routing / ETA / traffic on route | `navigate_*`, `distance`, `traffic`, `transit_directions` |
-| `places` | Find POIs | `places_search_*`, `on_route_places` |
-| `media` | Music / podcasts | `music_play`, `play_*`, `suggest_podcast` |
-| `reminders` | Time / location reminders | `*_reminder*` |
+| Capability | Role | Intent ids |
+|------------|------|------------|
+| `navigation` | Geo routing / ETA / traffic / transit | `navigate_direct`, `navigate_with_stops`, `navigate_from_candidate`, `distance`, `traffic`, `transit_directions` |
+| `places` | Find POIs | `places_search_type`, `places_search_text`, `on_route_places` |
+| `media` | Music / podcasts / playback | `music_play`, `play_favorite_song`, `play_podcast`, `suggest_podcast`, `pause_media`, `resume_media`, `next_track`, `set_volume` |
+| `reminders` | Time / location reminders | `list_reminders`, `set_reminder`, `cancel_reminder`, `location_reminder` |
 | `communication` | Calls / SOS | `make_call`, `sos` |
-| `weather` | Conditions / forecast / alerts | `*_weather`, `rain_*`, `uv_*`, … |
+| `weather` | Conditions / forecast / alerts | `current_weather`, `future_weather`, `past_weather`, `rain_forecast`, `uv_index`, `weather_alerts` |
 | `location` | Where am I / save home-office | `user_location`, `save_location` |
-| `profile` | Memory / prefs / privacy | `read_profile`, `save_*`, `data_*`, `delete_*` |
-| `travel` | Flights / trains status & search | `flight_*` |
-| `vehicle_control` | Actuate car systems | `vehicle_command`, `vehicle_status`, locks, … |
-| `vehicle_settings` | **Open / refine settings screens (HMI)** | `open_drive_settings`, `open_*_settings`, … |
-| `climate` | Cabin HVAC | `set_temperature`, `set_fan_*`, `defrost`, … |
+| `profile` | Memory / prefs / privacy | `read_profile`, `save_preferences`, `save_relationship`, `save_name`, `save_language`, `data_transparency`, `delete_user_data` |
+| `travel` | Flights / trains status & search | `flight_status`, `flight_search` |
+| `vehicle_control` | Actuate / query vehicle hardware | `vehicle_status`, `vehicle_command`, `lock_doors`, `unlock_doors`, `open_windows`, `close_windows` |
+| `vehicle_settings` | Open / refine settings screens (HMI) | `open_drive_settings`, `open_climate_settings`, `open_display_settings`, `open_audio_settings`, `open_general_settings` |
+| `climate` | Cabin HVAC | `set_cabin_temperature`, `set_fan_speed`, `defrost_windows`, `toggle_ac` |
 | `time` | Clock / timezone | `locale_time`, `time_in_location` |
 | `knowledge` | Facts / manual / trivia | `live_data`, `trivia`, `user_manual` |
 | `entertainment` | Jokes | `tell_joke` |
 | `assistant` | Meta about Kara | `assistant_info` |
-| `unsupported` | Explicit OOS bucket (examples for “not a skill”) | `out_of_scope` |
+| `unsupported` | Explicit OOS bucket | `out_of_scope` |
 
-Draft file **must** keep every v1 intent id (possibly remapped only if INIT documents an alias table — default: **same intent ids**).
+Draft **keeps every v1 intent id** (plus new ids above).
 
 ---
 
@@ -99,9 +99,9 @@ One PR per wave. Branch: `feature/INIT-INTENTIFIER-003-w<N>-<slug>`.
 
 | Wave | Verify focus | Unit focus | Target |
 |------|--------------|------------|--------|
-| **W0** | Docs gate | none (docs) | Accept INIT + ADR-004; contracts amended; draft YAML reviewed; as-built “Planned” |
+| **W0** | Docs gate | none (docs) | **Done (this wave)** — Spec + ADR-004 Accepted; draft locked; as-built Planned |
 | **W1** | Loader units | IntentBank v2 parse/validate; mini fixture | Promote draft → `data/intents.yaml`; fixtures; reject v1 |
-| **W2** | Precompute verify | Artifact keys / meta schema | Dual centroids + `capability_of_intent` map in artifacts |
+| **W2** | Precompute verify | Artifact keys / meta schema | Dual centroids + `intent_capability_ids` in artifacts |
 | **W3** | Classify verify | Hierarchical FakeEmbedder ranking | `classify()` returns capability + intent; mismatch guards |
 | **W4** | TUI + TSV | append_run columns; screen widgets | Show/log capability + intent on type/select/random/batch |
 | **W5** | `verify_all` | Gold capability derivation; summary optional cols | Polish, as-built Done, `/ground-spec`; optional weak-margin note in docs |
@@ -170,3 +170,4 @@ One PR per wave. Branch: `feature/INIT-INTENTIFIER-003-w<N>-<slug>`.
 | Ver | Date | Notes |
 |-----|------|-------|
 | 0.1 | 2026-07-22 | Draft INIT — capability→intent; waves W0–W5; draft YAML; no code |
+| 0.2 | 2026-07-22 | **W0 Accepted** — ADR-004 Accepted; taxonomy ids locked to draft; INIT-002 on `main` |

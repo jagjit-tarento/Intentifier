@@ -78,7 +78,7 @@ Path override: `SENTENCES_PATH` (default `data/sentences.txt`).
 - Encoding: UTF-8
 - One probe string per line
 - Blank lines and lines starting with `#` ignored
-- Used by CLI **select** (list) and **random**
+- Used by TUI **select** (list) and **random**
 
 Optional gold labels for batch eval: `data/sentences_gold.tsv`
 

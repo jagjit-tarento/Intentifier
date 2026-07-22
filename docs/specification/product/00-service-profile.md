@@ -38,6 +38,6 @@
 
 ## Related
 
-- Initiatives: [INIT-INTENTIFIER-001.md](INIT-INTENTIFIER-001.md) (domain path), [INIT-INTENTIFIER-002.md](INIT-INTENTIFIER-002.md) (TUI-only surface), [INIT-INTENTIFIER-003.md](INIT-INTENTIFIER-003.md) (capability→intent — Draft)
+- Initiatives: [INIT-INTENTIFIER-001.md](INIT-INTENTIFIER-001.md) (domain path), [INIT-INTENTIFIER-002.md](INIT-INTENTIFIER-002.md) (TUI-only surface), [INIT-INTENTIFIER-003.md](INIT-INTENTIFIER-003.md) (capability→intent — Accepted; runtime from W1)
 - Data contracts: [03-data-contracts.md](03-data-contracts.md)
-- ADRs: [ADR-001](../adr/ADR-001-pluggable-embedders.md), [ADR-002](../adr/ADR-002-centroid-cosine.md), [ADR-003](../adr/ADR-003-textual-tui.md), [ADR-004](../adr/ADR-004-capability-intent-hierarchy.md) (Proposed)
+- ADRs: [ADR-001](../adr/ADR-001-pluggable-embedders.md), [ADR-002](../adr/ADR-002-centroid-cosine.md), [ADR-003](../adr/ADR-003-textual-tui.md), [ADR-004](../adr/ADR-004-capability-intent-hierarchy.md) (Accepted)
