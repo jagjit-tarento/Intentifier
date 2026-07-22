@@ -1,14 +1,12 @@
 # Intentifier
 
-CLI tool to **benchmark intent identification** via embedding centroids and pluggable comparison metrics.
-
-**Initiative:** [INIT-INTENTIFIER-001](docs/specification/product/INIT-INTENTIFIER-001.md) — W0–W3 landed; CLI in W4.
+**Textual TUI** to benchmark intent identification via embedding centroids (INIT-INTENTIFIER-002). Domain library from INIT-INTENTIFIER-001.
 
 ## Setup
 
 ```bash
 poetry install
-cp .env.example .env   # required
+cp -n .env.example .env   # required for classify/batch
 ```
 
 ## Local gate (no GitHub Actions)
@@ -18,56 +16,43 @@ make check
 make test
 ```
 
-## Precompute + classify (W2–W3)
+## Launch TUI
+
+```bash
+poetry run intentifier
+# or: poetry run python -m intentifier
+```
+
+Home shows embedder/model status. **Type** (`t`) / **Select** (`s`) / **Random** (`r`) / **Batch** (`b`): classify/batch writes `results/runs.tsv` (+ `summary_*` for batch). Select uses the sentence bank list; Random requires an integer seed; Batch shows `i/n` progress and overall accuracy when gold is present. Precompute artifacts first. Press `q` to quit.
+
+## Precompute
 
 ```bash
 poetry run python scripts/precompute_intent_embeddings.py
 # writes artifacts/intent_centroids.npz + artifacts/meta.json (gitignored)
-
-poetry run python - <<'PY'
-from pathlib import Path
-from intentifier.config import Settings
-from intentifier.classify import classify
-
-settings = Settings.load(Path(".env"))
-pred = classify(
-    "How far is Mysore from here?",
-    settings=settings,
-    artifacts_dir=Path(settings.artifacts_dir),
-)
-print(pred.intent_id, pred.distance, pred.top_k)
-PY
 ```
 
 Uses `EMBEDDER` / `EMBEDDING_MODEL` from `.env`. Default: Hugging Face MiniLM (`EMBEDDER=hf`).  
-`OPENAI_API_KEY` is only required when `EMBEDDER=openai_compat`.  
-Classify refuses mismatched artifacts (re-precompute after model/intents changes).
+Changing embedder/model requires **re-precompute** (mismatch refused).
+
+## Library APIs
+
+Domain APIs (`classify`, `run_batch`, `classify_and_log`, loaders) remain for the TUI and tests. There is **no** Typer/Click CLI.
 
 ## Verify
 
 ```bash
+poetry run python -m tests.verify.verify_tui_app_boots
 poetry run python -m tests.verify.verify_data_load_counts
-VERIFY_HF=0 poetry run python -m tests.verify.verify_precompute_hf_fixture
-VERIFY_HF=0 poetry run python -m tests.verify.verify_classify_fixture_intent
-VERIFY_HF=1 poetry run python -m tests.verify.verify_classify_fixture_intent
+VERIFY_HF=0 poetry run python -m tests.verify.verify_all
 poetry run python -m tests.verify.verify_all
 ```
 
 ## Data
 
-- `data/intents.yaml` — known intents + examples (45 intents)
-- `data/sentences.txt` — probe bank for select/random (W4)
-- `tests/fixtures/intents_mini.yaml` — tiny bank for HF verify
-
-```bash
-python3 scripts/convert_intent_definitions.py /path/to/intent_definitions.txt
-```
-
-## Planned CLI (W4)
-
-```bash
-poetry run intentifier type "How far is Mysore from here?"
-```
+- `data/intents.yaml` — known intents + examples
+- `data/sentences.txt` — probe bank
+- `tests/fixtures/` — mini fixtures for HF / TUI verify
 
 ## Spec
 

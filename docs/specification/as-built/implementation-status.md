@@ -6,46 +6,59 @@
 
 | Capability | Status | Wave |
 |------------|--------|------|
-| Poetry project + local Makefile gate | **Done** | W0 |
-| Intent / sentence loaders + env config | **Done** | W1 |
-| Pluggable embedders + precompute centroids | **Done** | W2 |
-| Cosine-distance classify pipeline | **Done** | W3 |
-| CLI type / select / random + Rich + TSV log | Not started | W4 |
-| Batch benchmark + run comparison summary | Not started | W5 |
+| Poetry project + local Makefile gate | **Done** | INIT-001 W0 |
+| Intent / sentence loaders + env config | **Done** | INIT-001 W1 |
+| Pluggable embedders + precompute centroids | **Done** | INIT-001 W2 |
+| Cosine-distance classify pipeline | **Done** | INIT-001 W3 |
+| Typer CLI type / select / random + Rich + TSV | **Removed** (INIT-002 W5) | INIT-001 W4 → INIT-002 W5 |
+| Batch benchmark + run comparison summary | **Done** (library + TUI) | INIT-001 W5 / INIT-002 W4 |
+| Textual TUI replaces Typer CLI | **Done** | INIT-002 W1–W5 |
+| TUI Type / Select / Random / Batch | **Done** | INIT-002 W2–W4 |
+| Minimal Home status (embedder/model) | **Done** | INIT-002 W5 |
 
 ## Verification matrix
 
 | Capability | unit-tested | live-verified | Notes |
 |------------|-------------|---------------|-------|
-| repo scaffold / local make gate | yes | n/a | W0 — **no GitHub Actions** |
-| data + config load | yes | yes | W1 |
-| embedders + precompute | yes | skip-or-pass | W2 |
-| classify cosine | yes | skip-or-pass | W3 — `test_cosine` / `test_classify`; `verify_classify_fixture_intent` PASS or `VERIFY_HF=0` SKIP |
-| CLI + results TSV | — | — | W4 |
-| batch benchmark | — | — | W5 |
+| repo scaffold / local make gate | yes | n/a | **no GitHub Actions** |
+| data + config load | yes | yes | INIT-001 W1 |
+| embedders + precompute | yes | skip-or-pass | INIT-001 W2 |
+| classify cosine | yes | skip-or-pass | INIT-001 W3 |
+| batch benchmark (library) | yes | skip-or-pass | `verify_batch_benchmark_tsv` calls `run_batch` (no CliRunner) |
+| TUI scaffold (Textual Home) | yes | yes | INIT-002 W1 |
+| TUI Type classify + TSV | yes | skip-or-pass | INIT-002 W2 |
+| TUI Select + Random + TSV | yes | skip-or-pass | INIT-002 W3 |
+| TUI Batch progress + summary | yes | skip-or-pass | INIT-002 W4 |
+| Home status embedder/model | yes | yes | INIT-002 W5 |
 
 ## Testing harness
 
-Initiative: [`INIT-INTENTIFIER-001`](../product/INIT-INTENTIFIER-001.md). Feature map: [`tests/README.md`](../../../tests/README.md).
+Domain: [`INIT-INTENTIFIER-001`](../product/INIT-INTENTIFIER-001.md). Surface: [`INIT-INTENTIFIER-002`](../product/INIT-INTENTIFIER-002.md) (**Done**). Feature map: [`tests/README.md`](../../../tests/README.md).
 
 | Item | Value |
 |------|-------|
-| Unit layout | `tests/unit/` |
+| Unit layout | `tests/unit/` (async Textual Pilot via pytest-asyncio) |
 | Local gate | `make check` + `make test` — **no GitHub Actions** |
-| Live verify | `poetry run python -m tests.verify.verify_all` — requires `.env` |
-| Overlap policy | Unit: synthetic vectors / FakeEmbedder; verify: HF mini fixture classify or SKIP |
-| Classify | `intentifier.classify.classify` — top-k=3; mismatch refuse (embedder/model/hash/method) |
+| Live verify | `poetry run python -m tests.verify.verify_all` — no CliRunner; TUI Pilot + domain library |
+| Overlap policy | Domain units: FakeEmbedder / gold / summary math; TUI: Pilot + mocked domain; no cosine/summary-formula re-assert in TUI verify |
+| Classify | `intentifier.classify.classify` — top-k=3; mismatch refuse |
+| Shared pipeline | `intentifier.pipeline.classify_and_log` |
+| Batch | `run_batch` + optional `on_progress`; optional gold; `summary_<run_id>.tsv` |
+| Probe helpers | `intentifier.probes.pick_by_index` / `pick_random` |
+| Entrypoint | `intentifier` → Textual `IntentifierApp` only |
+| TUI | Home + Type + Select + Random + Batch |
 | HF stack | sentence-transformers + MiniLM |
-| `.env` | Required; not committed |
-| Artifacts | gitignored; precompute script W2 |
+| `.env` | Required for classify/batch; not committed |
+| Artifacts / results | gitignored |
 
 ## Deferred
 
 | Item | Reason |
 |------|--------|
 | GitHub Actions CI | Eng decision |
-| CLI / Rich / TSV | W4 |
-| Batch / gold | W5 |
 | Live OpenAI verify | deferred |
 | Additional comparison metrics | v1 non-goal |
 | Description in centroid | ADR-002 |
+| Full artifacts-health status dashboard | polish beyond W5 minimal status |
+| Mid-batch cancel | deferred |
+| Committed `data/sentences_gold.tsv` | optional; fixture gold used in verify |

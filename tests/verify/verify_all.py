@@ -9,6 +9,11 @@ REGISTERED = (
     "tests.verify.verify_data_load_counts",
     "tests.verify.verify_precompute_hf_fixture",
     "tests.verify.verify_classify_fixture_intent",
+    "tests.verify.verify_batch_benchmark_tsv",
+    "tests.verify.verify_tui_app_boots",
+    "tests.verify.verify_tui_type_classify",
+    "tests.verify.verify_tui_select_random",
+    "tests.verify.verify_tui_batch_summary",
 )
 
 

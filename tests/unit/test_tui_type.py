@@ -1,0 +1,139 @@
+"""Type screen Pilot tests (mocked classify_and_log — no network)."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+from intentifier.classify import ClassifyError, Prediction
+from intentifier.config import Settings
+from intentifier.tui.app import IntentifierApp
+from intentifier.tui.screens.home import HomeScreen
+from intentifier.tui.screens.type import TypeScreen
+
+
+def _settings(tmp_path: Path) -> Settings:
+    env = tmp_path / ".env"
+    env.write_text(
+        "\n".join(
+            [
+                "EMBEDDER=hf",
+                "EMBEDDING_MODEL=fake-mini",
+                "COMPARISON_METHOD=cosine_distance",
+                "OPENAI_BASE_URL=https://api.openai.com/v1",
+                "OPENAI_API_KEY=",
+                f"INTENTS_PATH={tmp_path / 'intents.yaml'}",
+                f"SENTENCES_PATH={tmp_path / 'sentences.txt'}",
+                f"ARTIFACTS_DIR={tmp_path / 'artifacts'}",
+                f"RESULTS_DIR={tmp_path / 'results'}",
+                "VERIFY_HF=0",
+            ]
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "intents.yaml").write_text("version: 1\nintents: {}\n", encoding="utf-8")
+    (tmp_path / "sentences.txt").write_text("hello\n", encoding="utf-8")
+    (tmp_path / "results").mkdir(parents=True, exist_ok=True)
+    return Settings.load(env)
+
+
+async def test_home_opens_type_with_t() -> None:
+    app = IntentifierApp()
+    async with app.run_test() as pilot:
+        await pilot.pause()
+        assert isinstance(pilot.app.screen, HomeScreen)
+        await pilot.press("t")
+        await pilot.pause()
+        assert isinstance(pilot.app.screen, TypeScreen)
+        assert pilot.app.screen.id == "type-screen"
+
+
+async def test_type_classify_mocked(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    settings = _settings(tmp_path)
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(
+        "intentifier.tui.screens.type.Settings.load",
+        lambda env_path=None: settings,
+    )
+
+    prediction = Prediction(
+        intent_id="distance",
+        distance=0.05,
+        top_k=[("distance", 0.05), ("music_play", 0.4), ("time", 0.6)],
+    )
+
+    def fake_classify_and_log(text, input_mode, settings, **kwargs):
+        assert input_mode == "type"
+        from intentifier.logging_tsv import append_run
+
+        append_run(
+            settings.results_dir,
+            embedder=settings.embedder,
+            embedding_model=settings.embedding_model,
+            comparison_method=settings.comparison_method,
+            input_mode=input_mode,
+            input_text=text,
+            predicted_intent=prediction.intent_id,
+            distance=prediction.distance,
+            top3_intents=list(prediction.top_k),
+        )
+        return prediction
+
+    monkeypatch.setattr(
+        "intentifier.tui.screens.type.classify_and_log",
+        fake_classify_and_log,
+    )
+
+    app = IntentifierApp()
+    async with app.run_test() as pilot:
+        await pilot.pause()
+        await pilot.press("t")
+        await pilot.pause()
+        screen = pilot.app.screen
+        assert isinstance(screen, TypeScreen)
+
+        probe = screen.query_one("#probe-input")
+        probe.value = "How far is Mysore from here?"
+        await pilot.click("#btn-classify")
+        await pilot.app.workers.wait_for_complete()
+        await pilot.pause()
+
+        assert "distance" in str(screen.query_one("#result-intent").render())
+        assert "0.050000" in str(screen.query_one("#result-distance").render())
+        assert "distance:0.050000" in str(screen.query_one("#result-top3").render())
+        assert "Done" in str(screen.query_one("#type-status").render())
+
+        rows = (tmp_path / "results" / "runs.tsv").read_text(encoding="utf-8").splitlines()
+        assert len(rows) == 2
+        assert "\ttype\t" in rows[1]
+
+
+async def test_type_classify_error(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    settings = _settings(tmp_path)
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(
+        "intentifier.tui.screens.type.Settings.load",
+        lambda env_path=None: settings,
+    )
+
+    def boom(*args, **kwargs):
+        raise ClassifyError("artifacts missing")
+
+    monkeypatch.setattr("intentifier.tui.screens.type.classify_and_log", boom)
+
+    app = IntentifierApp()
+    async with app.run_test() as pilot:
+        await pilot.pause()
+        await pilot.press("t")
+        await pilot.pause()
+        screen = pilot.app.screen
+        assert isinstance(screen, TypeScreen)
+        screen.query_one("#probe-input").value = "hello"
+        await pilot.click("#btn-classify")
+        await pilot.app.workers.wait_for_complete()
+        await pilot.pause()
+        status = str(screen.query_one("#type-status").render())
+        assert "Error:" in status
+        assert "artifacts missing" in status

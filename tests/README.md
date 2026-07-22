@@ -2,15 +2,15 @@
 
 Feature map and verify inventory for Intentifier. Must stay aligned with [as-built](../docs/specification/as-built/implementation-status.md).
 
-**Initiative:** [INIT-INTENTIFIER-001](../docs/specification/product/INIT-INTENTIFIER-001.md)
+**Initiatives:** [INIT-INTENTIFIER-001](../docs/specification/product/INIT-INTENTIFIER-001.md) (domain) · [INIT-INTENTIFIER-002](../docs/specification/product/INIT-INTENTIFIER-002.md) (TUI — **Done**)
 
 ## Layout
 
 | Path | Role |
 |------|------|
-| `tests/unit/` | Mocked unit tests — collected by `make test` |
+| `tests/unit/` | Mocked unit tests — collected by `make test` (includes async Textual Pilot) |
 | `tests/verify/` | Live / scripted verify — **not** pytest-collected |
-| `tests/fixtures/` | Mini intent banks (e.g. `intents_mini.yaml`) |
+| `tests/fixtures/` | Mini intent banks / sentences / gold |
 
 ## Prerequisites
 
@@ -24,14 +24,21 @@ poetry install
 ```bash
 make check
 make test
+poetry run python -m tests.verify.verify_tui_app_boots
+poetry run python -m tests.verify.verify_tui_type_classify
+poetry run python -m tests.verify.verify_tui_select_random
+poetry run python -m tests.verify.verify_tui_batch_summary
 poetry run python -m tests.verify.verify_data_load_counts
 VERIFY_HF=0 poetry run python -m tests.verify.verify_precompute_hf_fixture
 VERIFY_HF=0 poetry run python -m tests.verify.verify_classify_fixture_intent
-VERIFY_HF=1 poetry run python -m tests.verify.verify_classify_fixture_intent
+VERIFY_HF=0 poetry run python -m tests.verify.verify_batch_benchmark_tsv
+VERIFY_HF=0 poetry run python -m tests.verify.verify_all
 poetry run python -m tests.verify.verify_all
 ```
 
-**CI:** none — local Makefile gate only.
+**CI:** none — local Makefile gate only.  
+**Async:** `pytest-asyncio` with `asyncio_mode = auto` (Textual Pilot).  
+**No CliRunner / Typer** in verify inventory (INIT-002 W5).
 
 ## Feature map
 
@@ -45,15 +52,25 @@ poetry run python -m tests.verify.verify_all
 | HF embedder | — | `verify_precompute_hf_fixture` | `VERIFY_HF=0` SKIP |
 | OpenAI-compat embedder | `test_embedders.py` mocked | none | — |
 | Cosine classify | `test_cosine.py`, `test_classify.py` | `verify_classify_fixture_intent` | `VERIFY_HF=0` SKIP |
-| CLI / TSV / batch | planned W4–W5 | planned W4–W5 | — |
+| Shared classify+log | `test_pipeline.py` | via TUI verifies | — |
+| Probe pick helpers | `test_probes.py` | — | — |
+| TSV logging | `test_logging_tsv.py` | via TUI / batch verifies | — |
+| Batch + gold + summary | `test_gold.py`, `test_batch_summary.py` | `verify_batch_benchmark_tsv` (library `run_batch`) | `VERIFY_HF=0` SKIP |
+| TUI scaffold + Home status | `test_tui_app.py` | `verify_tui_app_boots` | none (no HF) |
+| TUI Type classify + TSV | `test_tui_type.py` | `verify_tui_type_classify` | `VERIFY_HF=0` SKIP |
+| TUI Select + Random + TSV | `test_tui_select_random.py` | `verify_tui_select_random` | `VERIFY_HF=0` SKIP |
+| TUI Batch progress + summary | `test_tui_batch.py` | `verify_tui_batch_summary` | `VERIFY_HF=0` SKIP |
 
 ## Verify inventory
 
 | Script | Wave | Status |
 |--------|------|--------|
-| `verify_data_load_counts` | W1 | **live** |
-| `verify_precompute_hf_fixture` | W2 | **live** (PASS or SKIP) |
-| `verify_classify_fixture_intent` | W3 | **live** (PASS or SKIP) |
-| `verify_all` aggregator | W1+ | **live** |
-| `verify_cli_classify_paths` | W4 | planned |
-| `verify_batch_benchmark_tsv` | W5 | planned |
+| `verify_data_load_counts` | INIT-001 W1 | **live** |
+| `verify_precompute_hf_fixture` | INIT-001 W2 | **live** (PASS or SKIP) |
+| `verify_classify_fixture_intent` | INIT-001 W3 | **live** (PASS or SKIP) |
+| `verify_batch_benchmark_tsv` | INIT-001 W5 / INIT-002 W5 | **live** (PASS or SKIP; library `run_batch`) |
+| `verify_tui_app_boots` | INIT-002 W1 | **live** (headless Pilot) |
+| `verify_tui_type_classify` | INIT-002 W2 | **live** (PASS or SKIP) |
+| `verify_tui_select_random` | INIT-002 W3 | **live** (PASS or SKIP) |
+| `verify_tui_batch_summary` | INIT-002 W4 | **live** (PASS or SKIP) |
+| `verify_all` aggregator | all | **live** |
