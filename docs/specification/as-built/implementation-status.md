@@ -12,6 +12,7 @@
 | Cosine-distance classify pipeline | **Done** | W3 |
 | CLI type / select / random + Rich + TSV log | **Done** | W4 |
 | Batch benchmark + run comparison summary | **Done** | W5 |
+| Textual TUI interactive surface | Planned | W0–W5 (INIT-002) |
 
 ## Verification matrix
 
@@ -23,6 +24,7 @@
 | classify cosine | yes | skip-or-pass | W3 — `test_cosine` / `test_classify`; `verify_classify_fixture_intent` PASS or `VERIFY_HF=0` SKIP |
 | CLI + results TSV | yes | skip-or-pass | W4 — `test_logging_tsv` / `test_cli_args`; `verify_cli_classify_paths` PASS or `VERIFY_HF=0` SKIP |
 | batch benchmark | yes | skip-or-pass | W5 — `test_gold` / `test_batch_summary` / CLI batch; `verify_batch_benchmark_tsv` PASS or `VERIFY_HF=0` SKIP |
+| TUI (Textual) | — | — | INIT-002 — not started |
 
 ## Testing harness
 
