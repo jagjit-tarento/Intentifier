@@ -6,7 +6,7 @@
 
 ```bash
 poetry install
-cp .env.example .env   # required for classify/batch (later TUI screens)
+cp -n .env.example .env   # required for classify/batch
 ```
 
 ## Local gate (no GitHub Actions)
@@ -23,7 +23,7 @@ poetry run intentifier
 # or: poetry run python -m intentifier
 ```
 
-Home → **Type** (`t`) / **Select** (`s`) / **Random** (`r`) / **Batch** (`b`): classify/batch writes `results/runs.tsv` (+ `summary_*` for batch). Select uses the sentence bank list; Random requires an integer seed; Batch shows `i/n` progress and overall accuracy when gold is present. Precompute artifacts first. Press `q` to quit.
+Home shows embedder/model status. **Type** (`t`) / **Select** (`s`) / **Random** (`r`) / **Batch** (`b`): classify/batch writes `results/runs.tsv` (+ `summary_*` for batch). Select uses the sentence bank list; Random requires an integer seed; Batch shows `i/n` progress and overall accuracy when gold is present. Precompute artifacts first. Press `q` to quit.
 
 ## Precompute
 
@@ -35,9 +35,9 @@ poetry run python scripts/precompute_intent_embeddings.py
 Uses `EMBEDDER` / `EMBEDDING_MODEL` from `.env`. Default: Hugging Face MiniLM (`EMBEDDER=hf`).  
 Changing embedder/model requires **re-precompute** (mismatch refused).
 
-## Library / legacy CLI module
+## Library APIs
 
-Typer commands remain in `intentifier.cli` for INIT-001 verify scripts until INIT-002 W5 removes them. The **console entrypoint** launches the TUI only.
+Domain APIs (`classify`, `run_batch`, `classify_and_log`, loaders) remain for the TUI and tests. There is **no** Typer/Click CLI.
 
 ## Verify
 

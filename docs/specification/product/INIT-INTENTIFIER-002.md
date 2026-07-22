@@ -3,7 +3,7 @@
 | Field | Value |
 |-------|-------|
 | **Initiative** | `INIT-INTENTIFIER-002` |
-| **Status** | **Spec** — W0 accepted (TUI-only); code from W1 |
+| **Status** | **Done** — TUI-only; Typer removed (W5) |
 | **delivery_model** | `waves` |
 | **Depends on** | [`INIT-INTENTIFIER-001`](INIT-INTENTIFIER-001.md) W0–W5 (**Done** on product path) |
 | **Board** | One issue per wave after Spec acceptance |
@@ -141,3 +141,4 @@ One PR per wave. Branch: `feature/INIT-INTENTIFIER-002-w<N>-<slug>`.
 | 0.1 | 2026-07-21 | Draft INIT — TUI alongside CLI |
 | 0.2 | 2026-07-22 | **TUI-only** — remove Typer CLI; Pilot verify |
 | 0.3 | 2026-07-22 | **W0 Spec accepted** — ADR-003 Accepted; service profile TUI-only |
+| 0.4 | 2026-07-22 | **Done** — W5 remove Typer; library batch verify; Home status |

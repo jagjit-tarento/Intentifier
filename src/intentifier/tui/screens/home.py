@@ -9,6 +9,7 @@ from textual.containers import Vertical
 from textual.screen import Screen
 from textual.widgets import Button, Footer, Header, Static
 
+from intentifier.config import ConfigError, Settings
 from intentifier.tui.screens.batch import BatchScreen
 from intentifier.tui.screens.random import RandomScreen
 from intentifier.tui.screens.select import SelectScreen
@@ -34,11 +35,20 @@ class HomeScreen(Screen[None]):
                 "t Type · s Select · r Random · b Batch · q Quit",
                 id="home-hint",
             )
+            yield Static("", id="home-status")
             yield Button("Type probe", id="btn-type", variant="primary")
             yield Button("Select", id="btn-select")
             yield Button("Random", id="btn-random")
             yield Button("Batch", id="btn-batch")
         yield Footer()
+
+    def on_mount(self) -> None:
+        status = self.query_one("#home-status", Static)
+        try:
+            settings = Settings.load()
+            status.update(f"embedder={settings.embedder} model={settings.embedding_model}")
+        except ConfigError as exc:
+            status.update(f"config: {exc}")
 
     def action_open_type(self) -> None:
         self.app.push_screen(TypeScreen(id="type-screen"))

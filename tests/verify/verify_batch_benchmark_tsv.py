@@ -1,4 +1,4 @@
-"""Verify batch benchmark writes runs + summary TSV (HF skippable)."""
+"""Verify batch benchmark writes runs + summary TSV (HF skippable; library API)."""
 
 from __future__ import annotations
 
@@ -7,13 +7,13 @@ import sys
 import tempfile
 from pathlib import Path
 
-from typer.testing import CliRunner
-
 from intentifier.artifacts import hash_intents_file, save_artifacts
+from intentifier.batch import make_run_id, run_batch
 from intentifier.centroid import compute_centroids
-from intentifier.cli import app
 from intentifier.config import ConfigError, Settings
+from intentifier.data.gold import GoldDataError, GoldMap
 from intentifier.data.intents import IntentBank, IntentDataError
+from intentifier.data.sentences import SentenceBank, SentenceDataError
 from intentifier.embedders.hf import HfEmbedder
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -27,7 +27,7 @@ def main() -> int:
     env_path = REPO_ROOT / ".env"
     if not env_path.is_file():
         print(
-            f"FAIL: required .env missing at {env_path}. Run: cp .env.example .env",
+            f"FAIL: required .env missing at {env_path}. Run: cp -n .env.example .env",
             file=sys.stderr,
         )
         return 1
@@ -53,13 +53,12 @@ def main() -> int:
             print(f"FAIL: missing fixture {path}", file=sys.stderr)
             return 1
 
-    runner = CliRunner()
     saved = {key: os.environ.get(key) for key in _OVERRIDE_KEYS}
 
     try:
-        bank = IntentBank.load(FIXTURE_INTENTS)
+        intent_bank = IntentBank.load(FIXTURE_INTENTS)
         embedder = HfEmbedder(settings.embedding_model)
-        intent_ids, centroids, counts = compute_centroids(bank, embedder)
+        intent_ids, centroids, counts = compute_centroids(intent_bank, embedder)
         intents_hash = hash_intents_file(FIXTURE_INTENTS)
 
         with tempfile.TemporaryDirectory(prefix="intentifier-batch-") as tmp:
@@ -82,30 +81,22 @@ def main() -> int:
             os.environ["INTENTS_PATH"] = str(FIXTURE_INTENTS)
             os.environ["SENTENCES_PATH"] = str(FIXTURE_SENTENCES)
 
-            prev_cwd = Path.cwd()
-            try:
-                os.chdir(REPO_ROOT)
-                result = runner.invoke(
-                    app,
-                    [
-                        "batch",
-                        "--sentences",
-                        str(FIXTURE_SENTENCES),
-                        "--gold",
-                        str(FIXTURE_GOLD),
-                    ],
-                )
-            finally:
-                os.chdir(prev_cwd)
+            # Reload Settings so paths pick up env overrides
+            batch_settings = Settings.load(env_path)
+            sentence_bank = SentenceBank.load(FIXTURE_SENTENCES)
+            gold_map = GoldMap.load(FIXTURE_GOLD)
 
-            if result.exit_code != 0:
-                print(
-                    f"FAIL: batch exit={result.exit_code} output={result.output!r}",
-                    file=sys.stderr,
-                )
-                return 1
+            result = run_batch(
+                sentence_bank.sentences,
+                batch_settings,
+                gold_map=gold_map,
+                run_id=make_run_id(),
+                artifacts_dir=artifacts,
+                intents_path=FIXTURE_INTENTS,
+                embedder=embedder,
+            )
 
-            runs = results / "runs.tsv"
+            runs = result.runs_path
             if not runs.is_file():
                 print("FAIL: runs.tsv missing", file=sys.stderr)
                 return 1
@@ -144,7 +135,15 @@ def main() -> int:
             )
             return 0
 
-    except (ConfigError, IntentDataError, OSError, ValueError, ImportError) as exc:
+    except (
+        ConfigError,
+        GoldDataError,
+        IntentDataError,
+        SentenceDataError,
+        OSError,
+        ValueError,
+        ImportError,
+    ) as exc:
         print(f"FAIL: {exc}", file=sys.stderr)
         return 1
     finally:

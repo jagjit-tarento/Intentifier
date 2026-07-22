@@ -6,47 +6,46 @@
 
 | Capability | Status | Wave |
 |------------|--------|------|
-| Poetry project + local Makefile gate | **Done** | W0 |
-| Intent / sentence loaders + env config | **Done** | W1 |
-| Pluggable embedders + precompute centroids | **Done** | W2 |
-| Cosine-distance classify pipeline | **Done** | W3 |
-| CLI type / select / random + Rich + TSV log | **Done** | W4 |
-| Batch benchmark + run comparison summary | **Done** | W5 |
-| Textual TUI replaces Typer CLI | **In progress** (W1–W4 Done) | W1–W5 (INIT-002) |
-| TUI Type probe → classify + TSV | **Done** | INIT-002 W2 |
-| TUI Select + Random → classify + TSV | **Done** | INIT-002 W3 |
-| TUI Batch progress + summary | **Done** | INIT-002 W4 |
+| Poetry project + local Makefile gate | **Done** | INIT-001 W0 |
+| Intent / sentence loaders + env config | **Done** | INIT-001 W1 |
+| Pluggable embedders + precompute centroids | **Done** | INIT-001 W2 |
+| Cosine-distance classify pipeline | **Done** | INIT-001 W3 |
+| Typer CLI type / select / random + Rich + TSV | **Removed** (INIT-002 W5) | INIT-001 W4 → INIT-002 W5 |
+| Batch benchmark + run comparison summary | **Done** (library + TUI) | INIT-001 W5 / INIT-002 W4 |
+| Textual TUI replaces Typer CLI | **Done** | INIT-002 W1–W5 |
+| TUI Type / Select / Random / Batch | **Done** | INIT-002 W2–W4 |
+| Minimal Home status (embedder/model) | **Done** | INIT-002 W5 |
 
 ## Verification matrix
 
 | Capability | unit-tested | live-verified | Notes |
 |------------|-------------|---------------|-------|
-| repo scaffold / local make gate | yes | n/a | INIT-001 W0 — **no GitHub Actions** |
+| repo scaffold / local make gate | yes | n/a | **no GitHub Actions** |
 | data + config load | yes | yes | INIT-001 W1 |
 | embedders + precompute | yes | skip-or-pass | INIT-001 W2 |
 | classify cosine | yes | skip-or-pass | INIT-001 W3 |
-| CLI + results TSV | yes | skip-or-pass | INIT-001 W4 — Typer module kept for verify until INIT-002 W5 |
-| batch benchmark | yes | skip-or-pass | INIT-001 W5 |
-| TUI scaffold (Textual Home) | yes | yes | INIT-002 W1 — `test_tui_app` / `verify_tui_app_boots` (no HF) |
-| TUI Type classify + TSV | yes | skip-or-pass | INIT-002 W2 — `test_tui_type` / `verify_tui_type_classify` |
-| TUI Select + Random + TSV | yes | skip-or-pass | INIT-002 W3 — `test_tui_select_random` / `verify_tui_select_random` |
-| TUI Batch progress + summary | yes | skip-or-pass | INIT-002 W4 — `test_tui_batch` / `verify_tui_batch_summary` |
+| batch benchmark (library) | yes | skip-or-pass | `verify_batch_benchmark_tsv` calls `run_batch` (no CliRunner) |
+| TUI scaffold (Textual Home) | yes | yes | INIT-002 W1 |
+| TUI Type classify + TSV | yes | skip-or-pass | INIT-002 W2 |
+| TUI Select + Random + TSV | yes | skip-or-pass | INIT-002 W3 |
+| TUI Batch progress + summary | yes | skip-or-pass | INIT-002 W4 |
+| Home status embedder/model | yes | yes | INIT-002 W5 |
 
 ## Testing harness
 
-Initiative: [`INIT-INTENTIFIER-001`](../product/INIT-INTENTIFIER-001.md) (domain). Active surface INIT: [`INIT-INTENTIFIER-002`](../product/INIT-INTENTIFIER-002.md) (TUI-only; W4 Batch Done). Feature map: [`tests/README.md`](../../../tests/README.md).
+Domain: [`INIT-INTENTIFIER-001`](../product/INIT-INTENTIFIER-001.md). Surface: [`INIT-INTENTIFIER-002`](../product/INIT-INTENTIFIER-002.md) (**Done**). Feature map: [`tests/README.md`](../../../tests/README.md).
 
 | Item | Value |
 |------|-------|
-| Unit layout | `tests/unit/` (includes async Textual Pilot via pytest-asyncio) |
+| Unit layout | `tests/unit/` (async Textual Pilot via pytest-asyncio) |
 | Local gate | `make check` + `make test` — **no GitHub Actions** |
-| Live verify | `poetry run python -m tests.verify.verify_all` — `.env` for HF; TUI boot no HF; type/select/random/batch TUI verifies HF-skippable |
-| Overlap policy | Domain units: FakeEmbedder / gold / summary math; CLI verifies until W5; TUI: Pilot + mocked domain; no cosine/summary-formula re-assert in TUI verify |
+| Live verify | `poetry run python -m tests.verify.verify_all` — no CliRunner; TUI Pilot + domain library |
+| Overlap policy | Domain units: FakeEmbedder / gold / summary math; TUI: Pilot + mocked domain; no cosine/summary-formula re-assert in TUI verify |
 | Classify | `intentifier.classify.classify` — top-k=3; mismatch refuse |
-| Shared pipeline | `intentifier.pipeline.classify_and_log` — TUI + CLI |
+| Shared pipeline | `intentifier.pipeline.classify_and_log` |
 | Batch | `run_batch` + optional `on_progress`; optional gold; `summary_<run_id>.tsv` |
 | Probe helpers | `intentifier.probes.pick_by_index` / `pick_random` |
-| Entrypoint | `intentifier` → Textual `IntentifierApp`; Typer `cli.py` not the console script |
+| Entrypoint | `intentifier` → Textual `IntentifierApp` only |
 | TUI | Home + Type + Select + Random + Batch |
 | HF stack | sentence-transformers + MiniLM |
 | `.env` | Required for classify/batch; not committed |
@@ -60,7 +59,6 @@ Initiative: [`INIT-INTENTIFIER-001`](../product/INIT-INTENTIFIER-001.md) (domain
 | Live OpenAI verify | deferred |
 | Additional comparison metrics | v1 non-goal |
 | Description in centroid | ADR-002 |
-| Interactive select without `--index` | verify needs non-interactive flags |
+| Full artifacts-health status dashboard | polish beyond W5 minimal status |
+| Mid-batch cancel | deferred |
 | Committed `data/sentences_gold.tsv` | optional; fixture gold used in verify |
-| Mid-batch cancel | deferred polish |
-| Remove Typer CLI | INIT-002 W5 |

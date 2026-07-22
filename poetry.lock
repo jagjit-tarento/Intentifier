@@ -1947,4 +1947,4 @@ test = ["coverage", "pytest", "pytest-cov"]
 [metadata]
 lock-version = "2.1"
 python-versions = "^3.11"
-content-hash = "e823cedea4fffe5f25a10b8653ca5a6074416479e38ac2f8ec3ef2efff5d71c4"
+content-hash = "94901fc63df0a9acd9951aceafbd1699c0a47b22aa5193485edfe5fe1821cb6f"

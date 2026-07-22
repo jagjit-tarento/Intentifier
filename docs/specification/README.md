@@ -24,7 +24,7 @@ Product and engineering documentation for this repo. **Specs are truth**; as-bui
 | Initiative | Status | Reports |
 |------------|--------|---------|
 | [`INIT-INTENTIFIER-001`](product/INIT-INTENTIFIER-001.md) | Product path Done (W0–W5) | [Feasibility](reports/Initiative-Feasibility-Report-INIT-INTENTIFIER-001.md) · [Plan](reports/Implementation-Plan-INIT-INTENTIFIER-001.md) |
-| [`INIT-INTENTIFIER-002`](product/INIT-INTENTIFIER-002.md) | **Spec** (W0 Done; TUI-only; code W1+) | [Plan](reports/Implementation-Plan-INIT-INTENTIFIER-002.md) · [Feasibility W0](reports/Feasibility-Report-INIT-INTENTIFIER-002.md) · ADR-003 Accepted |
+| [`INIT-INTENTIFIER-002`](product/INIT-INTENTIFIER-002.md) | **Done** (TUI-only; Typer removed) | [Plan](reports/Implementation-Plan-INIT-INTENTIFIER-002.md) · [Feasibility](reports/Feasibility-Report-INIT-INTENTIFIER-002.md) · ADR-003 Accepted |
 
 ## Related
 
