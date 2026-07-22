@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections import defaultdict
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -17,11 +18,21 @@ SUMMARY_COLUMNS = ("intent_id", "count", "correct_count", "accuracy")
 SUMMARY_HEADER = "\t".join(SUMMARY_COLUMNS)
 OVERALL_ID = "__overall__"
 
+ProgressCallback = Callable[[int, int, str], None]
+
 
 def make_run_id(when: datetime | None = None) -> str:
     """UTC filesystem-safe run id: YYYYMMDDTHHMMSSZ."""
     dt = when if when is not None else datetime.now(UTC)
     return dt.astimezone(UTC).strftime("%Y%m%dT%H%M%SZ")
+
+
+def default_gold_path() -> Path | None:
+    """Return data/sentences_gold.tsv if present (cwd-relative candidates)."""
+    for candidate in (Path("data/sentences_gold.tsv"), Path.cwd() / "data" / "sentences_gold.tsv"):
+        if candidate.is_file():
+            return candidate
+    return None
 
 
 @dataclass(frozen=True)
@@ -136,16 +147,23 @@ def run_batch(
     artifacts_dir: Path | None = None,
     intents_path: Path | None = None,
     embedder=None,
+    on_progress: ProgressCallback | None = None,
 ) -> BatchResult:
-    """Classify each sentence, append runs.tsv, write summary_<run_id>.tsv."""
+    """Classify each sentence, append runs.tsv, write summary_<run_id>.tsv.
+
+    If ``on_progress`` is set, it is called after each probe as
+    ``on_progress(i, n, text)`` with 1-based ``i`` and ``n=len(sentences)``.
+    """
     rid = run_id if run_id is not None else make_run_id()
     art_dir = Path(artifacts_dir) if artifacts_dir is not None else Path(settings.artifacts_dir)
     intents = Path(intents_path) if intents_path is not None else Path(settings.intents_path)
     active = embedder if embedder is not None else build_embedder(settings)
 
+    sentence_list = list(sentences)
+    n = len(sentence_list)
     probes: list[BatchProbeResult] = []
     runs_path: Path | None = None
-    for text in sentences:
+    for i, text in enumerate(sentence_list, start=1):
         prediction = classify(
             text,
             settings=settings,
@@ -175,6 +193,8 @@ def run_batch(
                 correct=correct,
             )
         )
+        if on_progress is not None:
+            on_progress(i, n, text)
 
     summary_rows = aggregate_summary(probes)
     summary_path = write_summary(settings.results_dir, rid, summary_rows)

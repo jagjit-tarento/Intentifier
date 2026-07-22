@@ -1,10 +1,10 @@
 ---
-goal: INIT-INTENTIFIER-002 — implementation plan (W3 expanded; W2 Done)
+goal: INIT-INTENTIFIER-002 — implementation plan (W4 expanded; W3 Done)
 initiative: INIT-INTENTIFIER-002
 status: Planned
 date_created: 2026-07-21
 updated: 2026-07-22
-active_wave: W4
+active_wave: W5
 source_spec: docs/specification/product/INIT-INTENTIFIER-002.md
 feasibility_report: docs/specification/reports/Feasibility-Report-INIT-INTENTIFIER-002.md
 ---
@@ -13,23 +13,25 @@ feasibility_report: docs/specification/reports/Feasibility-Report-INIT-INTENTIFI
 
 **Product lock:** **TUI only — no Typer CLI** at initiative closure (W5).
 
-**Active slice:** **W4** (next). **W3 Done** — Select + Random screens.
+**Active slice:** **W5** (next). **W4 Done** — Batch progress + summary.
 
-## Locked decisions (W3) — from feasibility defer Q1–Q6
+## Locked decisions (W4) — from feasibility defer Q1–Q7
 
 | Topic | Decision |
 |-------|----------|
-| Select UI | **OptionList** (or ListView) `#sentence-list` of bank sentences; classify **highlighted** row — not index-only Input |
-| Random UI | **Seed Input** `#seed-input` **required** (int); show picked probe `#picked-probe`; then classify |
-| Probe helpers | Add `pick_by_index(bank, index)` + `pick_random(bank, seed)` in `src/intentifier/probes.py` (no Typer); CLI may keep its logic until W5 (optional thin refactor OK if tests stay green) |
-| Classify path | Reuse `pipeline.classify_and_log(..., input_mode="select"\|"random")` + Type’s **`@work(thread=True)`** pattern |
-| Result widgets | Same pattern as Type: `#result-intent` / `#result-distance` / `#result-top3` + screen status id |
-| Home → Select/Random | **Both** — Buttons `#btn-select` / `#btn-random` **and** bindings **`s`** / **`r`** (Home-local only) |
-| Units | Pilot + mocked `classify_and_log`; assert TSV `input_mode=select` and `random`; seed reproducibility unit for helper |
-| Live verify | One script both flows; mini fixture + HF or **`VERIFY_HF=0` → SKIP** |
-| Overlap | No cosine/mismatch re-assert in TUI verify |
-| Typer / CLI verifies | **Keep** until W5; W3 only **adds** `verify_tui_select_random` |
-| Out of W3 | Batch screen; deleting Typer; Type redesign; list search/filter |
+| Progress API | Extend `run_batch(..., on_progress: Callable[[int, int, str], None] \| None = None)` — call **after each probe** with `(i, n, text)` where `i` is 1-based completed count, `n=len(sentences)`; CLI omits callback (unchanged) |
+| Progress UI | `#batch-progress` **Static** text `i/n` (Pilot-friendly); optional ProgressBar OK but not required |
+| Cancel | **Out of W4** — no abort mid-batch |
+| Gold | Auto-load `data/sentences_gold.tsv` (or cwd-relative) if present — CLI `_default_gold_path` parity; optional `#gold-path` Input override (empty = default/none) |
+| Run path | Worker `@work(thread=True)` → load `SentenceBank` + optional `GoldMap` → `run_batch`; `call_from_thread` for progress + final summary |
+| Summary UI | Show `#batch-summary` with rows (at least `__overall__` accuracy when labeled); Static multiline OK (no mandatory DataTable) |
+| Status | `#batch-status` Idle / Running… / Done / Error; show `summary_path` on success |
+| Home → Batch | **Both** — Button `#btn-batch` (“Batch”) **and** binding **`b`** (Home-local) |
+| Units | Domain: callback invoked N times; Pilot: mock `run_batch` / or FakeEmbedder path; assert progress text + overall display + files under tmp |
+| Live verify | Mini sentences + gold fixture + HF or **`VERIFY_HF=0` → SKIP**; assert `input_mode=batch` rows + `summary_*.tsv` with `__overall__`; **no** re-assert summary math |
+| Overlap | Keep `test_batch_summary` as math SSOT; TUI verify does not duplicate accuracy formulas |
+| Typer / CLI verifies | **Keep** until W5; W4 only **adds** `verify_tui_batch_summary` |
+| Out of W4 | Removing Typer; retiring CLI verifies; cancel; Type/Select/Random redesign |
 
 ---
 
@@ -41,36 +43,29 @@ feasibility_report: docs/specification/reports/Feasibility-Report-INIT-INTENTIFI
 | REQ-W1 | INIT-002 W1; S1 | Textual scaffold; entrypoint → App; boot verify | **Done** |
 | REQ-W2 | INIT-002 W2; S2 | Type screen + TSV (`input_mode=type`) | **Done** |
 | REQ-W3 | INIT-002 W3; S2 | Select + Random screens + TSV | **Done** |
-| REQ-W4 | INIT-002 W4; S3 | Batch progress + summary | **Active** |
-| REQ-W5 | INIT-002 W5; S4–S6 | Remove Typer; migrate verify; polish | Planned |
+| REQ-W4 | INIT-002 W4; S3 | Batch progress + summary | **Done** |
+| REQ-W5 | INIT-002 W5; S4–S6 | Remove Typer; migrate verify; polish | **Active** |
 
 ---
 
 ## 2. Implementation phases
 
-### Phase W0 — **DONE** (2026-07-22)
+### Phase W0–W3 — **DONE**
 
-Spec Accepted; ADR-003 Accepted. Branch: `feature/INIT-INTENTIFIER-002-w0-tui-spec` @ `77f505d`.
-
-### Phase W1 — Textual scaffold — **DONE**
-
-Branch: `feature/INIT-INTENTIFIER-002-w1-tui-scaffold` @ `0ec47df`.
-
-### Phase W2 — Type screen — **DONE**
-
-Branch: `feature/INIT-INTENTIFIER-002-w2-tui-type` @ `29a652a`. `pipeline.classify_and_log` + Type worker + `verify_tui_type_classify`.
+| Wave | Branch tip (approx) |
+|------|---------------------|
+| W0 | `feature/INIT-INTENTIFIER-002-w0-tui-spec` @ `77f505d` |
+| W1 | `…-w1-tui-scaffold` @ `0ec47df` |
+| W2 | `…-w2-tui-type` @ `29a652a` |
+| W3 | `…-w3-tui-select-random` @ `60b9d1d` |
 
 ---
 
-### Phase W3 — Select + Random — **DONE**
+### Phase W4 — Batch screen — **DONE**
 
-**GOAL-W3:** Select/Random → classify → TSV; Pilot; VERIFY_HF SKIP. Branch: `feature/INIT-INTENTIFIER-002-w3-tui-select-random`.
+**GOAL-W4:** Batch → `run_batch` + progress + summary; Pilot; VERIFY_HF SKIP. Branch: `feature/INIT-INTENTIFIER-002-w4-tui-batch`.
 
-See TASK-W3-01…13 (completed this wave).
-
-### Phase W4 — Batch screen (outline)
-
-Progress + `run_batch` worker; summary; `verify_tui_batch_summary`.
+See TASK-W4-01…14 (completed this wave).
 
 ### Phase W5 — Remove CLI + closure (outline)
 
@@ -81,16 +76,17 @@ Delete Typer/`cli.py` commands; drop `typer` if unused; replace CLI verifies wit
 ## 3. Dependencies (DEP)
 
 ```text
-W0 Done → W1 Done → W2 Done → W3 (this) → W4 → W5
-Base: W2 tip (or main after W2 merge)
+W0 → W1 → W2 → W3 Done → W4 (this) → W5
+Base: W3 tip (or main after W3 merge)
 ```
 
 | ID | Dependency | Blocks |
 |----|------------|--------|
-| DEP-W3-01 | W2 Type + `classify_and_log` + worker pattern | Select/Random classify UX |
-| DEP-W3-02 | `SentenceBank.load` + Settings paths | List / random pick |
-| DEP-W3-03 | Mini fixtures + VERIFY_HF skip pattern | `verify_tui_select_random` |
-| DEP-W3-04 | Keep `cli.py` until W5 | CLI verifies mid-initiative |
+| DEP-W4-01 | W3 Home/nav + worker patterns | BatchScreen |
+| DEP-W4-02 | `run_batch` / `GoldMap` / `SentenceBank` | domain wire |
+| DEP-W4-03 | `on_progress` API change | live progress UI |
+| DEP-W4-04 | Mini fixtures + gold fixture + VERIFY_HF skip | `verify_tui_batch_summary` |
+| DEP-W4-05 | Keep `cli.py` until W5 | CLI batch verify mid-initiative |
 
 ---
 
@@ -98,24 +94,23 @@ Base: W2 tip (or main after W2 merge)
 
 | ID | Risk | Mitigation |
 |----|------|------------|
-| RISK-W3-01 | HF freezes TUI | Reuse Type `@work(thread=True)` |
-| RISK-W3-02 | Pilot hard to highlight OptionList | Document: highlight index 0 + click `#btn-classify`; or `pilot.press` arrows |
-| RISK-W3-03 | `s`/`r` conflict on other screens | Home-local bindings only |
-| RISK-W3-04 | Empty / missing sentences file | Status/notify; verify uses temp bank |
-| RISK-W3-05 | Invalid seed string | Validate int before pick |
-| RISK-W3-06 | Large lists | v1 ~40 sentences OK; no filter in W3 |
+| RISK-W4-01 | HF batch long on Pi | Worker only; no cancel in W4 (locked) |
+| RISK-W4-02 | Progress updates from wrong thread | `call_from_thread` only |
+| RISK-W4-03 | Callback breaks CLI | Default `None`; CLI unchanged |
+| RISK-W4-04 | Gold path wrong in verify | Temp gold fixture + env overrides |
+| RISK-W4-05 | Pilot race on progress | Mock `run_batch` that fires callback then returns; `wait_for_complete` |
+| RISK-W4-06 | Duplicate summary math in TUI tests | Assert presence of `__overall__` / file only |
 
 ---
 
-## 5. Out of scope (W3)
+## 5. Out of scope (W4)
 
-- Batch screen / progress UI
-- Removing Typer or retiring `verify_cli_*`
+- Cancel / abort mid-batch
+- Removing Typer or retiring `verify_cli_*` / CLI batch verify
 - Web UI / GitHub Actions
-- Changing contracts §5 / `input_mode` vocabulary
-- Re-testing cosine / mismatch math in TUI verify
-- Sentence list search/filter
-- Mandatory CLI refactor onto `probes.py`
+- Changing contracts §5 vocabulary
+- Re-testing cosine or summary accuracy formulas in TUI verify
+- Redesigning Type/Select/Random screens
 
 ---
 
@@ -134,15 +129,14 @@ work:
     branch: feature/INIT-INTENTIFIER-002-w1-tui-scaffold
   - id: W2
     status: done
-    title: "[W2] TUI type classify screen"
     branch: feature/INIT-INTENTIFIER-002-w2-tui-type
-    verify: "make check && make test && poetry run python -m tests.verify.verify_tui_type_classify"
   - id: W3
     status: done
     title: "[W3] TUI select and random screens"
     branch: feature/INIT-INTENTIFIER-002-w3-tui-select-random
     verify: "make check && make test && poetry run python -m tests.verify.verify_tui_select_random"
   - id: W4
+    status: done
     title: "[W4] TUI batch progress and summary"
     branch: feature/INIT-INTENTIFIER-002-w4-tui-batch
     verify: "make check && make test && poetry run python -m tests.verify.verify_tui_batch_summary"
@@ -159,14 +153,14 @@ work:
 | Check | Status |
 |-------|--------|
 | P1 Every wave has ≥1 REQ | PASS |
-| P2 Every REQ has ≥1 TASK | PASS (W3 TASK-W3-01…13) |
-| P3 Every TASK has FILE paths | PASS (FILE-W3-*) |
+| P2 Every REQ has ≥1 TASK | PASS (W4 TASK-W4-01…14) |
+| P3 Every TASK has FILE paths | PASS (FILE-W4-*) |
 | P4 Every TASK has done when | PASS |
-| P5 Test commands named | PASS (TEST-W3-*) |
-| P6 Scope = W3 select/random only | PASS |
-| P7 Feasibility addressed | PASS — SF1 expand; SF2 OptionList; G2 probes.py; Q1–Q6 locked |
+| P5 Test commands named | PASS (TEST-W4-*) |
+| P6 Scope = W4 batch only | PASS |
+| P7 Feasibility addressed | PASS — SF1 expand; SF2 on_progress; SF3 gold; Q1–Q7 locked |
 | P8 Wave order documented | PASS |
-| P9 As-built/README in same PR | PASS (TASK-W3-12) |
-| P10 Self-contained for W3 | PASS |
+| P9 As-built/README in same PR | PASS (TASK-W4-13) |
+| P10 Self-contained for W4 | PASS |
 
-**Next action:** `/pre-implement` W4 → Batch screen.
+**Next action:** `/pre-implement` W5 → Remove Typer CLI; migrate verify; polish.

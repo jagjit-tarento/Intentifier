@@ -10,7 +10,7 @@ import typer
 from rich.console import Console
 from rich.table import Table
 
-from intentifier.batch import BatchResult, make_run_id, run_batch
+from intentifier.batch import BatchResult, default_gold_path, make_run_id, run_batch
 from intentifier.classify import ClassifyError, Prediction
 from intentifier.config import ConfigError, Settings
 from intentifier.data.gold import GoldDataError, GoldMap
@@ -147,10 +147,7 @@ def _print_batch_summary(result: BatchResult) -> None:
 
 
 def _default_gold_path() -> Path | None:
-    for candidate in (Path("data/sentences_gold.tsv"), Path.cwd() / "data" / "sentences_gold.tsv"):
-        if candidate.is_file():
-            return candidate
-    return None
+    return default_gold_path()
 
 
 @app.command("batch")

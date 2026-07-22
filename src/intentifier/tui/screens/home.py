@@ -1,4 +1,4 @@
-"""Home screen — Type / Select / Random (batch later)."""
+"""Home screen — Type / Select / Random / Batch."""
 
 from __future__ import annotations
 
@@ -9,18 +9,20 @@ from textual.containers import Vertical
 from textual.screen import Screen
 from textual.widgets import Button, Footer, Header, Static
 
+from intentifier.tui.screens.batch import BatchScreen
 from intentifier.tui.screens.random import RandomScreen
 from intentifier.tui.screens.select import SelectScreen
 from intentifier.tui.screens.type import TypeScreen
 
 
 class HomeScreen(Screen[None]):
-    """Landing screen with Type / Select / Random entry."""
+    """Landing screen with Type / Select / Random / Batch entry."""
 
     BINDINGS = [
         Binding("t", "open_type", "Type", show=True),
         Binding("s", "open_select", "Select", show=True),
         Binding("r", "open_random", "Random", show=True),
+        Binding("b", "open_batch", "Batch", show=True),
         Binding("q", "app.quit", "Quit", show=True),
     ]
 
@@ -29,12 +31,13 @@ class HomeScreen(Screen[None]):
         with Vertical(id="home"):
             yield Static("Intentifier", id="home-title")
             yield Static(
-                "t Type · s Select · r Random · q Quit",
+                "t Type · s Select · r Random · b Batch · q Quit",
                 id="home-hint",
             )
             yield Button("Type probe", id="btn-type", variant="primary")
             yield Button("Select", id="btn-select")
             yield Button("Random", id="btn-random")
+            yield Button("Batch", id="btn-batch")
         yield Footer()
 
     def action_open_type(self) -> None:
@@ -45,6 +48,9 @@ class HomeScreen(Screen[None]):
 
     def action_open_random(self) -> None:
         self.app.push_screen(RandomScreen(id="random-screen"))
+
+    def action_open_batch(self) -> None:
+        self.app.push_screen(BatchScreen(id="batch-screen"))
 
     @on(Button.Pressed, "#btn-type")
     def on_type_pressed(self) -> None:
@@ -57,3 +63,7 @@ class HomeScreen(Screen[None]):
     @on(Button.Pressed, "#btn-random")
     def on_random_pressed(self) -> None:
         self.action_open_random()
+
+    @on(Button.Pressed, "#btn-batch")
+    def on_batch_pressed(self) -> None:
+        self.action_open_batch()

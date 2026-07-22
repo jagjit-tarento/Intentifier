@@ -27,6 +27,7 @@ make test
 poetry run python -m tests.verify.verify_tui_app_boots
 poetry run python -m tests.verify.verify_tui_type_classify
 poetry run python -m tests.verify.verify_tui_select_random
+poetry run python -m tests.verify.verify_tui_batch_summary
 poetry run python -m tests.verify.verify_data_load_counts
 VERIFY_HF=0 poetry run python -m tests.verify.verify_precompute_hf_fixture
 VERIFY_HF=0 poetry run python -m tests.verify.verify_classify_fixture_intent
@@ -57,6 +58,7 @@ poetry run python -m tests.verify.verify_all
 | TUI scaffold (Textual) | `test_tui_app.py` | `verify_tui_app_boots` | none (no HF) |
 | TUI Type classify + TSV | `test_tui_type.py` | `verify_tui_type_classify` | `VERIFY_HF=0` SKIP |
 | TUI Select + Random + TSV | `test_tui_select_random.py` | `verify_tui_select_random` | `VERIFY_HF=0` SKIP |
+| TUI Batch progress + summary | `test_tui_batch.py` | `verify_tui_batch_summary` | `VERIFY_HF=0` SKIP |
 
 ## Verify inventory
 
@@ -70,4 +72,5 @@ poetry run python -m tests.verify.verify_all
 | `verify_tui_app_boots` | INIT-002 W1 | **live** (headless Pilot) |
 | `verify_tui_type_classify` | INIT-002 W2 | **live** (PASS or SKIP) |
 | `verify_tui_select_random` | INIT-002 W3 | **live** (PASS or SKIP) |
+| `verify_tui_batch_summary` | INIT-002 W4 | **live** (PASS or SKIP) |
 | `verify_all` aggregator | all | **live** |

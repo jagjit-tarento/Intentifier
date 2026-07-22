@@ -23,7 +23,7 @@ poetry run intentifier
 # or: poetry run python -m intentifier
 ```
 
-Home → **Type** (`t`) / **Select** (`s`) / **Random** (`r`): classify shows intent / distance / top-3 and appends `results/runs.tsv`. Select uses the sentence bank list; Random requires an integer seed. Precompute artifacts first. Press `q` to quit. Batch screen lands in a later INIT-002 wave.
+Home → **Type** (`t`) / **Select** (`s`) / **Random** (`r`) / **Batch** (`b`): classify/batch writes `results/runs.tsv` (+ `summary_*` for batch). Select uses the sentence bank list; Random requires an integer seed; Batch shows `i/n` progress and overall accuracy when gold is present. Precompute artifacts first. Press `q` to quit.
 
 ## Precompute
 

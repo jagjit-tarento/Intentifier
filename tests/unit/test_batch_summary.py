@@ -180,3 +180,44 @@ def test_run_batch_writes_runs_and_summary(tmp_path: Path) -> None:
     overall = next(r for r in result.summary_rows if r.intent_id == OVERALL_ID)
     assert overall.labeled_count == 2
     assert overall.correct_count == 2
+
+
+def test_run_batch_on_progress(tmp_path: Path) -> None:
+    settings = _settings(tmp_path)
+    artifacts, intents = _write_artifacts(tmp_path)
+    sentences = [
+        "How far is Mysore from here?",
+        "Play a song on Spotify",
+        "What time is it?",
+    ]
+    seen: list[tuple[int, int, str]] = []
+
+    def on_progress(i: int, n: int, text: str) -> None:
+        seen.append((i, n, text))
+
+    run_batch(
+        sentences,
+        settings,
+        run_id="20260722T000000Z",
+        artifacts_dir=artifacts,
+        intents_path=intents,
+        embedder=FakeEmbedder(),
+        on_progress=on_progress,
+    )
+    assert len(seen) == 3
+    assert [c[0] for c in seen] == [1, 2, 3]
+    assert all(c[1] == 3 for c in seen)
+    assert seen[0][2] == sentences[0]
+
+
+def test_default_gold_path(tmp_path: Path, monkeypatch) -> None:
+    from intentifier.batch import default_gold_path
+
+    monkeypatch.chdir(tmp_path)
+    assert default_gold_path() is None
+    data = tmp_path / "data"
+    data.mkdir()
+    gold = data / "sentences_gold.tsv"
+    gold.write_text("a\tb\n", encoding="utf-8")
+    assert default_gold_path() == Path("data/sentences_gold.tsv")
+    assert default_gold_path().resolve() == gold.resolve()
