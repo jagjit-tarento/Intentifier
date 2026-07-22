@@ -25,6 +25,7 @@ poetry install
 make check
 make test
 poetry run python -m tests.verify.verify_tui_app_boots
+poetry run python -m tests.verify.verify_tui_type_classify
 poetry run python -m tests.verify.verify_data_load_counts
 VERIFY_HF=0 poetry run python -m tests.verify.verify_precompute_hf_fixture
 VERIFY_HF=0 poetry run python -m tests.verify.verify_classify_fixture_intent
@@ -48,9 +49,11 @@ poetry run python -m tests.verify.verify_all
 | HF embedder | — | `verify_precompute_hf_fixture` | `VERIFY_HF=0` SKIP |
 | OpenAI-compat embedder | `test_embedders.py` mocked | none | — |
 | Cosine classify | `test_cosine.py`, `test_classify.py` | `verify_classify_fixture_intent` | `VERIFY_HF=0` SKIP |
+| Shared classify+log | `test_pipeline.py` | via CLI / TUI verifies | — |
 | CLI + TSV logging | `test_logging_tsv.py`, `test_cli_args.py` | `verify_cli_classify_paths` | `VERIFY_HF=0` SKIP (retired INIT-002 W5) |
 | Batch + gold + summary | `test_gold.py`, `test_batch_summary.py`, `test_cli_args.py` | `verify_batch_benchmark_tsv` | `VERIFY_HF=0` SKIP |
 | TUI scaffold (Textual) | `test_tui_app.py` | `verify_tui_app_boots` | none (no HF) |
+| TUI Type classify + TSV | `test_tui_type.py` | `verify_tui_type_classify` | `VERIFY_HF=0` SKIP |
 
 ## Verify inventory
 
@@ -62,4 +65,5 @@ poetry run python -m tests.verify.verify_all
 | `verify_cli_classify_paths` | INIT-001 W4 | **live** (PASS or SKIP; imports `cli.app`) |
 | `verify_batch_benchmark_tsv` | INIT-001 W5 | **live** (PASS or SKIP) |
 | `verify_tui_app_boots` | INIT-002 W1 | **live** (headless Pilot) |
+| `verify_tui_type_classify` | INIT-002 W2 | **live** (PASS or SKIP) |
 | `verify_all` aggregator | all | **live** |

@@ -1,0 +1,57 @@
+"""Shared classify_and_log helper (mocked classify — no network)."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+from intentifier.classify import Prediction
+from intentifier.config import Settings
+from intentifier.pipeline import classify_and_log
+
+
+def _settings(tmp_path: Path) -> Settings:
+    env = tmp_path / ".env"
+    env.write_text(
+        "\n".join(
+            [
+                "EMBEDDER=hf",
+                "EMBEDDING_MODEL=fake-mini",
+                "COMPARISON_METHOD=cosine_distance",
+                "OPENAI_BASE_URL=https://api.openai.com/v1",
+                "OPENAI_API_KEY=",
+                f"INTENTS_PATH={tmp_path / 'intents.yaml'}",
+                f"SENTENCES_PATH={tmp_path / 'sentences.txt'}",
+                f"ARTIFACTS_DIR={tmp_path / 'artifacts'}",
+                f"RESULTS_DIR={tmp_path / 'results'}",
+                "VERIFY_HF=0",
+            ]
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "intents.yaml").write_text("version: 1\nintents: {}\n", encoding="utf-8")
+    (tmp_path / "sentences.txt").write_text("hello\n", encoding="utf-8")
+    return Settings.load(env)
+
+
+def test_classify_and_log_appends_tsv(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    settings = _settings(tmp_path)
+    prediction = Prediction(
+        intent_id="distance",
+        distance=0.12,
+        top_k=[("distance", 0.12), ("music_play", 0.5)],
+    )
+    monkeypatch.setattr(
+        "intentifier.pipeline.classify",
+        lambda text, **kwargs: prediction,
+    )
+
+    out = classify_and_log("How far is Mysore?", "type", settings)
+    assert out.intent_id == "distance"
+    rows = (tmp_path / "results" / "runs.tsv").read_text(encoding="utf-8").splitlines()
+    assert len(rows) == 2
+    assert "\ttype\t" in rows[1]
+    assert "How far is Mysore?" in rows[1]
+    assert "distance" in rows[1]

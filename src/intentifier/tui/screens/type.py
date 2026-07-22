@@ -1,0 +1,79 @@
+"""Type-probe classify screen (INIT-INTENTIFIER-002 W2)."""
+
+from __future__ import annotations
+
+from textual import on, work
+from textual.app import ComposeResult
+from textual.binding import Binding
+from textual.containers import Vertical
+from textual.screen import Screen
+from textual.widgets import Button, Footer, Header, Input, Static
+
+from intentifier.classify import ClassifyError, Prediction
+from intentifier.config import ConfigError, Settings
+from intentifier.pipeline import classify_and_log
+
+
+class TypeScreen(Screen[None]):
+    """Type a probe string, classify, show result, append runs.tsv."""
+
+    BINDINGS = [
+        Binding("escape", "pop_screen", "Back", show=True),
+        Binding("q", "app.quit", "Quit", show=True),
+    ]
+
+    def compose(self) -> ComposeResult:
+        yield Header()
+        with Vertical(id="type"):
+            yield Static("Type probe", id="type-title")
+            yield Input(placeholder="Enter probe text…", id="probe-input")
+            yield Button("Classify", id="btn-classify", variant="primary")
+            yield Static("Idle", id="type-status")
+            yield Static("", id="result-intent")
+            yield Static("", id="result-distance")
+            yield Static("", id="result-top3")
+        yield Footer()
+
+    def on_mount(self) -> None:
+        self.query_one("#probe-input", Input).focus()
+
+    def action_pop_screen(self) -> None:
+        self.app.pop_screen()
+
+    @on(Button.Pressed, "#btn-classify")
+    def on_classify_pressed(self) -> None:
+        self._submit()
+
+    @on(Input.Submitted, "#probe-input")
+    def on_probe_submitted(self) -> None:
+        self._submit()
+
+    def _submit(self) -> None:
+        text = self.query_one("#probe-input", Input).value
+        if not text or not text.strip():
+            self.query_one("#type-status", Static).update("Error: probe text must be non-empty")
+            self.notify("Probe text must be non-empty", severity="error")
+            return
+        self.query_one("#type-status", Static).update("Classifying…")
+        self._classify_worker(text.strip())
+
+    @work(thread=True, exclusive=True)
+    def _classify_worker(self, text: str) -> None:
+        try:
+            settings = Settings.load()
+            prediction = classify_and_log(text, "type", settings)
+        except (ClassifyError, ConfigError, OSError, ValueError) as exc:
+            self.app.call_from_thread(self._show_error, str(exc))
+            return
+        self.app.call_from_thread(self._show_prediction, prediction)
+
+    def _show_prediction(self, prediction: Prediction) -> None:
+        self.query_one("#result-intent", Static).update(f"predicted_intent: {prediction.intent_id}")
+        self.query_one("#result-distance", Static).update(f"distance: {prediction.distance:.6f}")
+        top3 = "; ".join(f"{iid}:{dist:.6f}" for iid, dist in prediction.top_k)
+        self.query_one("#result-top3", Static).update(f"top3: {top3}")
+        self.query_one("#type-status", Static).update("Done")
+
+    def _show_error(self, message: str) -> None:
+        self.query_one("#type-status", Static).update(f"Error: {message}")
+        self.notify(message, severity="error")

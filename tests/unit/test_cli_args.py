@@ -65,7 +65,7 @@ def test_type_dispatches_and_logs(
         calls.append(text)
         return fake_prediction
 
-    monkeypatch.setattr("intentifier.cli.classify", fake_classify)
+    monkeypatch.setattr("intentifier.pipeline.classify", fake_classify)
 
     result = runner.invoke(app, ["type", "How far is Mysore from here?"])
     assert result.exit_code == 0, result.output
@@ -82,7 +82,7 @@ def test_select_index(
     settings = _settings(tmp_path)
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr("intentifier.cli.Settings.load", lambda env_path=None: settings)
-    monkeypatch.setattr("intentifier.cli.classify", lambda text, **kwargs: fake_prediction)
+    monkeypatch.setattr("intentifier.pipeline.classify", lambda text, **kwargs: fake_prediction)
 
     result = runner.invoke(app, ["select", "--index", "1"])
     assert result.exit_code == 0, result.output
@@ -115,7 +115,7 @@ def test_random_seed_reproducible(
         texts.append(text)
         return fake_prediction
 
-    monkeypatch.setattr("intentifier.cli.classify", fake_classify)
+    monkeypatch.setattr("intentifier.pipeline.classify", fake_classify)
 
     r1 = runner.invoke(app, ["random", "--seed", "42"])
     r2 = runner.invoke(app, ["random", "--seed", "42"])

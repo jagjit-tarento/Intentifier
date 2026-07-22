@@ -12,7 +12,8 @@
 | Cosine-distance classify pipeline | **Done** | W3 |
 | CLI type / select / random + Rich + TSV log | **Done** | W4 |
 | Batch benchmark + run comparison summary | **Done** | W5 |
-| Textual TUI replaces Typer CLI | **In progress** (W1 scaffold Done) | W1–W5 (INIT-002) |
+| Textual TUI replaces Typer CLI | **In progress** (W1–W2 Done) | W1–W5 (INIT-002) |
+| TUI Type probe → classify + TSV | **Done** | INIT-002 W2 |
 
 ## Verification matrix
 
@@ -25,20 +26,22 @@
 | CLI + results TSV | yes | skip-or-pass | INIT-001 W4 — Typer module kept for verify until INIT-002 W5 |
 | batch benchmark | yes | skip-or-pass | INIT-001 W5 |
 | TUI scaffold (Textual Home) | yes | yes | INIT-002 W1 — `test_tui_app` / `verify_tui_app_boots` (no HF) |
+| TUI Type classify + TSV | yes | skip-or-pass | INIT-002 W2 — `test_tui_type` / `verify_tui_type_classify` |
 
 ## Testing harness
 
-Initiative: [`INIT-INTENTIFIER-001`](../product/INIT-INTENTIFIER-001.md) (domain). Active surface INIT: [`INIT-INTENTIFIER-002`](../product/INIT-INTENTIFIER-002.md) (TUI-only; W1 scaffold). Feature map: [`tests/README.md`](../../../tests/README.md).
+Initiative: [`INIT-INTENTIFIER-001`](../product/INIT-INTENTIFIER-001.md) (domain). Active surface INIT: [`INIT-INTENTIFIER-002`](../product/INIT-INTENTIFIER-002.md) (TUI-only; W2 Type Done). Feature map: [`tests/README.md`](../../../tests/README.md).
 
 | Item | Value |
 |------|-------|
 | Unit layout | `tests/unit/` (includes async Textual Pilot via pytest-asyncio) |
 | Local gate | `make check` + `make test` — **no GitHub Actions** |
-| Live verify | `poetry run python -m tests.verify.verify_all` — `.env` for HF scripts; TUI boot needs no HF |
-| Overlap policy | Domain units: FakeEmbedder / gold math; CLI verifies import `cli.app` until W5; TUI: Pilot boot only in W1 |
+| Live verify | `poetry run python -m tests.verify.verify_all` — `.env` for HF scripts; TUI boot needs no HF; type verify HF-skippable |
+| Overlap policy | Domain units: FakeEmbedder / gold math; CLI verifies import `cli.app` until W5; TUI: Pilot + mocked `classify_and_log` in units; no cosine re-assert in TUI verify |
 | Classify | `intentifier.classify.classify` — top-k=3; mismatch refuse |
+| Shared pipeline | `intentifier.pipeline.classify_and_log` — TUI + CLI (CLI still prints Rich) |
 | Entrypoint | `intentifier` → Textual `IntentifierApp` (W1); Typer `cli.py` not the console script |
-| TUI | Textual Home screen; type/select/random/batch screens later |
+| TUI | Home + Type screen; select/random/batch later |
 | Batch | Optional gold; `summary_<run_id>.tsv` |
 | HF stack | sentence-transformers + MiniLM |
 | `.env` | Required for classify/batch; not committed |
@@ -54,3 +57,5 @@ Initiative: [`INIT-INTENTIFIER-001`](../product/INIT-INTENTIFIER-001.md) (domain
 | Description in centroid | ADR-002 |
 | Interactive select without `--index` | verify needs non-interactive flags |
 | Committed `data/sentences_gold.tsv` | optional; fixture gold used in verify |
+| TUI select / random / batch | INIT-002 W3–W4 |
+| Remove Typer CLI | INIT-002 W5 |

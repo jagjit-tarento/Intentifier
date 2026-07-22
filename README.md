@@ -16,14 +16,14 @@ make check
 make test
 ```
 
-## Launch TUI (W1)
+## Launch TUI
 
 ```bash
 poetry run intentifier
 # or: poetry run python -m intentifier
 ```
 
-Home screen scaffold — type / select / random / batch screens land in later INIT-002 waves. Press `q` to quit.
+Home → **Type probe** (`t` or button): enter text, Classify → shows intent / distance / top-3 and appends `results/runs.tsv` (`input_mode=type`). Precompute artifacts first. Press `q` to quit. Select / random / batch screens land in later INIT-002 waves.
 
 ## Precompute
 

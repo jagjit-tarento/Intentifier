@@ -12,6 +12,7 @@ REGISTERED = (
     "tests.verify.verify_cli_classify_paths",
     "tests.verify.verify_batch_benchmark_tsv",
     "tests.verify.verify_tui_app_boots",
+    "tests.verify.verify_tui_type_classify",
 )
 
 

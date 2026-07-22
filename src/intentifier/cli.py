@@ -11,11 +11,11 @@ from rich.console import Console
 from rich.table import Table
 
 from intentifier.batch import BatchResult, make_run_id, run_batch
-from intentifier.classify import ClassifyError, Prediction, classify
+from intentifier.classify import ClassifyError, Prediction
 from intentifier.config import ConfigError, Settings
 from intentifier.data.gold import GoldDataError, GoldMap
 from intentifier.data.sentences import SentenceBank, SentenceDataError
-from intentifier.logging_tsv import append_run
+from intentifier.pipeline import classify_and_log, resolve_path
 
 app = typer.Typer(
     name="intentifier",
@@ -31,13 +31,7 @@ class CliError(Exception):
 
 
 def _resolve_path(path: Path) -> Path:
-    path = Path(path)
-    if path.is_file() or path.is_dir():
-        return path
-    cwd_candidate = Path.cwd() / path
-    if cwd_candidate.is_file() or cwd_candidate.is_dir():
-        return cwd_candidate
-    return path
+    return resolve_path(path)
 
 
 def _print_prediction(prediction: Prediction, input_text: str, input_mode: str) -> None:
@@ -62,35 +56,14 @@ def run_classify_and_log(
     intents_path: Path | None = None,
 ) -> Prediction:
     """Classify probe, print Rich table, append results/runs.tsv."""
-    if artifacts_dir is not None:
-        art_dir = Path(artifacts_dir)
-    else:
-        art_dir = _resolve_path(settings.artifacts_dir)
-    if intents_path is not None:
-        intents = Path(intents_path)
-    else:
-        intents = _resolve_path(settings.intents_path)
-
-    prediction = classify(
+    prediction = classify_and_log(
         text,
-        settings=settings,
-        artifacts_dir=art_dir,
-        intents_path=intents,
+        input_mode,
+        settings,
+        artifacts_dir=artifacts_dir,
+        intents_path=intents_path,
     )
     _print_prediction(prediction, text, input_mode)
-    append_run(
-        settings.results_dir,
-        embedder=settings.embedder,
-        embedding_model=settings.embedding_model,
-        comparison_method=settings.comparison_method,
-        input_mode=input_mode,
-        input_text=text,
-        predicted_intent=prediction.intent_id,
-        distance=prediction.distance,
-        top3_intents=list(prediction.top_k),
-        gold_intent="",
-        correct="",
-    )
     return prediction
 
 
