@@ -1,6 +1,5 @@
-# DRAFT — INIT-INTENTIFIER-003 W0
-# Schema version 2: capabilities → intents → examples.
-# Promote to data/intents.yaml in W1 after Spec acceptance. NOT loaded by runtime yet.
+# Canon draft (same taxonomy as data/intents.yaml after INIT-003 W1 promote).
+# Prefer editing data/intents.yaml for runtime; keep this file aligned when changing taxonomy.
 #
 version: 2
 capabilities:

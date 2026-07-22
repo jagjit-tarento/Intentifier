@@ -1,10 +1,10 @@
 ---
-goal: INIT-INTENTIFIER-003 — W0 Spec acceptance implementation plan
+goal: INIT-INTENTIFIER-003 — W1 IntentBank v2 + promote corpus
 initiative: INIT-INTENTIFIER-003
 status: Planned
 date_created: 2026-07-22
 updated: 2026-07-22
-active_wave: W0
+active_wave: W1
 source_spec: docs/specification/product/INIT-INTENTIFIER-003.md
 feasibility_report: docs/specification/reports/Feasibility-Report-INIT-INTENTIFIER-003.md
 adr: docs/specification/adr/ADR-004-capability-intent-hierarchy.md
@@ -13,27 +13,36 @@ draft_corpus: docs/specification/product/drafts/intents-v2-capabilities.yaml
 
 # Implementation plan — INIT-INTENTIFIER-003
 
-**Product lock:** Two-stage **capability → intent** cosine (hard hierarchy); dual output in library / TSV / TUI. **W0 is docs-only** — no `src/` runtime changes.
+**Product lock:** On-disk schema **v2** (`capabilities → intents`). Hard hierarchy classify lands W2–W3. **W1** = loader + promote only.
 
-**Active slice:** W0 **closing** — Spec acceptance landed in docs; next = W1 after merge.
+**Active slice:** W1 **landing** — IntentBank v2 + promote.
 
-**Resolved (feasibility Blocking Q1):** INIT-002 W0–W5 merged to `main` (`3b22333`). INIT-003 branch rebased onto `main`.
+**W0:** Done (`e45d46d`).
 
-**Resolved (feasibility Blocking Q2):** Spec + ADR-004 flipped to **Accepted** in W0 implementation.
-
----
-
-## Locked decisions (carry into all waves)
+### W1 locked decisions (feasibility defaults)
 
 | Topic | Decision |
 |-------|----------|
-| Schema | `version: 2` nested `capabilities → intents` |
-| Hierarchy | **Hard** — stage-2 only within winning capability |
-| Capability prototype | Mean of **all** child-intent example embeddings |
-| Intent prototype | ADR-002 (examples only; descriptions not embedded) |
-| Artifact map key | Prefer contracts name: `intent_capability_ids` (unify INIT W2 wording) |
-| Draft corpus | Canon for W1 promote; INIT taxonomy table must match draft ids |
-| Runtime | Unchanged in W0; flat v1 until W1+ |
+| Merge policy | **W1 alone OK on `main`** — flat classify remains until W2/W3 |
+| TASK-W1-04 | **(A)** Preserve flat `bank.intents` index so `compute_centroids` / precompute / classify keep working |
+| On-disk | `version: 2` only — **reject v1** (no dual-read) |
+| In-memory | `IntentBank.capabilities` + flat `intents: dict[str, Intent]` with `Intent.capability_id` |
+| Verify counts | Load succeeds; print counts — **no** hard-assert 63/17 in verify (units own validation) |
+| Settings stubs | Convert to minimal v2 if touched; otherwise leave if never `IntentBank.load`’d — prefer convert when editing those tests |
+| Draft promote | Copy to `data/intents.yaml`; **strip** “DRAFT — not loaded” banner; keep schema content |
+| Legacy converter | **Defer** updating `convert_intent_definitions.py` (Gap G2) |
+
+---
+
+## Locked decisions (initiative-wide)
+
+| Topic | Decision |
+|-------|----------|
+| Schema | `version: 2` nested capabilities |
+| Hierarchy classify | W2–W3 (not W1) |
+| Capability prototype | Mean of all child examples (W2) |
+| Artifact map key | `intent_capability_ids` |
+| Draft canon | `product/drafts/intents-v2-capabilities.yaml` |
 
 ---
 
@@ -41,225 +50,145 @@ draft_corpus: docs/specification/product/drafts/intents-v2-capabilities.yaml
 
 | ID | Source (spec) | Summary | Feasibility ref | Wave |
 |----|---------------|---------|-----------------|------|
-| REQ-W0-01 | INIT W0 / §Locked | ADR-004 **Accepted**; INIT Status **Accepted** (Spec accepted — W0) | SF1 | W0 |
-| REQ-W0-02 | INIT W0 | Contracts §1a / §4b / §5b present and consistent (v2 bank, dual artifacts, TSV capability cols) | — (exists; scrub G2) | W0 |
-| REQ-W0-03 | INIT §Taxonomy / S1 | Draft YAML is canon; INIT taxonomy **Includes** lists **actual draft intent ids** | SF3 | W0 |
-| REQ-W0-04 | INIT W0 | Indexes + as-built **Planned**; `tests/README` mentions INIT-003 | SF2 | W0 |
-| REQ-W0-05 | INIT W0 verify | Docs gate green: `make check && make test`; no runtime behavior change | V1 | W0 |
-| REQ-W0-06 | Feasibility G2 / optional R3 | Contracts §2 CLI wording → TUI; unify `intent_capability_ids` naming in INIT W2 row | G2, R3 | W0 |
-| REQ-W0-07 | Feasibility SF4 | Document INIT-002 on `main` as prerequisite (done) | SF4 **resolved** | W0 |
-| REQ-W1-01 | Contracts §1 / INIT W1 | `IntentBank` loads v2; reject v1 after cutover | G1 | W1 |
-| REQ-W1-02 | INIT S1 | Promote draft → `data/intents.yaml` | — | W1 |
-| REQ-W1-03 | INIT W1 | Mini fixtures + unit tests for v2 | — | W1 |
-| REQ-W2-01 | Contracts §4b / ADR-004 | Dual centroids + `intent_capability_ids` + meta `schema_version: 2` | R3 | W2 |
-| REQ-W3-01 | ADR-004 / INIT S3 | Two-stage `classify`; `Prediction` has capability + intent | — | W3 |
-| REQ-W3-02 | INIT S6 | Settings-like probe → `vehicle_settings` / `open_drive_settings` (fixture/verify) | G3 | W3 |
-| REQ-W4-01 | Contracts §5b / INIT S4–S5 | TSV + TUI show capability + intent | — | W4 |
-| REQ-W5-01 | INIT S7 | verify_all / as-built Done / ground-spec | — | W5 |
+| REQ-W0-* | INIT W0 | Spec/ADR Accepted | — | **Done** |
+| REQ-W1-01 | Contracts §1a / INIT W1 | `IntentBank` loads v2; validates caps/intents; **reject v1** | SF2 | W1 |
+| REQ-W1-02 | INIT S1 | Promote draft → `data/intents.yaml` (17 caps / all listed intents) | — | W1 |
+| REQ-W1-03 | INIT W1 | Mini fixture + unit tests v2 | SF3 | W1 |
+| REQ-W1-04 | Plan / SF1 | Flat `intents` index preserved; centroid/precompute/classify still callable | SF1 A | W1 |
+| REQ-W1-05 | Contracts lead-in | Docs say runtime loads **v2 only** | SF4 | W1 |
+| REQ-W1-06 | As-built / tests README | v2 bank load row; hierarchy still Planned (not Done) | G3 | W1 |
+| REQ-W1-07 | V3 | README/PR note: re-precompute after promote (hash change) | V3 | W1 |
+| REQ-W2-01 | Contracts §4b | Dual centroids + map | — | W2 |
+| REQ-W3-01 | ADR-004 / S3 | Two-stage classify | — | W3 |
+| REQ-W3-02 | S6 | Settings probe fixture | — | W3 |
+| REQ-W4-01 | S4–S5 | TSV + TUI capability | — | W4 |
+| REQ-W5-01 | S7 | Close initiative | — | W5 |
 
 ---
 
 ## 2. Implementation phases
 
-### Phase W0 — Spec acceptance (ACTIVE)
+### Phase W0 — Spec acceptance — **DONE**
 
-**GOAL-W0:** Spec + ADR accepted; draft corpus locked as promote-canon; feasibility SF1–SF3 + G2 closed; indexes/as-built/`tests/README` aligned; runtime unchanged.
-
-**Branch:** `feature/INIT-INTENTIFIER-003-w0-capability-spec` (already exists; tip should stay docs-only ahead of `main`).
-
-| Task | Description | Done when | Branch |
-|------|-------------|-----------|--------|
-| TASK-W0-01 | Flip INIT Status **Draft → Accepted** (wording: Spec accepted — W0); bump Revision table | INIT header Status = Accepted; revision row dated | current W0 branch |
-| TASK-W0-02 | Flip ADR-004 **Proposed → Accepted**; update `docs/specification/adr/README.md` | ADR Status = Accepted; index matches | same |
-| TASK-W0-03 | Align INIT taxonomy “Includes” with **draft intent ids** (see §2.1 canon list) | No divergent names (`set_temperature` etc. gone) | same |
-| TASK-W0-04 | Confirm contracts §1a/§4b/§5b; fix §2 “CLI select/random” → **TUI** select/random | Contracts grep shows TUI; no CLI select claim | same |
-| TASK-W0-05 | Unify INIT W2 target wording to **`intent_capability_ids`** (match contracts §4b) | INIT W2 row uses that key name | same |
-| TASK-W0-06 | Update `docs/specification/README.md` Active: Accepted + link Feasibility; ADR Accepted | README Active table accurate | same |
-| TASK-W0-07 | Update `tests/README.md` Initiatives line: INIT-003 Planned (capability→intent) | Feature map mentions 003 | same |
-| TASK-W0-08 | Confirm as-built hierarchy row remains **Planned**; note INIT-002 on `main` if useful | as-built L18 Planned; no false “Done” | same |
-| TASK-W0-09 | Ensure feasibility report committed on branch; annotate SF4 resolved / Blocking Q1 answered | Report file tracked; SF4 note updated | same |
-| TASK-W0-10 | Gate: no `src/` / `data/intents.yaml` runtime edits in W0 commit | `git diff` vs main for W0 = docs (+ tests/README) only | same |
-
-#### §2.1 Canon capability → intent ids (from draft — normative for TASK-W0-03)
-
-| Capability | Intent ids |
-|------------|------------|
-| `navigation` | `navigate_direct`, `navigate_with_stops`, `navigate_from_candidate`, `distance`, `traffic`, `transit_directions` |
-| `places` | `places_search_type`, `places_search_text`, `on_route_places` |
-| `media` | `music_play`, `play_favorite_song`, `play_podcast`, `suggest_podcast`, `pause_media`, `resume_media`, `next_track`, `set_volume` |
-| `reminders` | `list_reminders`, `set_reminder`, `cancel_reminder`, `location_reminder` |
-| `communication` | `make_call`, `sos` |
-| `weather` | `current_weather`, `future_weather`, `past_weather`, `rain_forecast`, `uv_index`, `weather_alerts` |
-| `location` | `user_location`, `save_location` |
-| `profile` | `read_profile`, `save_preferences`, `save_relationship`, `save_name`, `save_language`, `data_transparency`, `delete_user_data` |
-| `travel` | `flight_status`, `flight_search` |
-| `vehicle_control` | `vehicle_status`, `vehicle_command`, `lock_doors`, `unlock_doors`, `open_windows`, `close_windows` |
-| `vehicle_settings` | `open_drive_settings`, `open_climate_settings`, `open_display_settings`, `open_audio_settings`, `open_general_settings` |
-| `climate` | `set_cabin_temperature`, `set_fan_speed`, `defrost_windows`, `toggle_ac` |
-| `time` | `locale_time`, `time_in_location` |
-| `knowledge` | `live_data`, `trivia`, `user_manual` |
-| `entertainment` | `tell_joke` |
-| `assistant` | `assistant_info` |
-| `unsupported` | `out_of_scope` |
-
-Draft path: `docs/specification/product/drafts/intents-v2-capabilities.yaml` (**do not promote** in W0).
-
-#### Files (W0)
-
-| ID | Path | Action |
-|----|------|--------|
-| FILE-W0-01 | `docs/specification/product/INIT-INTENTIFIER-003.md` | edit — Status Accepted; taxonomy ids; W2 key name; revision |
-| FILE-W0-02 | `docs/specification/adr/ADR-004-capability-intent-hierarchy.md` | edit — Status Accepted |
-| FILE-W0-03 | `docs/specification/adr/README.md` | edit — ADR-004 Accepted |
-| FILE-W0-04 | `docs/specification/product/03-data-contracts.md` | edit — §2 TUI wording (v2 sections already present) |
-| FILE-W0-05 | `docs/specification/README.md` | edit — Active Accepted + feasibility link |
-| FILE-W0-06 | `tests/README.md` | edit — INIT-003 Planned |
-| FILE-W0-07 | `docs/specification/as-built/implementation-status.md` | edit only if needed (keep Planned) |
-| FILE-W0-08 | `docs/specification/reports/Feasibility-Report-INIT-INTENTIFIER-003.md` | create/commit if missing; note SF4 resolved |
-| FILE-W0-09 | `docs/specification/reports/Implementation-Plan-INIT-INTENTIFIER-003.md` | this plan (replace/expand) |
-| FILE-W0-10 | `docs/specification/product/drafts/intents-v2-capabilities.yaml` | **no content change** unless taxonomy bug found |
-| FILE-W0-11 | `AGENTS.md` | confirm Active INIT points at 003 (already); no initiative block |
-
-#### Tests (W0)
-
-| ID | Layer | Command | Proves |
-|----|-------|---------|--------|
-| TEST-W0-U | unit | `make check && make test` | No regressions; W0 did not break flat runtime |
-| TEST-W0-V | verify | none required | Docs wave — do not add hierarchy verify yet |
-| TEST-W0-D | diff hygiene | `git diff origin/main --stat` | Only docs (+ `tests/README.md`); **no** `src/` |
-
-**PR checklist (W0):** Initiative `INIT-INTENTIFIER-003`; Spec path `docs/specification/product/INIT-INTENTIFIER-003.md`; Verify `make check && make test`.
+See git `e45d46d`. Not re-executed.
 
 ---
 
-### Phase W1 — IntentBank v2 + promote (PENDING — do not start in W0)
+### Phase W1 — IntentBank v2 + promote (ACTIVE)
 
-**GOAL-W1:** Loader accepts v2; `data/intents.yaml` = promoted draft; fixtures/units green; clear error if artifacts/classify still v1.
+**GOAL-W1:** On-disk and loader are v2; S1 satisfied for bank shape; flat classify still works via preserved `bank.intents`; units + `verify_data_load_counts` green; docs/as-built note re-precompute.
+
+**Branch:** `feature/INIT-INTENTIFIER-003-w1-intent-bank-v2` (from updated `main` after W0 merge, or from W0 tip if W0 not yet on `main`).
 
 | Task | Description | Done when | Branch |
 |------|-------------|-----------|--------|
-| TASK-W1-01 | Rewrite `IntentBank` for v2 (capabilities, global unique intents) | Units pass for valid/invalid v2 | `feature/INIT-INTENTIFIER-003-w1-…` |
-| TASK-W1-02 | Promote draft → `data/intents.yaml` | File `version: 2`; load succeeds | same |
-| TASK-W1-03 | Rewrite `tests/fixtures/intents_mini.yaml` → v2 | `test_intents` + `verify_data_load_counts` green | same |
-| TASK-W1-04 | If classify/precompute still flat: refuse with actionable message | ClassifyError / docs note; prefer land W2 next | same |
+| TASK-W1-01 | Rewrite `Intent` / `IntentBank` for v2: parse `capabilities`, build flat `intents`, set `capability_id`, reject v1 + invalid graphs | Unit matrix below green | w1 branch |
+| TASK-W1-02 | Promote draft → `data/intents.yaml` (strip draft-only banner) | `version: 2`; `IntentBank.load` succeeds; ≥17 capabilities | same |
+| TASK-W1-03 | Rewrite `tests/fixtures/intents_mini.yaml` to v2 with at least `distance`, `music_play`, `locale_time` under correct caps (`navigation`/`places`? — **distance→navigation**, music→`media`, time→`time`) | Mini loads; existing mini-based verifies still find those intent ids | same |
+| TASK-W1-04 | Keep `compute_centroids(bank, …)` working without API break (flat `.intents`) | `test_centroid.py` + classify units PASS without centroid rewrite (or minimal touch) | same |
+| TASK-W1-05 | Expand `test_intents.py` validation cases | All cases in Tests (W1) PASS | same |
+| TASK-W1-06 | Update contracts lead-in to **v2 only** runtime | `03-data-contracts.md` L3 no longer says v1-only until W1 | same |
+| TASK-W1-07 | As-built: add/adjust “v2 intent bank load” verification; hierarchy capability stays **Planned**; note interim flat classify | Rows accurate | same |
+| TASK-W1-08 | `tests/README.md` feature map: v2 bank load unit + verify_data_load_counts | Map lists W1 | same |
+| TASK-W1-09 | Short README or as-built note: **re-run precompute** after pull (intents_hash) | Documented | same |
+| TASK-W1-10 | Gate | `make check && make test`; `poetry run python -m tests.verify.verify_data_load_counts` | same |
+
+#### Target in-memory shape (normative for TASK-W1-01)
+
+```text
+Intent(intent_id, capability_id, description, examples)
+IntentBank(
+  version=2,
+  capabilities: dict[str, Capability],  # id, description, intent_ids
+  intents: dict[str, Intent],             # flat, globally unique
+  source_path,
+)
+# helpers: capability_of(intent_id) -> str
+```
+
+#### Mini fixture sketch (TASK-W1-03)
+
+```yaml
+version: 2
+capabilities:
+  navigation:
+    description: "…"
+    intents:
+      distance:
+        description: "…"
+        examples: ["How far is Mysore from here?", "…"]
+  media:
+    description: "…"
+    intents:
+      music_play: { … }
+  time:
+    description: "…"
+    intents:
+      locale_time: { … }
+```
 
 #### Files (W1)
 
 | ID | Path | Action |
 |----|------|--------|
-| FILE-W1-01 | `src/intentifier/data/intents.py` | edit |
-| FILE-W1-02 | `data/intents.yaml` | replace |
-| FILE-W1-03 | `tests/fixtures/intents_mini.yaml` | edit |
-| FILE-W1-04 | `tests/unit/test_intents.py` | edit |
+| FILE-W1-01 | `src/intentifier/data/intents.py` | rewrite load/validate + dataclasses |
+| FILE-W1-02 | `src/intentifier/data/__init__.py` | export any new types if needed |
+| FILE-W1-03 | `data/intents.yaml` | replace with promoted v2 |
+| FILE-W1-04 | `tests/fixtures/intents_mini.yaml` | rewrite v2 |
+| FILE-W1-05 | `tests/unit/test_intents.py` | rewrite for v2 matrix |
+| FILE-W1-06 | `docs/specification/product/03-data-contracts.md` | edit lead-in (SF4) |
+| FILE-W1-07 | `docs/specification/as-built/implementation-status.md` | v2 load row; Planned hierarchy |
+| FILE-W1-08 | `tests/README.md` | feature map row |
+| FILE-W1-09 | `README.md` (root) | one-line re-precompute if intents section exists; else as-built only |
+| FILE-W1-10 | `src/intentifier/centroid.py` | **prefer no change** |
+| FILE-W1-11 | Settings stubs in `tests/unit/test_tui_*.py` etc. | optional v2 stub if edited; not required if unused by IntentBank |
+
+**Out of W1 files:** `classify.py` hierarchy, `artifacts.py` dual centroids, TUI capability widgets, `convert_intent_definitions.py`.
 
 #### Tests (W1)
 
 | ID | Layer | Command | Proves |
 |----|-------|---------|--------|
-| TEST-W1-U | unit | `make test` / `pytest tests/unit/test_intents.py -v` | v2 load + validation |
-| TEST-W1-V | verify | `poetry run python -m tests.verify.verify_data_load_counts` | counts load |
+| TEST-W1-U1 | unit | `pytest tests/unit/test_intents.py -v` | v2 happy path; reject v1; empty capabilities; dup intent across caps; bad capability/intent id; missing descriptions; duplicate examples warn |
+| TEST-W1-U2 | unit | `make test` | centroid/classify/TUI still green with flat intents |
+| TEST-W1-V | verify | `poetry run python -m tests.verify.verify_data_load_counts` | committed bank loads; prints intents/sentences counts |
+| TEST-W1-G | gate | `make check && make test` | full unit gate |
+
+**Optional unit:** load promoted `data/intents.yaml` from repo root in one test (or tmp copy) asserting `len(bank.intents) >= 63` and `len(bank.capabilities) == 17` — prefer fixture path to avoid cwd fragility; can load via Path relative to repo.
+
+**Overlap:** Do not put full validation matrix in `verify_data_load_counts`.
+
+**PR checklist:** Initiative `INIT-INTENTIFIER-003`; Spec `docs/specification/product/INIT-INTENTIFIER-003.md`; Verify `make check && make test && poetry run python -m tests.verify.verify_data_load_counts`.
 
 ---
 
 ### Phase W2 — Dual centroid precompute (PENDING)
 
-**GOAL-W2:** Artifacts schema_version 2 with capability + intent centroids + `intent_capability_ids`.
+**GOAL-W2:** schema_version 2 artifacts with capability + intent centroids + `intent_capability_ids`.
 
-| Task | Description | Done when | Branch |
-|------|-------------|-----------|--------|
-| TASK-W2-01 | Precompute capability + intent centroids | npz keys match contracts §4b | `…-w2-…` |
-| TASK-W2-02 | `meta.json` schema_version 2 + counts | meta fields present | same |
-| TASK-W2-03 | Update artifacts load + mismatch guards | Units + HF verify SKIP/PASS | same |
+| Task | Done when |
+|------|-----------|
+| TASK-W2-01…03 | See prior plan; npz/meta match contracts §4b; FakeEmbedder units; HF verify SKIP/PASS |
 
-#### Files (W2)
-
-| ID | Path | Action |
-|----|------|--------|
-| FILE-W2-01 | `scripts/precompute_intent_embeddings.py` | edit |
-| FILE-W2-02 | `src/intentifier/artifacts.py` | edit |
-| FILE-W2-03 | `tests/unit/test_artifacts.py` / centroid tests | edit |
-| FILE-W2-04 | `tests/verify/verify_precompute_hf_fixture.py` | edit |
-
-#### Tests (W2)
-
-| ID | Layer | Command | Proves |
-|----|-------|---------|--------|
-| TEST-W2-U | unit | `make test` | shapes / map consistency (FakeEmbedder) |
-| TEST-W2-V | verify | `VERIFY_HF=0 poetry run python -m tests.verify.verify_precompute_hf_fixture` | SKIP or PASS |
+Depends on **W1** bank shape (`capability_id` on each intent).
 
 ---
 
 ### Phase W3 — Hierarchical classify (PENDING)
 
-**GOAL-W3:** `classify()` two-stage; Prediction exposes capability + intent; S6 fixture.
-
-| Task | Description | Done when | Branch |
-|------|-------------|-----------|--------|
-| TASK-W3-01 | Extend `Prediction` | Fields: capability_id, capability_distance, intent_id, distance, top_k, top_k_capabilities | `…-w3-…` |
-| TASK-W3-02 | Stage-1 then stage-2 rank | FakeEmbedder unit forces both | same |
-| TASK-W3-03 | Settings probe fixture/verify | → `vehicle_settings` / `open_drive_settings` | same |
-| TASK-W3-04 | Update mismatch guards for schema 2 | Stale v1 artifacts refused | same |
-
-#### Files (W3)
-
-| ID | Path | Action |
-|----|------|--------|
-| FILE-W3-01 | `src/intentifier/classify.py` | edit |
-| FILE-W3-02 | `tests/unit/test_classify.py` | edit |
-| FILE-W3-03 | fixtures / `verify_classify_fixture_intent.py` | edit |
-
-#### Tests (W3)
-
-| ID | Layer | Command | Proves |
-|----|-------|---------|--------|
-| TEST-W3-U | unit | `pytest tests/unit/test_classify.py -v` | hierarchy |
-| TEST-W3-V | verify | `VERIFY_HF=0 … verify_classify_fixture_intent` | SKIP/PASS + S6 |
+Two-stage `classify`; `Prediction` gains capability fields; S6 settings fixture.
 
 ---
 
 ### Phase W4 — TSV + TUI (PENDING)
 
-**GOAL-W4:** Log and show capability + intent.
-
-| Task | Description | Done when | Branch |
-|------|-------------|-----------|--------|
-| TASK-W4-01 | TSV columns `predicted_capability`, `capability_distance`, optional `top3_capabilities` | `test_logging_tsv` | `…-w4-…` |
-| TASK-W4-02 | `pipeline` / `batch` wire-through | Units + batch verify | same |
-| TASK-W4-03 | Type / Select / Random show both fields | Pilot units | same |
-
-#### Files (W4)
-
-| ID | Path | Action |
-|----|------|--------|
-| FILE-W4-01 | `src/intentifier/logging_tsv.py` | edit |
-| FILE-W4-02 | `src/intentifier/pipeline.py`, `batch.py` | edit |
-| FILE-W4-03 | `src/intentifier/tui/screens/{type,select,random}.py` | edit |
-| FILE-W4-04 | TUI/batch unit + verify scripts | edit |
-
-#### Tests (W4)
-
-| ID | Layer | Command | Proves |
-|----|-------|---------|--------|
-| TEST-W4-U | unit | `make test` | TSV + TUI mocked |
-| TEST-W4-V | verify | TUI verifies + batch (`VERIFY_HF=0` as today) | capability visible |
+`predicted_capability` in TSV; TUI shows capability + intent.
 
 ---
 
 ### Phase W5 — Close (PENDING)
 
-**GOAL-W5:** INIT Done; as-built Done; verify_all green; ground-spec.
-
-| Task | Description | Done when | Branch |
-|------|-------------|-----------|--------|
-| TASK-W5-01 | As-built hierarchy **Done**; feature map complete | Rows updated | `…-w5-…` |
-| TASK-W5-02 | INIT Status **Done**; scrub deferred items | Docs consistent | same |
-| TASK-W5-03 | `verify_all` green | `VERIFY_HF=0 poetry run python -m tests.verify.verify_all` | same |
-
-#### Tests (W5)
-
-| ID | Layer | Command | Proves |
-|----|-------|---------|--------|
-| TEST-W5-G | gate | `make check && make test && VERIFY_HF=0 poetry run python -m tests.verify.verify_all` | S7 |
+as-built Done; `verify_all`; ground-spec.
 
 ---
 
@@ -267,15 +196,15 @@ Draft path: `docs/specification/product/drafts/intents-v2-capabilities.yaml` (**
 
 | ID | Dependency | Blocks |
 |----|------------|--------|
-| DEP-01 | INIT-001 Done | All |
-| DEP-02 | INIT-002 on `main` (**done** `3b22333`) | W0 merge / W1+ |
-| DEP-03 | W0 Spec Accepted | W1 coding |
-| DEP-04 | W1 bank promote | W2 precompute |
-| DEP-05 | W2 artifacts | W3 classify |
-| DEP-06 | W3 Prediction shape | W4 TSV/TUI |
-| DEP-07 | W1–W4 | W5 close |
+| DEP-01 | W0 Spec Accepted | W1 |
+| DEP-02 | INIT-002 on `main` | W1 merge |
+| DEP-03 | W0 on `main` (or W1 branched from W0 tip then rebase) | clean W1 PR |
+| DEP-04 | W1 bank + `capability_id` | W2 |
+| DEP-05 | W2 artifacts | W3 |
+| DEP-06 | W3 Prediction | W4 |
+| DEP-07 | W1–W4 | W5 |
 
-**Wave order:** W0 → W1 → W2 → W3 → W4 → W5 (no parallel runtime waves). Prefer W1+W2 close together so `main` is not left with v2 YAML + flat classify.
+**Wave order:** W0 ✓ → **W1** → W2 → W3 → W4 → W5.
 
 ---
 
@@ -283,21 +212,22 @@ Draft path: `docs/specification/product/drafts/intents-v2-capabilities.yaml` (**
 
 | ID | Risk | Mitigation |
 |----|------|------------|
-| RISK-01 | W0 merged without Status/ADR flip | TASK-W0-01/02 mandatory before merge |
-| RISK-02 | Taxonomy drift draft vs INIT | TASK-W0-03 + §2.1 canon list |
-| RISK-03 | W1 alone breaks classify | Refuse + land W2 immediately (feasibility R4) |
-| RISK-04 | Hard hierarchy cascade / `unsupported` absorbs | Defer soft re-rank; W3 fixture for S6 (feasibility G3 / Defer Qs) |
-| RISK-05 | Artifact key rename mid-flight | Lock `intent_capability_ids` in W0 (TASK-W0-05) |
+| RISK-01 | Promote without loader → load FAIL | Same commit: FILE-W1-01 + FILE-W1-03 |
+| RISK-02 | Flat classify after W1 confuses “hierarchy Done” | As-built stays Planned; PR notes interim |
+| RISK-03 | Artifact hash mismatch after promote | TASK-W1-09 re-precompute note; existing ClassifyError |
+| RISK-04 | Mini fixture drops intent ids used by gold/verifies | Keep distance / music_play / locale_time |
+| RISK-05 | Accidentally implement two-stage classify in W1 | Out of scope — reject in review |
 
 ---
 
-## 5. Out of scope (this initiative / W0)
+## 5. Out of scope (W1)
 
-- Any `src/` classify / loader / precompute / TUI code in **W0**
-- Promoting draft YAML to `data/intents.yaml` (W1)
-- Soft capability re-rank, ML classifier heads, ANN indexes, LLM router
-- Abstain thresholds (optional W5 polish only; not S-criteria)
-- Answering deferred PM questions 1–4 beyond documenting defaults: keep `unsupported` in catalog for stage-1; single S6 probe OK unless PM expands; hard hierarchy only; single `.npz` preferred
+- Capability/intent dual centroid precompute (W2)
+- Two-stage classify / Prediction.capability_* (W3)
+- TSV/TUI capability columns (W4)
+- Soft re-rank, ML heads, abstain thresholds
+- Updating `scripts/convert_intent_definitions.py` to v2
+- Hard-assert exact 63/17 in live verify
 
 ---
 
@@ -308,17 +238,18 @@ initiative: INIT-INTENTIFIER-003
 delivery_model: waves
 codebase: Intentifier
 status: planned
-active_wave: W0
+active_wave: W1
 work:
   - id: W0
     status: done
-    title: "[W0] Accept Spec + ADR-004; close feasibility Should-fix"
+    title: "[W0] Accept Spec + ADR-004"
     branch: feature/INIT-INTENTIFIER-003-w0-capability-spec
-    verify: "make check && make test"
-    depends_on: ["INIT-002 on main"]
+    tip: e45d46d
   - id: W1
-    status: pending
+    status: done
     title: "[W1] IntentBank v2 + promote intents.yaml"
+    branch: feature/INIT-INTENTIFIER-003-w1-intent-bank-v2
+    verify: "make check && make test && poetry run python -m tests.verify.verify_data_load_counts"
   - id: W2
     status: pending
     title: "[W2] Dual centroid precompute"
@@ -339,15 +270,15 @@ work:
 
 | Check | Status | Notes |
 |-------|--------|-------|
-| P1 | PASS | Every wave W0–W5 has ≥1 REQ |
-| P2 | PASS | Every REQ mapped to TASK(s) in its phase |
-| P3 | PASS | W0 FILE table; later waves FILE tables |
+| P1 | PASS | W0–W5 REQs present |
+| P2 | PASS | W1 REQs → TASK-W1-01…10 |
+| P3 | PASS | FILE-W1-* listed |
 | P4 | PASS | Done when on each TASK |
-| P5 | PASS | W0: make check/test; later waves name unit/verify |
-| P6 | PASS | No ML/soft-rerank/scope creep |
-| P7 | PASS | SF1–SF3 → W0 tasks; SF4 resolved (INIT-002 on main); Defer Qs documented |
+| P5 | PASS | test_intents + make test + verify_data_load_counts |
+| P6 | PASS | No hierarchy classify in W1 |
+| P7 | PASS | SF1–SF4 addressed via locked decisions + tasks |
 | P8 | PASS | DEP + wave order |
-| P9 | PASS | as-built / README / tests/README in W0 FILE list |
-| P10 | PASS | Fresh agent can execute **W0 only** from § Phase W0 |
+| P9 | PASS | as-built + tests/README + contracts in FILE list |
+| P10 | PASS | Fresh agent can execute Phase W1 alone |
 
-**Next action:** Merge W0 PR to `main`. Then open `feature/INIT-INTENTIFIER-003-w1-…` for loader + promote YAML.
+**Next action:** Commit/push W1; merge W0 then W1 to `main` (or stack). Then `/pre-implement W2` for dual centroids. Re-precompute after pull.

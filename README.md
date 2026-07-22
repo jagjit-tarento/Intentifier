@@ -33,7 +33,9 @@ poetry run python scripts/precompute_intent_embeddings.py
 ```
 
 Uses `EMBEDDER` / `EMBEDDING_MODEL` from `.env`. Default: Hugging Face MiniLM (`EMBEDDER=hf`).  
-Changing embedder/model requires **re-precompute** (mismatch refused).
+Changing embedder/model **or** `data/intents.yaml` requires **re-precompute** (mismatch refused via `intents_hash`).
+
+`data/intents.yaml` is schema **v2** (capabilities → intents). Classify is still **flat** nearest-intent until INIT-003 W2–W3.
 
 ## Library APIs
 
@@ -50,7 +52,7 @@ poetry run python -m tests.verify.verify_all
 
 ## Data
 
-- `data/intents.yaml` — known intents + examples
+- `data/intents.yaml` — schema v2 capabilities + intents + examples
 - `data/sentences.txt` — probe bank
 - `tests/fixtures/` — mini fixtures for HF / TUI verify
 

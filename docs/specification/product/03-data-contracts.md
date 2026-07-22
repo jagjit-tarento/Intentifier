@@ -1,8 +1,8 @@
 # 03 — Data contracts
 
-Canonical schemas for Intentifier. **Runtime today (INIT-001/002):** schema **v1** flat intents. **Target (INIT-INTENTIFIER-003):** schema **v2** capability → intent hierarchy. Implement v2 only in INIT-003 waves; until W1 cutover, loaders accept **v1 only**.
+Canonical schemas for Intentifier. **Runtime (INIT-INTENTIFIER-003 W1+):** schema **version 2** only (`capabilities → intents`). Flat v1 banks are **rejected**. Hierarchical classify (capability then intent) lands in later INIT-003 waves; until then centroids remain per-intent (flat ranking) over the v2 bank’s intent index.
 
-Draft v2 corpus (not loaded yet): [`drafts/intents-v2-capabilities.yaml`](drafts/intents-v2-capabilities.yaml).
+Draft reference (same content as promoted bank): [`drafts/intents-v2-capabilities.yaml`](drafts/intents-v2-capabilities.yaml).
 
 ---
 
@@ -47,7 +47,7 @@ capabilities:
 - Intent ids **globally unique** across all capabilities
 - Each capability has ≥1 intent; each intent ≥1 non-empty example
 - Duplicate examples within an intent: warn, keep one
-- Loader **rejects** `version: 1` after INIT-003 W1 cutover
+- Loader **rejects** `version: 1` (hard cutover as of INIT-003 W1)
 
 ### 1b. Schema version 1 (current runtime — superseded by INIT-003)
 

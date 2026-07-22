@@ -1,17 +1,26 @@
-version: 1
-intents:
-  distance:
-    description: "How far or how long to a place."
-    examples:
-      - "How far is Mysore from here?"
-      - "What is the distance to the airport?"
-  music_play:
-    description: "Play a song."
-    examples:
-      - "Play Believer by Imagine Dragons"
-      - "Play a song on Spotify"
-  locale_time:
-    description: "Current local time."
-    examples:
-      - "What time is it?"
-      - "What is the current time?"
+version: 2
+capabilities:
+  navigation:
+    description: "Geographic navigation, travel time, traffic, or transit."
+    intents:
+      distance:
+        description: "How far or how long to a place."
+        examples:
+          - "How far is Mysore from here?"
+          - "What is the distance to the airport?"
+  media:
+    description: "Music and podcasts."
+    intents:
+      music_play:
+        description: "Play a song."
+        examples:
+          - "Play Believer by Imagine Dragons"
+          - "Play a song on Spotify"
+  time:
+    description: "Clock and timezone."
+    intents:
+      locale_time:
+        description: "Current local time."
+        examples:
+          - "What time is it?"
+          - "What is the current time?"

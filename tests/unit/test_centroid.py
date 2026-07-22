@@ -31,10 +31,12 @@ def test_l2_normalize_unit_rows() -> None:
 
 def test_compute_centroids_means_examples_only() -> None:
     bank = IntentBank(
-        version=1,
+        version=2,
+        capabilities={},
         intents={
             "a": Intent(
                 intent_id="a",
+                capability_id="cap_a",
                 description="SHOULD NOT AFFECT VECTOR",
                 examples=("aa", "aaaa"),
             )

@@ -15,7 +15,8 @@
 | Textual TUI replaces Typer CLI | **Done** | INIT-002 W1–W5 |
 | TUI Type / Select / Random / Batch | **Done** | INIT-002 W2–W4 |
 | Minimal Home status (embedder/model) | **Done** | INIT-002 W5 |
-| Capability → intent hierarchy (v2 bank + two-stage classify) | **Planned** | INIT-003 W0–W5 |
+| Capability → intent hierarchy (v2 bank + two-stage classify) | **Planned** (v2 bank load **Done**; classify still flat until W2–W3) | INIT-003 W1–W5 |
+| Intent bank schema v2 (capabilities → intents) | **Done** | INIT-003 W1 |
 
 ## Verification matrix
 
@@ -23,8 +24,9 @@
 |------------|-------------|---------------|-------|
 | repo scaffold / local make gate | yes | n/a | **no GitHub Actions** |
 | data + config load | yes | yes | INIT-001 W1 |
+| v2 intent bank load | yes | yes | INIT-003 W1; `verify_data_load_counts` |
 | embedders + precompute | yes | skip-or-pass | INIT-001 W2 |
-| classify cosine | yes | skip-or-pass | INIT-001 W3 |
+| classify cosine | yes | skip-or-pass | INIT-001 W3 (**flat** until INIT-003 W3) |
 | batch benchmark (library) | yes | skip-or-pass | `verify_batch_benchmark_tsv` calls `run_batch` (no CliRunner) |
 | TUI scaffold (Textual Home) | yes | yes | INIT-002 W1 |
 | TUI Type classify + TSV | yes | skip-or-pass | INIT-002 W2 |
@@ -34,7 +36,7 @@
 
 ## Testing harness
 
-Domain: [`INIT-INTENTIFIER-001`](../product/INIT-INTENTIFIER-001.md). Surface: [`INIT-INTENTIFIER-002`](../product/INIT-INTENTIFIER-002.md) (**Done** on `main`). Hierarchy: [`INIT-INTENTIFIER-003`](../product/INIT-INTENTIFIER-003.md) (**Accepted** Spec; runtime **Planned** W1–W5). Feature map: [`tests/README.md`](../../../tests/README.md).
+Domain: [`INIT-INTENTIFIER-001`](../product/INIT-INTENTIFIER-001.md). Surface: [`INIT-INTENTIFIER-002`](../product/INIT-INTENTIFIER-002.md) (**Done** on `main`). Hierarchy: [`INIT-INTENTIFIER-003`](../product/INIT-INTENTIFIER-003.md) (**Accepted**; **v2 bank Done** W1; two-stage classify **Planned** W2–W5). Feature map: [`tests/README.md`](../../../tests/README.md).
 
 | Item | Value |
 |------|-------|
@@ -64,4 +66,5 @@ Domain: [`INIT-INTENTIFIER-001`](../product/INIT-INTENTIFIER-001.md). Surface: [
 | Mid-batch cancel | deferred |
 | Committed `data/sentences_gold.tsv` | optional; fixture gold used in verify |
 | Soft capability re-rank / ML classifier heads | Deferred past INIT-003 (hard hierarchy only) |
-| Runtime load of draft `intents-v2-capabilities.yaml` | Promote in INIT-003 W1 — not live yet |
+| Two-stage capability→intent classify | INIT-003 W2–W3 |
+| Dual capability centroids in artifacts | INIT-003 W2 |
