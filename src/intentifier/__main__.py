@@ -1,6 +1,11 @@
-"""python -m intentifier entrypoint."""
+"""python -m intentifier — launch Textual TUI."""
 
-from intentifier.cli import app
+from intentifier.tui.app import IntentifierApp
+
+
+def main() -> None:
+    IntentifierApp().run()
+
 
 if __name__ == "__main__":
-    app()
+    main()

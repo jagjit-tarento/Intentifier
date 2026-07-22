@@ -2,15 +2,15 @@
 
 Feature map and verify inventory for Intentifier. Must stay aligned with [as-built](../docs/specification/as-built/implementation-status.md).
 
-**Initiative:** [INIT-INTENTIFIER-001](../docs/specification/product/INIT-INTENTIFIER-001.md)
+**Initiatives:** [INIT-INTENTIFIER-001](../docs/specification/product/INIT-INTENTIFIER-001.md) (domain) · [INIT-INTENTIFIER-002](../docs/specification/product/INIT-INTENTIFIER-002.md) (TUI)
 
 ## Layout
 
 | Path | Role |
 |------|------|
-| `tests/unit/` | Mocked unit tests — collected by `make test` |
+| `tests/unit/` | Mocked unit tests — collected by `make test` (includes async Textual Pilot) |
 | `tests/verify/` | Live / scripted verify — **not** pytest-collected |
-| `tests/fixtures/` | Mini intent banks / sentences / gold (e.g. `intents_mini.yaml`) |
+| `tests/fixtures/` | Mini intent banks / sentences / gold |
 
 ## Prerequisites
 
@@ -24,16 +24,17 @@ poetry install
 ```bash
 make check
 make test
+poetry run python -m tests.verify.verify_tui_app_boots
 poetry run python -m tests.verify.verify_data_load_counts
 VERIFY_HF=0 poetry run python -m tests.verify.verify_precompute_hf_fixture
 VERIFY_HF=0 poetry run python -m tests.verify.verify_classify_fixture_intent
 VERIFY_HF=0 poetry run python -m tests.verify.verify_cli_classify_paths
 VERIFY_HF=0 poetry run python -m tests.verify.verify_batch_benchmark_tsv
-VERIFY_HF=1 poetry run python -m tests.verify.verify_batch_benchmark_tsv
 poetry run python -m tests.verify.verify_all
 ```
 
-**CI:** none — local Makefile gate only.
+**CI:** none — local Makefile gate only.  
+**Async:** `pytest-asyncio` with `asyncio_mode = auto` (Textual Pilot).
 
 ## Feature map
 
@@ -47,16 +48,18 @@ poetry run python -m tests.verify.verify_all
 | HF embedder | — | `verify_precompute_hf_fixture` | `VERIFY_HF=0` SKIP |
 | OpenAI-compat embedder | `test_embedders.py` mocked | none | — |
 | Cosine classify | `test_cosine.py`, `test_classify.py` | `verify_classify_fixture_intent` | `VERIFY_HF=0` SKIP |
-| CLI + TSV logging | `test_logging_tsv.py`, `test_cli_args.py` | `verify_cli_classify_paths` | `VERIFY_HF=0` SKIP |
+| CLI + TSV logging | `test_logging_tsv.py`, `test_cli_args.py` | `verify_cli_classify_paths` | `VERIFY_HF=0` SKIP (retired INIT-002 W5) |
 | Batch + gold + summary | `test_gold.py`, `test_batch_summary.py`, `test_cli_args.py` | `verify_batch_benchmark_tsv` | `VERIFY_HF=0` SKIP |
+| TUI scaffold (Textual) | `test_tui_app.py` | `verify_tui_app_boots` | none (no HF) |
 
 ## Verify inventory
 
 | Script | Wave | Status |
 |--------|------|--------|
-| `verify_data_load_counts` | W1 | **live** |
-| `verify_precompute_hf_fixture` | W2 | **live** (PASS or SKIP) |
-| `verify_classify_fixture_intent` | W3 | **live** (PASS or SKIP) |
-| `verify_cli_classify_paths` | W4 | **live** (PASS or SKIP) |
-| `verify_batch_benchmark_tsv` | W5 | **live** (PASS or SKIP) |
-| `verify_all` aggregator | W1+ | **live** |
+| `verify_data_load_counts` | INIT-001 W1 | **live** |
+| `verify_precompute_hf_fixture` | INIT-001 W2 | **live** (PASS or SKIP) |
+| `verify_classify_fixture_intent` | INIT-001 W3 | **live** (PASS or SKIP) |
+| `verify_cli_classify_paths` | INIT-001 W4 | **live** (PASS or SKIP; imports `cli.app`) |
+| `verify_batch_benchmark_tsv` | INIT-001 W5 | **live** (PASS or SKIP) |
+| `verify_tui_app_boots` | INIT-002 W1 | **live** (headless Pilot) |
+| `verify_all` aggregator | all | **live** |
