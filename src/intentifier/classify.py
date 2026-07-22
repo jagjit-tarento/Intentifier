@@ -1,9 +1,11 @@
-"""Classify a probe string against precomputed intent centroids."""
+"""Classify a probe via hard capability → intent hierarchy."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
+
+import numpy as np
 
 from intentifier.artifacts import hash_intents_file, load_artifacts
 from intentifier.compare.factory import build_comparison_engine
@@ -17,6 +19,9 @@ class ClassifyError(ValueError):
 
 @dataclass(frozen=True)
 class Prediction:
+    capability_id: str
+    capability_distance: float
+    capability_top_k: list[tuple[str, float]]
     intent_id: str
     distance: float
     top_k: list[tuple[str, float]]
@@ -76,7 +81,11 @@ def classify(
     top_k: int = 3,
     embedder=None,
 ) -> Prediction:
-    """Embed probe and pick nearest intent centroid by cosine distance."""
+    """Embed probe; pick capability then intent within that capability.
+
+    ``top_k`` clamps both capability and intent top-k lists.
+    Intent ``top_k`` is ranked only among intents under the winning capability.
+    """
     if not text or not str(text).strip():
         raise ClassifyError("probe text must be non-empty")
 
@@ -109,11 +118,34 @@ def classify(
     if probe.shape[0] != 1:
         raise ClassifyError(f"expected one probe vector, got shape {probe.shape}")
 
-    ranking = engine.rank(probe[0], bundle.centroids, bundle.intent_ids)
-    if not ranking:
-        raise ClassifyError("no intents available to classify against")
+    probe_vec = probe[0]
+    cap_ranking = engine.rank(probe_vec, bundle.capability_centroids, bundle.capability_ids)
+    if not cap_ranking:
+        raise ClassifyError("no capabilities available to classify against")
 
-    k = max(1, min(top_k, len(ranking)))
-    top = ranking[:k]
-    best_id, best_dist = top[0]
-    return Prediction(intent_id=best_id, distance=best_dist, top_k=top)
+    k_cap = max(1, min(top_k, len(cap_ranking)))
+    capability_top_k = cap_ranking[:k_cap]
+    capability_id, capability_distance = capability_top_k[0]
+
+    mask = np.asarray([cid == capability_id for cid in bundle.intent_capability_ids], dtype=bool)
+    if not bool(mask.any()):
+        raise ClassifyError(f"no intents under capability {capability_id!r} in artifacts")
+
+    intent_ids_sub = [iid for iid, keep in zip(bundle.intent_ids, mask, strict=True) if keep]
+    centroids_sub = np.asarray(bundle.centroids, dtype=np.float32)[mask]
+
+    intent_ranking = engine.rank(probe_vec, centroids_sub, intent_ids_sub)
+    if not intent_ranking:
+        raise ClassifyError(f"no intents under capability {capability_id!r} in artifacts")
+
+    k_intent = max(1, min(top_k, len(intent_ranking)))
+    top = intent_ranking[:k_intent]
+    intent_id, distance = top[0]
+    return Prediction(
+        capability_id=capability_id,
+        capability_distance=capability_distance,
+        capability_top_k=capability_top_k,
+        intent_id=intent_id,
+        distance=distance,
+        top_k=top,
+    )

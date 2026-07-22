@@ -72,6 +72,14 @@ def main() -> int:
         print(f"FAIL: {exc}", file=sys.stderr)
         return 1
 
+    expected_capability = "navigation"
+    if pred.capability_id != expected_capability:
+        print(
+            f"FAIL: expected capability={expected_capability!r} got={pred.capability_id!r}",
+            file=sys.stderr,
+        )
+        return 1
+
     if pred.intent_id != EXPECTED:
         print(
             f"FAIL: expected intent={EXPECTED!r} got={pred.intent_id!r} top_k={pred.top_k}",
@@ -80,8 +88,8 @@ def main() -> int:
         return 1
 
     print(
-        f"PASS verify_classify_fixture_intent intent={pred.intent_id} "
-        f"distance={pred.distance:.4f} top_k={pred.top_k}"
+        f"PASS verify_classify_fixture_intent capability={pred.capability_id} "
+        f"intent={pred.intent_id} distance={pred.distance:.4f} top_k={pred.top_k}"
     )
     return 0
 

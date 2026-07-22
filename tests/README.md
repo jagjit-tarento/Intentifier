@@ -53,7 +53,7 @@ poetry run python -m tests.verify.verify_all
 | Artifacts IO | `test_artifacts.py` | part of HF verifies | — |
 | HF embedder | — | `verify_precompute_hf_fixture` | `VERIFY_HF=0` SKIP |
 | OpenAI-compat embedder | `test_embedders.py` mocked | none | — |
-| Cosine classify | `test_cosine.py`, `test_classify.py` | `verify_classify_fixture_intent` | `VERIFY_HF=0` SKIP |
+| Cosine classify (hierarchical) | `test_cosine.py`, `test_classify.py` | `verify_classify_fixture_intent` | `VERIFY_HF=0` SKIP (INIT-003 W3) |
 | Shared classify+log | `test_pipeline.py` | via TUI verifies | — |
 | Probe pick helpers | `test_probes.py` | — | — |
 | TSV logging | `test_logging_tsv.py` | via TUI / batch verifies | — |
@@ -69,7 +69,7 @@ poetry run python -m tests.verify.verify_all
 |--------|------|--------|
 | `verify_data_load_counts` | INIT-001 W1 | **live** |
 | `verify_precompute_hf_fixture` | INIT-001 W2 | **live** (PASS or SKIP) |
-| `verify_classify_fixture_intent` | INIT-001 W3 | **live** (PASS or SKIP) |
+| `verify_classify_fixture_intent` | INIT-001 W3 / INIT-003 W3 | **live** (PASS or SKIP; asserts capability + intent) |
 | `verify_batch_benchmark_tsv` | INIT-001 W5 / INIT-002 W5 | **live** (PASS or SKIP; library `run_batch`) |
 | `verify_tui_app_boots` | INIT-002 W1 | **live** (headless Pilot) |
 | `verify_tui_type_classify` | INIT-002 W2 | **live** (PASS or SKIP) |

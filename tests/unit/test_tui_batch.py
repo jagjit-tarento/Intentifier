@@ -63,7 +63,14 @@ async def test_batch_run_mocked(tmp_path: Path, monkeypatch: pytest.MonkeyPatch)
     summary_path.write_text("intent_id\tcount\tcorrect_count\taccuracy\n", encoding="utf-8")
     runs_path = tmp_path / "results" / "runs.tsv"
 
-    pred = Prediction(intent_id="distance", distance=0.1, top_k=[("distance", 0.1)])
+    pred = Prediction(
+        capability_id="navigation",
+        capability_distance=0.05,
+        capability_top_k=[("navigation", 0.05)],
+        intent_id="distance",
+        distance=0.1,
+        top_k=[("distance", 0.1)],
+    )
     fake_result = BatchResult(
         run_id="test",
         probes=(

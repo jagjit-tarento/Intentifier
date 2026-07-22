@@ -61,9 +61,12 @@ def _fake_classify(prediction: Prediction, expected_mode: str):
 
 
 PREDICTION = Prediction(
+    capability_id="navigation",
+    capability_distance=0.04,
+    capability_top_k=[("navigation", 0.04), ("media", 0.5)],
     intent_id="distance",
     distance=0.05,
-    top_k=[("distance", 0.05), ("music_play", 0.4)],
+    top_k=[("distance", 0.05)],
 )
 
 

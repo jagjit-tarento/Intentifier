@@ -10,6 +10,7 @@ import pytest
 from intentifier.artifacts import hash_intents_file, save_artifacts
 from intentifier.centroid import compute_capability_centroids, l2_normalize
 from intentifier.classify import ClassifyError, classify
+from intentifier.compare.cosine import CosineDistanceEngine
 from intentifier.config import Settings
 
 
@@ -21,10 +22,14 @@ class FakeEmbedder:
     def embed_texts(self, texts: list[str]) -> np.ndarray:
         rows = []
         for text in texts:
-            if "mysore" in text.lower() or "distance" in text.lower():
+            lower = text.lower()
+            if "mysore" in lower or "distance" in lower:
                 rows.append([1.0, 0.0, 0.0])
-            elif "song" in text.lower() or "play" in text.lower():
+            elif "song" in lower or "play" in lower:
                 rows.append([0.0, 1.0, 0.0])
+            elif "cascade" in lower or "drive settings" in lower:
+                # Unit vector ~ [0.8, 0.6, 0] for cascade fixture
+                rows.append([0.8, 0.6, 0.0])
             else:
                 rows.append([0.0, 0.0, 1.0])
         return np.asarray(rows, dtype=np.float32)
@@ -104,7 +109,9 @@ capabilities:
     return out, intents
 
 
-def test_classify_picks_nearest_intent(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_classify_picks_capability_then_intent(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     monkeypatch.delenv("EMBEDDER", raising=False)
     monkeypatch.delenv("EMBEDDING_MODEL", raising=False)
     settings = _settings(tmp_path)
@@ -116,10 +123,128 @@ def test_classify_picks_nearest_intent(tmp_path: Path, monkeypatch: pytest.Monke
         intents_path=intents,
         embedder=FakeEmbedder(),
     )
+    assert pred.capability_id == "navigation"
     assert pred.intent_id == "distance"
-    assert len(pred.top_k) == 2
+    assert len(pred.top_k) == 1  # only distance under navigation
     assert pred.top_k[0][0] == "distance"
-    assert pred.distance <= pred.top_k[1][1]
+    assert pred.capability_top_k[0][0] == "navigation"
+    assert len(pred.capability_top_k) == 2
+
+
+def test_hierarchy_cascade_differs_from_flat(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Stage-1 capability wins vehicle_settings even when flat nearest intent is nav."""
+    monkeypatch.delenv("EMBEDDER", raising=False)
+    monkeypatch.delenv("EMBEDDING_MODEL", raising=False)
+    settings = _settings(tmp_path)
+    intents = tmp_path / "intents.yaml"
+    intents.write_text(
+        """
+version: 2
+capabilities:
+  navigation:
+    description: nav
+    intents:
+      navigate_from_candidate:
+        description: n
+        examples: ["Take me there"]
+  vehicle_settings:
+    description: settings
+    intents:
+      open_drive_settings:
+        description: s
+        examples: ["Open drive settings"]
+""",
+        encoding="utf-8",
+    )
+    # Flat: probe closer to navigate_from_candidate than open_drive_settings
+    # Stage-1: vehicle_settings capability closer than navigation
+    intent_ids = ["navigate_from_candidate", "open_drive_settings"]
+    intent_capability_ids = ["navigation", "vehicle_settings"]
+    centroids = l2_normalize(np.asarray([[1.0, 0.0, 0.0], [0.0, 1.0, 0.0]], dtype=np.float32))
+    capability_ids = ["navigation", "vehicle_settings"]
+    capability_centroids = l2_normalize(
+        np.asarray([[1.0, 0.0, 0.0], [0.5, 0.8660254, 0.0]], dtype=np.float32)
+    )
+    counts = np.asarray([1, 1], dtype=np.int32)
+    out = tmp_path / "artifacts"
+    save_artifacts(
+        out,
+        capability_ids=capability_ids,
+        capability_centroids=capability_centroids,
+        capability_example_counts=counts,
+        intent_ids=intent_ids,
+        centroids=centroids,
+        intent_capability_ids=intent_capability_ids,
+        example_counts=counts,
+        embedder=FakeEmbedder(),
+        intents_path=intents,
+        intents_hash=hash_intents_file(intents),
+        example_count=2,
+    )
+
+    probe = FakeEmbedder().embed_texts(["cascade drive settings"])[0]
+    flat = CosineDistanceEngine().rank(probe, centroids, intent_ids)
+    assert flat[0][0] == "navigate_from_candidate"
+
+    pred = classify(
+        "cascade drive settings",
+        settings=settings,
+        artifacts_dir=out,
+        intents_path=intents,
+        embedder=FakeEmbedder(),
+    )
+    assert pred.capability_id == "vehicle_settings"
+    assert pred.intent_id == "open_drive_settings"
+    assert pred.top_k[0][0] == "open_drive_settings"
+    assert len(pred.top_k) == 1
+
+
+def test_empty_intent_subset_refused(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("EMBEDDER", raising=False)
+    monkeypatch.delenv("EMBEDDING_MODEL", raising=False)
+    settings = _settings(tmp_path)
+    intents = tmp_path / "intents.yaml"
+    intents.write_text(
+        """
+version: 2
+capabilities:
+  navigation:
+    description: nav
+    intents:
+      distance:
+        description: d
+        examples: ["How far is Mysore from here?"]
+""",
+        encoding="utf-8",
+    )
+    # Capability navigation wins, but map all intents to a different capability id
+    centroids = l2_normalize(np.asarray([[1.0, 0.0, 0.0]], dtype=np.float32))
+    counts = np.asarray([1], dtype=np.int32)
+    out = tmp_path / "artifacts"
+    save_artifacts(
+        out,
+        capability_ids=["navigation"],
+        capability_centroids=centroids.copy(),
+        capability_example_counts=counts,
+        intent_ids=["distance"],
+        centroids=centroids,
+        intent_capability_ids=["media"],  # corrupt map
+        example_counts=counts,
+        embedder=FakeEmbedder(),
+        intents_path=intents,
+        intents_hash=hash_intents_file(intents),
+        example_count=1,
+    )
+    with pytest.raises(ClassifyError, match="no intents under capability"):
+        classify(
+            "How far is Mysore from here?",
+            settings=settings,
+            artifacts_dir=out,
+            intents_path=intents,
+            embedder=FakeEmbedder(),
+        )
 
 
 def test_mismatch_embedding_model_refused(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

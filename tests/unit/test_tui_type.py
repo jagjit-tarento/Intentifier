@@ -59,9 +59,12 @@ async def test_type_classify_mocked(tmp_path: Path, monkeypatch: pytest.MonkeyPa
     )
 
     prediction = Prediction(
+        capability_id="navigation",
+        capability_distance=0.04,
+        capability_top_k=[("navigation", 0.04), ("media", 0.5)],
         intent_id="distance",
         distance=0.05,
-        top_k=[("distance", 0.05), ("music_play", 0.4), ("time", 0.6)],
+        top_k=[("distance", 0.05)],
     )
 
     def fake_classify_and_log(text, input_mode, settings, **kwargs):

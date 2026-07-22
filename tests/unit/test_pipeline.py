@@ -39,9 +39,12 @@ def _settings(tmp_path: Path) -> Settings:
 def test_classify_and_log_appends_tsv(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     settings = _settings(tmp_path)
     prediction = Prediction(
+        capability_id="navigation",
+        capability_distance=0.1,
+        capability_top_k=[("navigation", 0.1), ("media", 0.4)],
         intent_id="distance",
         distance=0.12,
-        top_k=[("distance", 0.12), ("music_play", 0.5)],
+        top_k=[("distance", 0.12)],
     )
     monkeypatch.setattr(
         "intentifier.pipeline.classify",

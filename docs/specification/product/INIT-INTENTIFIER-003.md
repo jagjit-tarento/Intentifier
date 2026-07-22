@@ -3,7 +3,7 @@
 | Field | Value |
 |-------|-------|
 | **Initiative** | `INIT-INTENTIFIER-003` |
-| **Status** | **Accepted** — Spec accepted (W0); runtime hierarchy starts W1 |
+| **Status** | **Accepted** — Spec accepted (W0); v2 bank + dual centroids + hierarchical classify **Done** (W1–W3); TSV/TUI capability **W4** |
 | **delivery_model** | `waves` |
 | **Depends on** | [`INIT-INTENTIFIER-001`](INIT-INTENTIFIER-001.md) (**Done**), [`INIT-INTENTIFIER-002`](INIT-INTENTIFIER-002.md) (**Done** on `main`) |
 | **Board** | One issue per wave after Spec acceptance |
@@ -102,7 +102,7 @@ One PR per wave. Branch: `feature/INIT-INTENTIFIER-003-w<N>-<slug>`.
 | **W0** | Docs gate | none (docs) | **Done (this wave)** — Spec + ADR-004 Accepted; draft locked; as-built Planned |
 | **W1** | Loader units | IntentBank v2 parse/validate; mini fixture | **Done (this wave)** — promote draft; reject v1; flat intents index |
 | **W2** | Precompute verify | Artifact keys / meta schema | **Done (this wave)** — dual centroids + `intent_capability_ids`; schema_version 2 |
-| **W3** | Classify verify | Hierarchical FakeEmbedder ranking | `classify()` returns capability + intent; mismatch guards |
+| **W3** | Classify verify | Hierarchical FakeEmbedder ranking | **Done (this wave)** — `classify()` / `Prediction` capability + intent; cascade unit; mini verify |
 | **W4** | TUI + TSV | append_run columns; screen widgets | Show/log capability + intent on type/select/random/batch |
 | **W5** | `verify_all` | Gold capability derivation; summary optional cols | Polish, as-built Done, `/ground-spec`; optional weak-margin note in docs |
 
@@ -173,3 +173,4 @@ One PR per wave. Branch: `feature/INIT-INTENTIFIER-003-w<N>-<slug>`.
 | 0.2 | 2026-07-22 | **W0 Accepted** — ADR-004 Accepted; taxonomy ids locked to draft; INIT-002 on `main` |
 | 0.3 | 2026-07-22 | **W1** — v2 IntentBank + promoted `data/intents.yaml`; flat classify interim |
 | 0.4 | 2026-07-22 | **W2** — dual capability/intent centroids; artifacts schema 2; flat classify + schema refuse |
+| 0.5 | 2026-07-22 | **W3** — hard hierarchy classify; Prediction capability fields; S6 live paraphrase deferred W5 |

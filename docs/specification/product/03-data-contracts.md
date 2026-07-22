@@ -1,6 +1,6 @@
 # 03 — Data contracts
 
-Canonical schemas for Intentifier. **Runtime (INIT-INTENTIFIER-003 W1+):** schema **version 2** only (`capabilities → intents`). Flat v1 banks are **rejected**. Hierarchical classify (capability then intent) lands in later INIT-003 waves; until then centroids remain per-intent (flat ranking) over the v2 bank’s intent index.
+Canonical schemas for Intentifier. **Runtime (INIT-INTENTIFIER-003 W1+):** schema **version 2** only (`capabilities → intents`). Flat v1 banks are **rejected**. **Classify (W3+):** hard hierarchy — capability centroid then intent within that capability. `Prediction` exposes capability + intent fields; TSV capability columns land in W4.
 
 Draft reference (same content as promoted bank): [`drafts/intents-v2-capabilities.yaml`](drafts/intents-v2-capabilities.yaml).
 
@@ -154,7 +154,7 @@ Single file `artifacts/intent_centroids.npz` with both levels:
 | `capability_centroids` | `(C, D)` float32 | L2-normalized capability centroids |
 | `capability_example_counts` | `(C,)` int32 | Examples rolled into each capability |
 | `intent_ids` | `(N,)` | Intent id per row |
-| `centroids` | `(N, D)` | Intent centroids (**classify** uses this until hierarchical W3) |
+| `centroids` | `(N, D)` | Intent centroids (stage-2 ranks a capability subset of these rows) |
 | `intent_centroids` | `(N, D)` | Alias of `centroids` |
 | `example_counts` | `(N,)` | Per-intent example counts |
 | `intent_capability_ids` | `(N,)` | Capability id for each intent row |
@@ -195,7 +195,7 @@ Append-only TSV (header on first write).
 | `capability_distance` | Distance to winning capability centroid |
 | `top3_capabilities` | `id:dist;…` (optional but recommended) |
 
-`distance` / `top3_intents` remain **intent-level** (stage-2, within selected capability).
+`distance` / `top3_intents` remain **intent-level** (stage-2, within selected capability). As of W3, library `Prediction.top_k` is already within-capability; TSV column names are unchanged until W4 adds capability columns.
 
 Batch summary: keep per-**intent** rows + `__overall__`; optional per-capability accuracy is a W5 nice-to-have, not required for S-criteria.
 

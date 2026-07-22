@@ -139,7 +139,14 @@ def test_aggregate_summary_excludes_unlabeled() -> None:
     def probe(pred: str, gold: str, correct: str) -> BatchProbeResult:
         return BatchProbeResult(
             text="t",
-            prediction=Prediction(intent_id=pred, distance=0.1, top_k=[(pred, 0.1)]),
+            prediction=Prediction(
+                capability_id="navigation",
+                capability_distance=0.05,
+                capability_top_k=[("navigation", 0.05)],
+                intent_id=pred,
+                distance=0.1,
+                top_k=[(pred, 0.1)],
+            ),
             gold_intent=gold,
             correct=correct,
         )
