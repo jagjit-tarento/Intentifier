@@ -23,7 +23,7 @@ poetry run intentifier
 # or: poetry run python -m intentifier
 ```
 
-Home → **Type probe** (`t` or button): enter text, Classify → shows intent / distance / top-3 and appends `results/runs.tsv` (`input_mode=type`). Precompute artifacts first. Press `q` to quit. Select / random / batch screens land in later INIT-002 waves.
+Home → **Type** (`t`) / **Select** (`s`) / **Random** (`r`): classify shows intent / distance / top-3 and appends `results/runs.tsv`. Select uses the sentence bank list; Random requires an integer seed. Precompute artifacts first. Press `q` to quit. Batch screen lands in a later INIT-002 wave.
 
 ## Precompute
 

@@ -1,4 +1,4 @@
-"""Home screen — navigate to Type (W2); select/random/batch later."""
+"""Home screen — Type / Select / Random (batch later)."""
 
 from __future__ import annotations
 
@@ -9,14 +9,18 @@ from textual.containers import Vertical
 from textual.screen import Screen
 from textual.widgets import Button, Footer, Header, Static
 
+from intentifier.tui.screens.random import RandomScreen
+from intentifier.tui.screens.select import SelectScreen
 from intentifier.tui.screens.type import TypeScreen
 
 
 class HomeScreen(Screen[None]):
-    """Landing screen with Type probe entry."""
+    """Landing screen with Type / Select / Random entry."""
 
     BINDINGS = [
         Binding("t", "open_type", "Type", show=True),
+        Binding("s", "open_select", "Select", show=True),
+        Binding("r", "open_random", "Random", show=True),
         Binding("q", "app.quit", "Quit", show=True),
     ]
 
@@ -25,15 +29,31 @@ class HomeScreen(Screen[None]):
         with Vertical(id="home"):
             yield Static("Intentifier", id="home-title")
             yield Static(
-                "Press t or Type probe to classify. Press q to quit.",
+                "t Type · s Select · r Random · q Quit",
                 id="home-hint",
             )
             yield Button("Type probe", id="btn-type", variant="primary")
+            yield Button("Select", id="btn-select")
+            yield Button("Random", id="btn-random")
         yield Footer()
 
     def action_open_type(self) -> None:
         self.app.push_screen(TypeScreen(id="type-screen"))
 
+    def action_open_select(self) -> None:
+        self.app.push_screen(SelectScreen(id="select-screen"))
+
+    def action_open_random(self) -> None:
+        self.app.push_screen(RandomScreen(id="random-screen"))
+
     @on(Button.Pressed, "#btn-type")
     def on_type_pressed(self) -> None:
         self.action_open_type()
+
+    @on(Button.Pressed, "#btn-select")
+    def on_select_pressed(self) -> None:
+        self.action_open_select()
+
+    @on(Button.Pressed, "#btn-random")
+    def on_random_pressed(self) -> None:
+        self.action_open_random()
