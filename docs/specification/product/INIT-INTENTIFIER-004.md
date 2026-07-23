@@ -3,7 +3,7 @@
 | Field | Value |
 |-------|-------|
 | **Initiative** | `INIT-INTENTIFIER-004` |
-| **Status** | **Accepted (W0)** — Spec + contracts locked; **W1–W3 Done** (Prediction + TSV + TUI timings); verify/close **Planned** W4–W5 |
+| **Status** | **Accepted (W0)** — Spec + contracts locked; **W1–W4 Done** (Prediction + TSV + TUI + verify presence); close/ground-spec **Planned** W5 |
 | **delivery_model** | `waves` |
 | **Depends on** | [`INIT-INTENTIFIER-003`](INIT-INTENTIFIER-003.md) (**Done** — hierarchy live) |
 | **Board** | One issue per wave after Spec acceptance |
@@ -82,7 +82,7 @@ One PR per wave. Branch: `feature/INIT-INTENTIFIER-004-w<N>-<slug>`.
 | **W1** | — | FakeEmbedder + timing fields | **Done (this wave)** — `Prediction` + `classify()` fill `embed_ms` / `classify_ms` / `total_ms`; units assert presence, non-negative, `total ≈ embed + classify` |
 | **W2** | Domain TSV smoke (or unit) | `append_run` columns | **Done (this wave)** — `runs.tsv` header + row include timing cols; `classify_and_log` + batch `append_run` wired |
 | **W3** | TUI type/select/random | Pilot + mocked Prediction | **Done (this wave)** — Type / Select / Random show embed + classify timings |
-| **W4** | Batch / `verify_all` scrub | Batch path inherits W1–W2 | Live or SKIP verifies still green; batch rows carry timings |
+| **W4** | Batch / `verify_all` scrub | Batch path inherits W1–W2 | **Done (this wave)** — Live or SKIP verifies still green; presence asserts for timing cols/labels |
 | **W5** | Close-out | optional polish | As-built **Done**; S-criteria met; `/ground-spec`; optional README cold-start note / summary latency skip confirmed |
 
 ### Unit vs verify ownership
@@ -154,3 +154,4 @@ Spec ↔ as-built ↔ `tests/README.md` aligned for S1–S6.
 | 0.2 | 2026-07-23 | **W1 Done** — `Prediction` / `classify()` `embed_ms` / `classify_ms` / `total_ms`; FakeEmbedder units; classify_ms lock A (ranks + mask/slice) |
 | 0.3 | 2026-07-23 | **W2 Done** — `runs.tsv` timing columns; pipeline + batch pass-through; unit-first |
 | 0.4 | 2026-07-23 | **W3 Done** — Type/Select/Random show embed/classify via `format_latency_ms`; Pilot units |
+| 0.5 | 2026-07-23 | **W4 Done** — verify presence asserts for timing header/labels; `verify_all` scrub |

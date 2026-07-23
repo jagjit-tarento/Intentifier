@@ -102,6 +102,10 @@ def main() -> int:
                     file=sys.stderr,
                 )
                 return 1
+            for col in ("embed_ms", "classify_ms", "total_ms"):
+                if col not in run_lines[0]:
+                    print(f"FAIL: missing {col} in header: {run_lines[0]!r}", file=sys.stderr)
+                    return 1
             body = run_lines[1:]
             if len(body) < 3:
                 print(f"FAIL: expected ≥3 batch rows, got {len(body)}", file=sys.stderr)

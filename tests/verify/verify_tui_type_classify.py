@@ -97,6 +97,12 @@ def main() -> int:
                     capability = str(screen.query_one("#result-capability").render())
                     if "predicted_capability:" not in capability:
                         raise AssertionError(f"missing result capability: {capability!r}")
+                    embed_ms = str(screen.query_one("#result-embed-ms").render())
+                    if "embed_ms:" not in embed_ms:
+                        raise AssertionError(f"missing result embed_ms: {embed_ms!r}")
+                    classify_ms = str(screen.query_one("#result-classify-ms").render())
+                    if "classify_ms:" not in classify_ms:
+                        raise AssertionError(f"missing result classify_ms: {classify_ms!r}")
 
             prev_cwd = Path.cwd()
             try:
@@ -119,6 +125,10 @@ def main() -> int:
             if "predicted_capability" not in rows[0]:
                 print(f"FAIL: missing predicted_capability in header: {rows[0]!r}", file=sys.stderr)
                 return 1
+            for col in ("embed_ms", "classify_ms", "total_ms"):
+                if col not in rows[0]:
+                    print(f"FAIL: missing {col} in header: {rows[0]!r}", file=sys.stderr)
+                    return 1
             if PROBE not in rows[1]:
                 print(f"FAIL: probe missing from TSV row: {rows[1]!r}", file=sys.stderr)
                 return 1
@@ -133,7 +143,7 @@ def main() -> int:
             else:
                 os.environ[key] = value
 
-    print("PASS verify_tui_type_classify input_mode=type capability+intent")
+    print("PASS verify_tui_type_classify input_mode=type capability+intent+timing")
     return 0
 
 

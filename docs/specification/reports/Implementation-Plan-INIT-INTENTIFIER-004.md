@@ -1,46 +1,46 @@
 ---
-goal: INIT-INTENTIFIER-004 — W3 TUI embed/classify timing display
+goal: INIT-INTENTIFIER-004 — W4 verify_all scrub + live timing presence asserts
 initiative: INIT-INTENTIFIER-004
 status: Planned
 date_created: 2026-07-23
 updated: 2026-07-23
-active_wave: W3
+active_wave: W4
 source_spec: docs/specification/product/INIT-INTENTIFIER-004.md
 feasibility_report: docs/specification/reports/Feasibility-Report-INIT-INTENTIFIER-004.md
 ---
 
 # Implementation plan — INIT-INTENTIFIER-004
 
-**Product lock:** W0–W3 **Done** (Spec; Prediction; TSV; TUI timings). Verify scrub (W4) and close-out (W5) remain next.
+**Product lock:** W0–W4 **Done** (Spec; Prediction; TSV; TUI; verify presence). Close-out / ground-spec remain **W5**.
 
-**Active slice:** **W3 complete** — next expand W4 when coding.
+**Active slice:** **W4 complete** — next expand W5 when closing.
 
 | Prior wave | Tip (approx) | Status |
 |------------|--------------|--------|
 | W0 | `9321de7` | Done |
 | W1 | `31de4d7` | Done — Prediction timings |
 | W2 | `63dc611` | Done — `runs.tsv` timing columns |
-| W3 | (this PR) | **Done** — TUI timing display |
-| W4–W5 | — | Stub |
+| W3 | `e3f06b6` | Done — TUI timing display |
+| W4 | (this PR) | **Done** — verify presence asserts |
+| W5 | — | Stub |
 
-### W3 locked decisions (feasibility defaults)
+### W4 locked decisions (feasibility defaults)
 
 | Topic | Decision |
 |-------|----------|
-| Display fields | **`embed_ms` + `classify_ms` only** — do **not** show `total_ms` on TUI (log-only) |
-| Labels | `embed_ms: …` and `classify_ms: …` (match existing `predicted_intent:` style) |
-| Format | Shared `format_latency_ms(ms: float) -> str`: if `ms < 0.1` → 3 fractional digits + ` ms`; else 1 fractional digit + ` ms` (INIT Precision) |
-| Widget ids | `#result-embed-ms`, `#result-classify-ms` on Type / Select / Random |
-| Placement | After distance / with other result Statics (after `#result-distance` or after top3 — prefer **after `#result-distance`**, before top3) |
-| Error path | Leave timing Statics empty / unchanged on classify error (no invented zeros) |
-| Helper location | `src/intentifier/tui/format_latency.py` (or `tui/latency.py`) — imported by the three screens |
-| Verify | **Pilot-unit-first**; **no** new verify script; **no** timing label asserts in `verify_tui_*` this wave (defer to W4) |
-| Fixtures | Use non-trivial timings in Pilot mocks (e.g. `12.3` and `0.045`) so both format branches are visible |
-| As-built | W3 **Done**; matrix unit-tested=yes (live still no until W4) |
-| Feature map | Add TUI timing display row in `tests/README.md` |
-| Branch | `feature/INIT-INTENTIFIER-004-w3-tui-timing` from W2 tip `63dc611` |
-| Gate | `make check && make test` |
-| Out of W3 | Batch screen timings; Home history; cold-start README (W5); absolute ms asserts |
+| Product code | **No** `src/` changes unless verify exposes a bug |
+| Live asserts | **Yes** — presence-only (not scrub-without-asserts) |
+| TSV header | Assert `embed_ms`, `classify_ms`, and `total_ms` in header for verifies that already check `runs.tsv` header |
+| TUI labels | Assert `embed_ms:` and `classify_ms:` substrings on Type / Select / Random result widgets |
+| Absolute ms | **Forbidden** — no numeric latency budgets |
+| `verify_tui_batch_summary` | **No** timing asserts (script does not read `runs.tsv` header today) |
+| Required gate | `make check && make test && VERIFY_HF=0 poetry run python -m tests.verify.verify_all` |
+| HF live | **Optional** — do not block W4 Done on MiniLM |
+| As-built | Flip latency TSV + TUI matrix to `live-verified=skip-or-pass`; note W4 |
+| Feature map | Replace “deferred to W4” with verify script names / PASS-or-SKIP |
+| INIT | W4 Done revision; Status remains not fully **Done** (W5) |
+| Branch | `feature/INIT-INTENTIFIER-004-w4-batch-verify` from W3 tip `e3f06b6` |
+| Out of W4 | Batch TUI timing widgets; INIT Status Done; ground-spec; cold-start README (W5) |
 
 ---
 
@@ -48,108 +48,93 @@ feasibility_report: docs/specification/reports/Feasibility-Report-INIT-INTENTIFI
 
 | ID | Source | Summary | Feasibility | Wave |
 |----|--------|---------|-------------|------|
-| REQ-W0–W2 | — | Spec + Prediction + TSV timings | — | **Done** |
-| REQ-W3-01 | S3 / SF1 | Type / Select / Random show embed + classify timings | SF1 | W3 |
-| REQ-W3-02 | Precision / SF2 | Shared `format_latency_ms` with 1-digit / `<0.1`→3-digit rules | SF2 | W3 |
-| REQ-W3-03 | W3 unit | Pilot asserts label substrings on all three screens | V1 | W3 |
-| REQ-W3-04 | G4 | Format unit covers both precision branches | G4 | W3 |
-| REQ-W3-05 | Docs | As-built W3 Done; INIT revision; feature map row | G2/G3 | W3 |
-| REQ-W3-06 | Gate | `make check && make test` green | — | W3 |
+| REQ-W0–W3 | — | Spec + Prediction + TSV + TUI | — | **Done** |
+| REQ-W4-01 | SF1 / S4 | Batch + TUI verifies assert timing cols in `runs.tsv` header | SF1 | W4 |
+| REQ-W4-02 | SF1 / S3 | Type + Select/Random verifies assert `embed_ms:` / `classify_ms:` labels | SF1 | W4 |
+| REQ-W4-03 | W4 row / SF2 | `verify_all` green under `VERIFY_HF=0` | SF2 | W4 |
+| REQ-W4-04 | G2 | As-built matrix live columns + feature map updated | G2 | W4 |
+| REQ-W4-05 | Docs | INIT W4 Done revision (not initiative Done) | G3 | W4 |
+| REQ-W4-06 | Gate | Full W4 gate command green | SF2 | W4 |
 
 ---
 
 ## 2. Implementation phases
 
-### Phase W0–W2 — **DONE**
+### Phase W0–W3 — **DONE**
 
-Not re-executed. W2 tip `63dc611`: timings on `Prediction` and `runs.tsv`.
+Not re-executed. W3 tip `e3f06b6`: timings on Prediction, `runs.tsv`, and Type/Select/Random UI.
 
 ---
 
-### Phase W3 — TUI timing display (**DONE**)
+### Phase W4 — Verify scrub + live presence asserts (**DONE**)
 
-**GOAL-W3:** After a successful classify on Type / Select / Random, result panes show formatted `embed_ms` and `classify_ms`. Units prove labels via Pilot + format helper. **No** Batch UI; **no** live verify timing asserts.
+**GOAL-W4:** Existing verifies prove timing **fields present** (TSV header and/or TUI labels) under SKIP-or-PASS; as-built live columns flip; `verify_all` green. **No** initiative close.
 
-**Branch:** `feature/INIT-INTENTIFIER-004-w3-tui-timing` (from `63dc611`).
+**Branch:** `feature/INIT-INTENTIFIER-004-w4-batch-verify` (from `e3f06b6`).
 
 | Task | Description | Done when | Branch |
 |------|-------------|-----------|--------|
-| TASK-W3-01 | Add `format_latency_ms(ms: float) -> str` per locked rules | Unit covers `12.3` → `12.3 ms`, `0.045` → `0.045 ms`, `0.0` → `0.000 ms` | w3 |
-| TASK-W3-02 | Type screen: widgets `#result-embed-ms`, `#result-classify-ms`; `_show_prediction` updates them | Pilot sees labels | w3 |
-| TASK-W3-03 | Select screen: same | Pilot sees labels | w3 |
-| TASK-W3-04 | Random screen: same | Pilot sees labels | w3 |
-| TASK-W3-05 | Update Pilot fixtures to non-trivial timings; assert `embed_ms:` / `classify_ms:` (and formatted values) in `test_tui_type.py` + `test_tui_select_random.py` | TEST-W3-U* green | w3 |
-| TASK-W3-06 | Docs: as-built W3 Done + matrix; INIT W3 Done revision; `tests/README.md` feature-map row | Rows accurate | w3 |
-| TASK-W3-07 | Gate | Commands below green | w3 |
+| TASK-W4-01 | `verify_batch_benchmark_tsv`: after capability header check, require `embed_ms`, `classify_ms`, `total_ms` in header | FAIL message if missing; PASS path unchanged otherwise | w4 |
+| TASK-W4-02 | `verify_tui_type_classify`: assert `embed_ms:` / `classify_ms:` on result widgets; assert three timing cols in TSV header | Same | w4 |
+| TASK-W4-03 | `verify_tui_select_random`: same for select + random screens + TSV header | Same | w4 |
+| TASK-W4-04 | Confirm `verify_tui_batch_summary` unchanged (no `runs.tsv` header read) | No edit unless plan changes | w4 |
+| TASK-W4-05 | As-built: latency TSV + TUI rows `live-verified=skip-or-pass`; harness note W4 | Rows accurate | w4 |
+| TASK-W4-06 | `tests/README.md`: feature-map verify column points at scripts; drop “deferred to W4” | Aligned | w4 |
+| TASK-W4-07 | INIT: W4 Done revision; Status still open for W5 | Docs accurate | w4 |
+| TASK-W4-08 | Gate | Commands below green | w4 |
 
-#### Format sketch (TASK-W3-01)
-
-```text
-def format_latency_ms(ms: float) -> str:
-    if ms < 0.1:
-        return f"{ms:.3f} ms"
-    return f"{ms:.1f} ms"
-```
-
-Display lines:
+#### Assert sketch (presence-only)
 
 ```text
-embed_ms: {format_latency_ms(prediction.embed_ms)}
-classify_ms: {format_latency_ms(prediction.classify_ms)}
+# TSV header (batch / type / select-random verifies):
+for col in ("embed_ms", "classify_ms", "total_ms"):
+    if col not in header_line:
+        FAIL(f"missing {col} in header")
+
+# TUI widgets (type / select / random):
+if "embed_ms:" not in str(screen.query_one("#result-embed-ms").render()):
+    FAIL(...)
+if "classify_ms:" not in str(screen.query_one("#result-classify-ms").render()):
+    FAIL(...)
+# Do NOT parse or bound the numeric ms value.
 ```
 
-#### `_show_prediction` sketch (TASK-W3-02…04)
-
-```text
-# after result-distance update:
-self.query_one("#result-embed-ms", Static).update(
-    f"embed_ms: {format_latency_ms(prediction.embed_ms)}"
-)
-self.query_one("#result-classify-ms", Static).update(
-    f"classify_ms: {format_latency_ms(prediction.classify_ms)}"
-)
-```
-
-#### Files (W3)
+#### Files (W4)
 
 | ID | Path | Action |
 |----|------|--------|
-| FILE-W3-01 | `src/intentifier/tui/format_latency.py` | create — `format_latency_ms` |
-| FILE-W3-02 | `src/intentifier/tui/screens/type.py` | edit — widgets + show |
-| FILE-W3-03 | `src/intentifier/tui/screens/select.py` | edit — widgets + show |
-| FILE-W3-04 | `src/intentifier/tui/screens/random.py` | edit — widgets + show |
-| FILE-W3-05 | `tests/unit/test_format_latency.py` | create — precision branches |
-| FILE-W3-06 | `tests/unit/test_tui_type.py` | edit — fixture timings + asserts |
-| FILE-W3-07 | `tests/unit/test_tui_select_random.py` | edit — fixture timings + asserts |
-| FILE-W3-08 | `docs/specification/as-built/implementation-status.md` | W3 Done + matrix |
-| FILE-W3-09 | `docs/specification/product/INIT-INTENTIFIER-004.md` | W3 Done + revision |
-| FILE-W3-10 | `tests/README.md` | feature map TUI timing row |
-| FILE-W3-11 | `docs/specification/reports/Implementation-Plan-INIT-INTENTIFIER-004.md` | WorkManifest W3 |
+| FILE-W4-01 | `tests/verify/verify_batch_benchmark_tsv.py` | edit — timing header asserts |
+| FILE-W4-02 | `tests/verify/verify_tui_type_classify.py` | edit — labels + TSV header |
+| FILE-W4-03 | `tests/verify/verify_tui_select_random.py` | edit — labels + TSV header |
+| FILE-W4-04 | `docs/specification/as-built/implementation-status.md` | edit — live columns + notes |
+| FILE-W4-05 | `tests/README.md` | edit — feature map |
+| FILE-W4-06 | `docs/specification/product/INIT-INTENTIFIER-004.md` | edit — W4 Done revision |
+| FILE-W4-07 | `docs/specification/reports/Implementation-Plan-INIT-INTENTIFIER-004.md` | WorkManifest W4 |
 
-**Out of W3:** Batch screen timing widgets; `verify_tui_*` / TSV header live asserts (W4); `total_ms` on TUI; cold-start README; Home latency history.
+**Out of W4:** `src/` product changes (unless bugfix); Batch TUI timing widgets; `verify_tui_batch_summary` timing asserts; INIT Status **Done**; ground-spec; cold-start README; absolute ms checks.
 
-#### Tests (W3)
+#### Tests (W4)
 
 | ID | Layer | Command | Proves |
 |----|-------|---------|--------|
-| TEST-W3-U1 | unit | `poetry run pytest tests/unit/test_format_latency.py -v` | precision branches |
-| TEST-W3-U2 | unit | `poetry run pytest tests/unit/test_tui_type.py tests/unit/test_tui_select_random.py -v` | Pilot labels |
-| TEST-W3-U3 | unit | `make test` | no regressions |
-| TEST-W3-G | gate | `make check && make test` | REQ-W3-06 |
-| TEST-W3-V | verify (optional smoke) | `VERIFY_HF=0 poetry run python -m tests.verify.verify_all` | no break; **no** timing label asserts |
+| TEST-W4-U | unit | `make test` | no regressions (no new units required) |
+| TEST-W4-V | verify | `VERIFY_HF=0 poetry run python -m tests.verify.verify_all` | SKIP/PASS; timing asserts run on HF scripts only when not SKIP — under HF=0 those scripts SKIP before asserts (acceptable); when HF enabled, asserts fire |
+| TEST-W4-G | gate | `make check && make test && VERIFY_HF=0 poetry run python -m tests.verify.verify_all` | REQ-W4-06 |
+| TEST-W4-V-opt | verify optional | `poetry run python -m tests.verify.verify_all` (HF on) | live PASS if env allows |
 
-**Overlap:** Assert **label presence** / formatted fixture strings only. Do not re-assert cosine, hierarchy, TSV schema, or absolute HF ms.
+**Note on SKIP:** Under `VERIFY_HF=0`, HF-gated verifies exit early with SKIP and never hit new asserts. That still satisfies “SKIP verifies still green.” Presence asserts are exercised whenever `VERIFY_HF` enables those scripts (optional) and remain correct for future HF runs.
 
-**PR checklist:** Initiative `INIT-INTENTIFIER-004`; Spec `docs/specification/product/INIT-INTENTIFIER-004.md`; Verify: `make check && make test`.
+**Overlap:** Assert **presence** of column names / label prefixes only. Do not re-assert cosine, hierarchy, format_latency math, or ms magnitudes.
+
+**PR checklist:** Initiative `INIT-INTENTIFIER-004`; Spec `docs/specification/product/INIT-INTENTIFIER-004.md`; Verify: `make check && make test && VERIFY_HF=0 poetry run python -m tests.verify.verify_all`.
 
 ---
 
-### Phase W4–W5 — STUB
+### Phase W5 — STUB
 
 | Wave | Goal |
 |------|------|
-| W4 | `verify_all` scrub; optional timing labels in `verify_tui_*` + TSV header asserts |
-| W5 | Close-out / ground-spec; optional cold-start README note |
+| W5 | Close-out / ground-spec; INIT Status **Done**; optional cold-start README; summary latency skip confirmed |
 
 ---
 
@@ -157,9 +142,9 @@ self.query_one("#result-classify-ms", Static).update(
 
 | ID | Dependency | Blocks |
 |----|------------|--------|
-| DEP-W2 | TSV + Prediction timings @ `63dc611` | Display same values already logged |
-| DEP-branch | `feature/INIT-INTENTIFIER-004-w3-tui-timing` | Clean W3 PR |
-| DEP-W4 | W3 UI labels live | Optional live verify asserts |
+| DEP-W3 | TUI widgets + TSV cols @ `e3f06b6` | Live presence asserts |
+| DEP-branch | `feature/INIT-INTENTIFIER-004-w4-batch-verify` | Clean W4 PR |
+| DEP-W5 | W4 live matrix flipped | Initiative Done / ground-spec |
 
 ---
 
@@ -167,20 +152,20 @@ self.query_one("#result-classify-ms", Static).update(
 
 | ID | Risk | Mitigation |
 |----|------|------------|
-| RISK-01 | Format drift across three screens | Single helper TASK-W3-01 |
-| RISK-02 | Scope creep to Batch / total_ms / verify | Explicit out-of-W3 |
-| RISK-03 | `0.0` fixtures hide format branches | Non-trivial Pilot fixtures (G4) |
-| RISK-04 | Live verify asserts absolute ms | Labels only; defer live to W4 |
+| RISK-01 | Absolute ms creep into verify | Explicit forbidden in lock table |
+| RISK-02 | Scope creep to INIT Done / Batch UI | Out-of-W4; W5 owns Done |
+| RISK-03 | HF=0 never executes new asserts | Documented; optional HF run; asserts ready for live |
+| RISK-04 | Stale results dir | Verifies already use temp/results isolation |
 
 ---
 
-## 5. Out of scope (W3)
+## 5. Out of scope (W4)
 
-- Batch TUI timing display
-- Showing `total_ms` in result panes
-- New or updated `verify_*` timing asserts (W4)
-- Cold-start documentation (W5)
-- Home-screen latency history / dashboards
+- Product `src/` feature work (unless bugfix)
+- Batch screen timing display
+- Timing asserts in `verify_tui_batch_summary`
+- INIT Status **Done** / `/ground-spec` (W5)
+- Cold-start README one-liner (W5)
 - Absolute latency SLOs
 
 ---
@@ -192,29 +177,25 @@ initiative: INIT-INTENTIFIER-004
 delivery_model: waves
 codebase: Intentifier
 status: planned
-active_wave: W4
+active_wave: W5
 waves:
   - id: W0
     tip: "9321de7"
     status: done
   - id: W1
-    branch: feature/INIT-INTENTIFIER-004-w1-timing-prediction
     tip: "31de4d7"
     status: done
   - id: W2
-    branch: feature/INIT-INTENTIFIER-004-w2-tsv-timing
     tip: "63dc611"
     status: done
-    depends_on: [W1]
   - id: W3
-    title: "[W3] TUI timing display"
+    tip: "e3f06b6"
     branch: feature/INIT-INTENTIFIER-004-w3-tui-timing
     status: done
-    depends_on: [W2]
   - id: W4
-    title: "[W4] Batch / verify_all scrub"
+    title: "[W4] verify_all scrub + timing presence asserts"
     branch: feature/INIT-INTENTIFIER-004-w4-batch-verify
-    status: stub
+    status: done
     depends_on: [W3]
   - id: W5
     title: "[W5] Close-out / ground-spec"
@@ -229,13 +210,13 @@ waves:
 
 | Check | Status | Notes |
 |-------|--------|-------|
-| P1 Every wave/section ≥1 REQ | PASS | REQ-W3-01…06; W0–W2 Done |
-| P2 Every REQ ≥1 TASK | PASS | TASK-W3-01…07 |
-| P3 Every TASK has FILE paths | PASS | FILE-W3-01…11 |
+| P1 Every wave/section ≥1 REQ | PASS | REQ-W4-01…06; W0–W3 Done |
+| P2 Every REQ ≥1 TASK | PASS | TASK-W4-01…08 |
+| P3 Every TASK has FILE paths | PASS | FILE-W4-01…07 |
 | P4 Every TASK has done when | PASS | Observable criteria |
-| P5 Test TASKs name commands | PASS | TEST-W3-U1/U2/U3/G (+ optional V) |
-| P6 No scope beyond INIT | PASS | Batch/total/verify deferred |
-| P7 Feasibility blockers addressed | PASS | SF1 embed+classify; SF2 helper; V1 Pilot-first; SF3 branch |
+| P5 Test TASKs name commands | PASS | TEST-W4-U/V/G (+ optional HF) |
+| P6 No scope beyond INIT | PASS | Done/ground-spec deferred W5 |
+| P7 Feasibility blockers addressed | PASS | SF1 asserts yes; SF2 HF=0 required; SF3 branch; three cols; skip batch TUI verify |
 | P8 Wave order / deps | PASS | DEP + WorkManifest |
-| P9 As-built in same PR | PASS | TASK-W3-06 |
-| P10 Self-contained for fresh agent | PASS | Sketch + widget ids + gate |
+| P9 As-built in same PR | PASS | TASK-W4-05 |
+| P10 Self-contained for fresh agent | PASS | Assert sketch + SKIP note + gate |

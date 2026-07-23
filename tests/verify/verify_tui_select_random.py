@@ -100,6 +100,10 @@ def main() -> int:
                     cap = str(select.query_one("#result-capability").render())
                     if "predicted_capability:" not in cap:
                         raise AssertionError(f"missing select capability: {cap!r}")
+                    if "embed_ms:" not in str(select.query_one("#result-embed-ms").render()):
+                        raise AssertionError("missing select embed_ms")
+                    if "classify_ms:" not in str(select.query_one("#result-classify-ms").render()):
+                        raise AssertionError("missing select classify_ms")
 
                     await pilot.press("escape")
                     await pilot.pause()
@@ -117,6 +121,12 @@ def main() -> int:
                     cap = str(random_screen.query_one("#result-capability").render())
                     if "predicted_capability:" not in cap:
                         raise AssertionError(f"missing random capability: {cap!r}")
+                    if "embed_ms:" not in str(random_screen.query_one("#result-embed-ms").render()):
+                        raise AssertionError("missing random embed_ms")
+                    if "classify_ms:" not in str(
+                        random_screen.query_one("#result-classify-ms").render()
+                    ):
+                        raise AssertionError("missing random classify_ms")
 
             prev_cwd = Path.cwd()
             try:
@@ -136,6 +146,10 @@ def main() -> int:
             if "predicted_capability" not in rows[0]:
                 print(f"FAIL: missing predicted_capability in header: {rows[0]!r}", file=sys.stderr)
                 return 1
+            for col in ("embed_ms", "classify_ms", "total_ms"):
+                if col not in rows[0]:
+                    print(f"FAIL: missing {col} in header: {rows[0]!r}", file=sys.stderr)
+                    return 1
             modes = set()
             for row in rows[1:]:
                 parts = row.split("\t")
@@ -158,7 +172,7 @@ def main() -> int:
             else:
                 os.environ[key] = value
 
-    print("PASS verify_tui_select_random modes=select,random")
+    print("PASS verify_tui_select_random modes=select,random timing")
     return 0
 
 
