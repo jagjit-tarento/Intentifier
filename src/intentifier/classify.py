@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
+from time import perf_counter
 
 import numpy as np
 
@@ -25,6 +26,9 @@ class Prediction:
     intent_id: str
     distance: float
     top_k: list[tuple[str, float]]
+    embed_ms: float
+    classify_ms: float
+    total_ms: float
 
 
 def assert_artifacts_match(
@@ -85,6 +89,10 @@ def classify(
 
     ``top_k`` clamps both capability and intent top-k lists.
     Intent ``top_k`` is ranked only among intents under the winning capability.
+
+    Timing (INIT-004): ``embed_ms`` wraps probe ``embed_texts`` only;
+    ``classify_ms`` wraps capability rank through intent rank (including mask/slice);
+    ``total_ms`` is ``embed_ms + classify_ms``.
     """
     if not text or not str(text).strip():
         raise ClassifyError("probe text must be non-empty")
@@ -114,11 +122,16 @@ def classify(
 
     engine = build_comparison_engine(settings)
     active_embedder = embedder if embedder is not None else build_embedder(settings)
+
+    t0 = perf_counter()
     probe = active_embedder.embed_texts([text.strip()])
+    embed_ms = (perf_counter() - t0) * 1000.0
     if probe.shape[0] != 1:
         raise ClassifyError(f"expected one probe vector, got shape {probe.shape}")
 
     probe_vec = probe[0]
+
+    t1 = perf_counter()
     cap_ranking = engine.rank(probe_vec, bundle.capability_centroids, bundle.capability_ids)
     if not cap_ranking:
         raise ClassifyError("no capabilities available to classify against")
@@ -137,10 +150,12 @@ def classify(
     intent_ranking = engine.rank(probe_vec, centroids_sub, intent_ids_sub)
     if not intent_ranking:
         raise ClassifyError(f"no intents under capability {capability_id!r} in artifacts")
+    classify_ms = (perf_counter() - t1) * 1000.0
 
     k_intent = max(1, min(top_k, len(intent_ranking)))
     top = intent_ranking[:k_intent]
     intent_id, distance = top[0]
+    total_ms = embed_ms + classify_ms
     return Prediction(
         capability_id=capability_id,
         capability_distance=capability_distance,
@@ -148,4 +163,7 @@ def classify(
         intent_id=intent_id,
         distance=distance,
         top_k=top,
+        embed_ms=embed_ms,
+        classify_ms=classify_ms,
+        total_ms=total_ms,
     )

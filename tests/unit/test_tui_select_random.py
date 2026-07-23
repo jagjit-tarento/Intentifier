@@ -70,6 +70,9 @@ PREDICTION = Prediction(
     intent_id="distance",
     distance=0.05,
     top_k=[("distance", 0.05)],
+    embed_ms=0.0,
+    classify_ms=0.0,
+    total_ms=0.0,
 )
 
 

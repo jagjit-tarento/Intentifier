@@ -45,6 +45,9 @@ def test_classify_and_log_appends_tsv(tmp_path: Path, monkeypatch: pytest.Monkey
         intent_id="distance",
         distance=0.12,
         top_k=[("distance", 0.12)],
+        embed_ms=0.0,
+        classify_ms=0.0,
+        total_ms=0.0,
     )
     monkeypatch.setattr(
         "intentifier.pipeline.classify",

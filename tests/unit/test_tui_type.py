@@ -65,6 +65,9 @@ async def test_type_classify_mocked(tmp_path: Path, monkeypatch: pytest.MonkeyPa
         intent_id="distance",
         distance=0.05,
         top_k=[("distance", 0.05)],
+        embed_ms=0.0,
+        classify_ms=0.0,
+        total_ms=0.0,
     )
 
     def fake_classify_and_log(text, input_mode, settings, **kwargs):

@@ -21,7 +21,7 @@
 | Two-stage capability→intent classify + Prediction | **Done** | INIT-003 W3 |
 | TSV + TUI predicted_capability | **Done** | INIT-003 W4 |
 | Gold → capability derivation (`expected_capability`) | **Done** | INIT-003 W5 |
-| Embed / classify latency on `Prediction` | **Planned** | INIT-004 W1 |
+| Embed / classify latency on `Prediction` | **Done** | INIT-004 W1 |
 | Latency columns on `runs.tsv` | **Planned** | INIT-004 W2 |
 | TUI Type / Select / Random show timings | **Planned** | INIT-004 W3 |
 | Batch rows carry timing columns | **Planned** | INIT-004 W4 |
@@ -45,7 +45,7 @@
 | Gold → capability (`expected_capability`) | yes | n/a | INIT-003 W5; wraps `IntentBank.capability_of` |
 | S6 settings paraphrase (documented fixture) | yes | n/a | INIT-003 W5; cascade unit + bank examples (no live full-bank HF) |
 | Home status embedder/model | yes | yes | INIT-002 W5 |
-| Embed / classify latency (`Prediction`) | no | no | INIT-004 Planned W1 |
+| Embed / classify latency (`Prediction`) | yes | no | INIT-004 W1; FakeEmbedder units |
 | `runs.tsv` embed_ms / classify_ms / total_ms | no | no | INIT-004 Planned W2 |
 | TUI timing display | no | no | INIT-004 Planned W3 |
 
@@ -59,7 +59,7 @@ Domain: [`INIT-INTENTIFIER-001`](../product/INIT-INTENTIFIER-001.md). Surface: [
 | Local gate | `make check` + `make test` — **no GitHub Actions** |
 | Live verify | `poetry run python -m tests.verify.verify_all` — no CliRunner; TUI Pilot + domain library |
 | Overlap policy | Domain units: FakeEmbedder / gold / summary math; TUI: Pilot + mocked domain; no cosine/summary-formula re-assert in TUI verify |
-| Classify | `intentifier.classify.classify` — capability then intent; top-k=3 each; mismatch refuse |
+| Classify | `intentifier.classify.classify` — capability then intent; top-k=3 each; mismatch refuse; `embed_ms` / `classify_ms` / `total_ms` on `Prediction` (INIT-004 W1) |
 | Shared pipeline | `intentifier.pipeline.classify_and_log` |
 | Batch | `run_batch` + optional `on_progress`; optional gold; `summary_<run_id>.tsv` |
 | Probe helpers | `intentifier.probes.pick_by_index` / `pick_random` |

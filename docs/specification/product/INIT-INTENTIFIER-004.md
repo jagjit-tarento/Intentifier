@@ -3,7 +3,7 @@
 | Field | Value |
 |-------|-------|
 | **Initiative** | `INIT-INTENTIFIER-004` |
-| **Status** | **Accepted (W0)** — Spec + contracts locked; runtime **Planned** W1–W5 |
+| **Status** | **Accepted (W0)** — Spec + contracts locked; **W1 Done** (Prediction timings); runtime TSV/TUI **Planned** W2–W5 |
 | **delivery_model** | `waves` |
 | **Depends on** | [`INIT-INTENTIFIER-003`](INIT-INTENTIFIER-003.md) (**Done** — hierarchy live) |
 | **Board** | One issue per wave after Spec acceptance |
@@ -79,7 +79,7 @@ One PR per wave. Branch: `feature/INIT-INTENTIFIER-004-w<N>-<slug>`.
 | Wave | Verify focus | Unit focus | Target |
 |------|--------------|------------|--------|
 | **W0** | Docs gate | none (docs) | **Done (this wave)** — INIT Accepted; contracts §5c; as-built Planned; README / AGENTS Active INIT; profile note |
-| **W1** | — | FakeEmbedder + timing fields | `Prediction` + `classify()` fill `embed_ms` / `classify_ms` / `total_ms`; units assert presence, non-negative, `total ≈ embed + classify` |
+| **W1** | — | FakeEmbedder + timing fields | **Done (this wave)** — `Prediction` + `classify()` fill `embed_ms` / `classify_ms` / `total_ms`; units assert presence, non-negative, `total ≈ embed + classify` |
 | **W2** | Domain TSV smoke (or unit) | `append_run` columns | `runs.tsv` header + row include timing cols; `classify_and_log` + batch `append_run` wired |
 | **W3** | TUI type/select/random | Pilot + mocked Prediction | Type / Select / Random show embed + classify timings |
 | **W4** | Batch / `verify_all` scrub | Batch path inherits W1–W2 | Live or SKIP verifies still green; batch rows carry timings |
@@ -151,3 +151,4 @@ Spec ↔ as-built ↔ `tests/README.md` aligned for S1–S6.
 | Ver | Date | Notes |
 |-----|------|-------|
 | 0.1 | 2026-07-23 | **W0 Accepted** — latency observability INIT; contracts §5c locked; runtime Planned W1–W5 |
+| 0.2 | 2026-07-23 | **W1 Done** — `Prediction` / `classify()` `embed_ms` / `classify_ms` / `total_ms`; FakeEmbedder units; classify_ms lock A (ranks + mask/slice) |

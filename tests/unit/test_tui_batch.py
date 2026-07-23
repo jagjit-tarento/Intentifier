@@ -70,6 +70,9 @@ async def test_batch_run_mocked(tmp_path: Path, monkeypatch: pytest.MonkeyPatch)
         intent_id="distance",
         distance=0.1,
         top_k=[("distance", 0.1)],
+        embed_ms=0.0,
+        classify_ms=0.0,
+        total_ms=0.0,
     )
     fake_result = BatchResult(
         run_id="test",

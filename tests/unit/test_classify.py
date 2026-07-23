@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from pathlib import Path
 
 import numpy as np
@@ -129,6 +130,10 @@ def test_classify_picks_capability_then_intent(
     assert pred.top_k[0][0] == "distance"
     assert pred.capability_top_k[0][0] == "navigation"
     assert len(pred.capability_top_k) == 2
+    assert pred.embed_ms >= 0.0
+    assert pred.classify_ms >= 0.0
+    assert pred.total_ms >= 0.0
+    assert math.isclose(pred.total_ms, pred.embed_ms + pred.classify_ms, abs_tol=1e-9)
 
 
 def test_hierarchy_cascade_differs_from_flat(
