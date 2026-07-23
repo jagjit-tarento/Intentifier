@@ -12,6 +12,7 @@ from textual.widgets import Button, Footer, Header, Input, Static
 from intentifier.classify import ClassifyError, Prediction
 from intentifier.config import ConfigError, Settings
 from intentifier.pipeline import classify_and_log
+from intentifier.tui.format_latency import format_latency_ms
 
 
 class TypeScreen(Screen[None]):
@@ -33,6 +34,8 @@ class TypeScreen(Screen[None]):
             yield Static("", id="result-capability-distance")
             yield Static("", id="result-intent")
             yield Static("", id="result-distance")
+            yield Static("", id="result-embed-ms")
+            yield Static("", id="result-classify-ms")
             yield Static("", id="result-top3")
         yield Footer()
 
@@ -78,6 +81,12 @@ class TypeScreen(Screen[None]):
         )
         self.query_one("#result-intent", Static).update(f"predicted_intent: {prediction.intent_id}")
         self.query_one("#result-distance", Static).update(f"distance: {prediction.distance:.6f}")
+        self.query_one("#result-embed-ms", Static).update(
+            f"embed_ms: {format_latency_ms(prediction.embed_ms)}"
+        )
+        self.query_one("#result-classify-ms", Static).update(
+            f"classify_ms: {format_latency_ms(prediction.classify_ms)}"
+        )
         top3 = "; ".join(f"{iid}:{dist:.6f}" for iid, dist in prediction.top_k)
         self.query_one("#result-top3", Static).update(f"top3: {top3}")
         self.query_one("#type-status", Static).update("Done")

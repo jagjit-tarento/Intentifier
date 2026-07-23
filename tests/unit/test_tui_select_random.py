@@ -73,9 +73,9 @@ PREDICTION = Prediction(
     intent_id="distance",
     distance=0.05,
     top_k=[("distance", 0.05)],
-    embed_ms=0.0,
-    classify_ms=0.0,
-    total_ms=0.0,
+    embed_ms=12.3,
+    classify_ms=0.045,
+    total_ms=12.345,
 )
 
 
@@ -127,6 +127,8 @@ async def test_select_classify_mocked(tmp_path: Path, monkeypatch: pytest.Monkey
         assert "Done" in str(screen.query_one("#select-status").render())
         assert "navigation" in str(screen.query_one("#result-capability").render())
         assert "distance" in str(screen.query_one("#result-intent").render())
+        assert "embed_ms: 12.3 ms" in str(screen.query_one("#result-embed-ms").render())
+        assert "classify_ms: 0.045 ms" in str(screen.query_one("#result-classify-ms").render())
         rows = (tmp_path / "results" / "runs.tsv").read_text(encoding="utf-8").splitlines()
         assert len(rows) == 2
         assert "\tselect\t" in rows[1]
@@ -163,6 +165,8 @@ async def test_random_classify_mocked(tmp_path: Path, monkeypatch: pytest.Monkey
         assert "Done" in str(screen.query_one("#random-status").render())
         assert "picked:" in str(screen.query_one("#picked-probe").render())
         assert "navigation" in str(screen.query_one("#result-capability").render())
+        assert "embed_ms: 12.3 ms" in str(screen.query_one("#result-embed-ms").render())
+        assert "classify_ms: 0.045 ms" in str(screen.query_one("#result-classify-ms").render())
         rows = (tmp_path / "results" / "runs.tsv").read_text(encoding="utf-8").splitlines()
         assert len(rows) == 2
         assert "\trandom\t" in rows[1]

@@ -2,7 +2,7 @@
 
 Feature map and verify inventory for Intentifier. Must stay aligned with [as-built](../docs/specification/as-built/implementation-status.md).
 
-**Initiatives:** [INIT-INTENTIFIER-001](../docs/specification/product/INIT-INTENTIFIER-001.md) (domain — **Done**) · [INIT-INTENTIFIER-002](../docs/specification/product/INIT-INTENTIFIER-002.md) (TUI — **Done**) · [INIT-INTENTIFIER-003](../docs/specification/product/INIT-INTENTIFIER-003.md) (capability→intent — **Done**) · [INIT-INTENTIFIER-004](../docs/specification/product/INIT-INTENTIFIER-004.md) (latency — W0–W2 Done; TUI Planned W3+)
+**Initiatives:** [INIT-INTENTIFIER-001](../docs/specification/product/INIT-INTENTIFIER-001.md) (domain — **Done**) · [INIT-INTENTIFIER-002](../docs/specification/product/INIT-INTENTIFIER-002.md) (TUI — **Done**) · [INIT-INTENTIFIER-003](../docs/specification/product/INIT-INTENTIFIER-003.md) (capability→intent — **Done**) · [INIT-INTENTIFIER-004](../docs/specification/product/INIT-INTENTIFIER-004.md) (latency — W0–W3 Done; verify Planned W4+)
 
 ## Layout
 
@@ -64,6 +64,7 @@ poetry run python -m tests.verify.verify_all
 | TUI Batch progress + summary | `test_tui_batch.py` | `verify_tui_batch_summary` | `VERIFY_HF=0` SKIP |
 | TSV predicted_capability | `test_logging_tsv.py`, `test_pipeline.py` | via TUI / batch verifies | none (INIT-003 W4) |
 | TSV embed/classify/total_ms | `test_logging_tsv.py`, `test_pipeline.py` | deferred to W4 (unit-first W2) | none (INIT-004 W2) |
+| TUI embed/classify timing display | `test_format_latency.py`, `test_tui_type.py`, `test_tui_select_random.py` | deferred to W4 (Pilot-first W3) | none (INIT-004 W3) |
 | Gold → capability | `test_batch_summary.py` (`expected_capability`) | — | none (INIT-003 W5) |
 
 ## Verify inventory

@@ -65,9 +65,9 @@ async def test_type_classify_mocked(tmp_path: Path, monkeypatch: pytest.MonkeyPa
         intent_id="distance",
         distance=0.05,
         top_k=[("distance", 0.05)],
-        embed_ms=0.0,
-        classify_ms=0.0,
-        total_ms=0.0,
+        embed_ms=12.3,
+        classify_ms=0.045,
+        total_ms=12.345,
     )
 
     def fake_classify_and_log(text, input_mode, settings, **kwargs):
@@ -116,6 +116,8 @@ async def test_type_classify_mocked(tmp_path: Path, monkeypatch: pytest.MonkeyPa
         assert "0.040000" in str(screen.query_one("#result-capability-distance").render())
         assert "distance" in str(screen.query_one("#result-intent").render())
         assert "0.050000" in str(screen.query_one("#result-distance").render())
+        assert "embed_ms: 12.3 ms" in str(screen.query_one("#result-embed-ms").render())
+        assert "classify_ms: 0.045 ms" in str(screen.query_one("#result-classify-ms").render())
         assert "distance:0.050000" in str(screen.query_one("#result-top3").render())
         assert "Done" in str(screen.query_one("#type-status").render())
 

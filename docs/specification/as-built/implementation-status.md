@@ -23,7 +23,7 @@
 | Gold → capability derivation (`expected_capability`) | **Done** | INIT-003 W5 |
 | Embed / classify latency on `Prediction` | **Done** | INIT-004 W1 |
 | Latency columns on `runs.tsv` | **Done** | INIT-004 W2 |
-| TUI Type / Select / Random show timings | **Planned** | INIT-004 W3 |
+| TUI Type / Select / Random show timings | **Done** | INIT-004 W3 |
 | Batch rows carry timing columns | **Done** | INIT-004 W2 (shared append; W4 scrub) |
 
 ## Verification matrix
@@ -47,11 +47,11 @@
 | Home status embedder/model | yes | yes | INIT-002 W5 |
 | Embed / classify latency (`Prediction`) | yes | no | INIT-004 W1; FakeEmbedder units |
 | `runs.tsv` embed_ms / classify_ms / total_ms | yes | no | INIT-004 W2; unit roundtrip; live asserts deferred W4 |
-| TUI timing display | no | no | INIT-004 Planned W3 |
+| TUI timing display | yes | no | INIT-004 W3; Pilot + format_latency_ms; live labels deferred W4 |
 
 ## Testing harness
 
-Domain: [`INIT-INTENTIFIER-001`](../product/INIT-INTENTIFIER-001.md). Surface: [`INIT-INTENTIFIER-002`](../product/INIT-INTENTIFIER-002.md) (**Done** on `main`). Hierarchy: [`INIT-INTENTIFIER-003`](../product/INIT-INTENTIFIER-003.md) (**Done**). Latency: [`INIT-INTENTIFIER-004`](../product/INIT-INTENTIFIER-004.md) (**W0–W2 Done**; TUI Planned W3+). Feature map: [`tests/README.md`](../../../tests/README.md).
+Domain: [`INIT-INTENTIFIER-001`](../product/INIT-INTENTIFIER-001.md). Surface: [`INIT-INTENTIFIER-002`](../product/INIT-INTENTIFIER-002.md) (**Done** on `main`). Hierarchy: [`INIT-INTENTIFIER-003`](../product/INIT-INTENTIFIER-003.md) (**Done**). Latency: [`INIT-INTENTIFIER-004`](../product/INIT-INTENTIFIER-004.md) (**W0–W3 Done**; verify scrub Planned W4+). Feature map: [`tests/README.md`](../../../tests/README.md).
 
 | Item | Value |
 |------|-------|
