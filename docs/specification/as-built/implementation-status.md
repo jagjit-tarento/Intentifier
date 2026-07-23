@@ -51,7 +51,7 @@
 
 ## Testing harness
 
-Domain: [`INIT-INTENTIFIER-001`](../product/INIT-INTENTIFIER-001.md). Surface: [`INIT-INTENTIFIER-002`](../product/INIT-INTENTIFIER-002.md) (**Done** on `main`). Hierarchy: [`INIT-INTENTIFIER-003`](../product/INIT-INTENTIFIER-003.md) (**Done**). Latency: [`INIT-INTENTIFIER-004`](../product/INIT-INTENTIFIER-004.md) (**W0–W4 Done**; close Planned W5). Feature map: [`tests/README.md`](../../../tests/README.md).
+Domain: [`INIT-INTENTIFIER-001`](../product/INIT-INTENTIFIER-001.md). Surface: [`INIT-INTENTIFIER-002`](../product/INIT-INTENTIFIER-002.md) (**Done** on `main`). Hierarchy: [`INIT-INTENTIFIER-003`](../product/INIT-INTENTIFIER-003.md) (**Done**). Latency: [`INIT-INTENTIFIER-004`](../product/INIT-INTENTIFIER-004.md) (**Done** — W5 close). Feature map: [`tests/README.md`](../../../tests/README.md).
 
 | Item | Value |
 |------|-------|
@@ -83,6 +83,6 @@ Domain: [`INIT-INTENTIFIER-001`](../product/INIT-INTENTIFIER-001.md). Surface: [
 | Soft capability re-rank / ML classifier heads | Deferred past INIT-003 (hard hierarchy only) |
 | Abstain / weak-margin thresholds | Optional polish; not required for INIT-003 S-criteria |
 | Live full-bank MiniLM S6 paraphrase | Not required — S6 satisfied by FakeEmbedder cascade gold fixture (W3/W5) |
-| Latency aggregates in `summary_*.tsv` | Optional polish; not required for INIT-004 S-criteria |
+| Latency aggregates in `summary_*.tsv` | Confirmed skip in INIT-004 W5; not required for S-criteria |
 | Separate timing log file / OTel | Out of INIT-004 — timings live on `runs.tsv` only |
 | Absolute latency SLOs in CI | Out of INIT-004 |

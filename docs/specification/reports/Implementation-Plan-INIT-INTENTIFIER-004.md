@@ -1,19 +1,19 @@
 ---
-goal: INIT-INTENTIFIER-004 — W4 verify_all scrub + live timing presence asserts
+goal: INIT-INTENTIFIER-004 — W5 close-out / ground-spec Done
 initiative: INIT-INTENTIFIER-004
-status: Planned
+status: Done
 date_created: 2026-07-23
 updated: 2026-07-23
-active_wave: W4
+active_wave: none
 source_spec: docs/specification/product/INIT-INTENTIFIER-004.md
 feasibility_report: docs/specification/reports/Feasibility-Report-INIT-INTENTIFIER-004.md
 ---
 
 # Implementation plan — INIT-INTENTIFIER-004
 
-**Product lock:** W0–W4 **Done** (Spec; Prediction; TSV; TUI; verify presence). Close-out / ground-spec remain **W5**.
+**Product lock:** W0–W5 **Done** — Spec; Prediction; TSV; TUI; verify presence; close / ground-spec.
 
-**Active slice:** **W4 complete** — next expand W5 when closing.
+**Active slice:** **none** — initiative closed.
 
 | Prior wave | Tip (approx) | Status |
 |------------|--------------|--------|
@@ -21,26 +21,25 @@ feasibility_report: docs/specification/reports/Feasibility-Report-INIT-INTENTIFI
 | W1 | `31de4d7` | Done — Prediction timings |
 | W2 | `63dc611` | Done — `runs.tsv` timing columns |
 | W3 | `e3f06b6` | Done — TUI timing display |
-| W4 | (this PR) | **Done** — verify presence asserts |
-| W5 | — | Stub |
+| W4 | `8a2a25b` | Done — verify presence asserts |
+| W5 | (this PR) | **Done** — close / ground-spec |
 
-### W4 locked decisions (feasibility defaults)
+### W5 locked decisions (feasibility defaults)
 
 | Topic | Decision |
 |-------|----------|
-| Product code | **No** `src/` changes unless verify exposes a bug |
-| Live asserts | **Yes** — presence-only (not scrub-without-asserts) |
-| TSV header | Assert `embed_ms`, `classify_ms`, and `total_ms` in header for verifies that already check `runs.tsv` header |
-| TUI labels | Assert `embed_ms:` and `classify_ms:` substrings on Type / Select / Random result widgets |
-| Absolute ms | **Forbidden** — no numeric latency budgets |
-| `verify_tui_batch_summary` | **No** timing asserts (script does not read `runs.tsv` header today) |
+| Product `src/` | **No** changes unless ground-spec finds a bug |
+| New verifies / units | **None** — re-run existing gate only |
+| Absolute ms | **Forbidden** |
+| Cold-start README | **Include** one-liner in root `README.md` (cheap; contracts already state warm-up ∈ `embed_ms`) |
+| Summary latency aggregates | **Skip** — leave as-built Deferred; no `SummaryRow` fields |
+| Prediction `live-verified` | **Leave `no`** (unit-owned; note W1 in matrix) |
+| Ground report file | **Inline only** — S1–S6 Met table on INIT (INIT-003 style); no separate `Ground-Report-*.md` |
+| Batch TUI per-probe timings | **Out of scope** |
+| Contracts §5c | **No** amend unless drift found (already live) |
 | Required gate | `make check && make test && VERIFY_HF=0 poetry run python -m tests.verify.verify_all` |
-| HF live | **Optional** — do not block W4 Done on MiniLM |
-| As-built | Flip latency TSV + TUI matrix to `live-verified=skip-or-pass`; note W4 |
-| Feature map | Replace “deferred to W4” with verify script names / PASS-or-SKIP |
-| INIT | W4 Done revision; Status remains not fully **Done** (W5) |
-| Branch | `feature/INIT-INTENTIFIER-004-w4-batch-verify` from W3 tip `e3f06b6` |
-| Out of W4 | Batch TUI timing widgets; INIT Status Done; ground-spec; cold-start README (W5) |
+| HF live | **Optional** |
+| Branch | `feature/INIT-INTENTIFIER-004-w5-close` from W4 tip `8a2a25b` |
 
 ---
 
@@ -48,93 +47,82 @@ feasibility_report: docs/specification/reports/Feasibility-Report-INIT-INTENTIFI
 
 | ID | Source | Summary | Feasibility | Wave |
 |----|--------|---------|-------------|------|
-| REQ-W0–W3 | — | Spec + Prediction + TSV + TUI | — | **Done** |
-| REQ-W4-01 | SF1 / S4 | Batch + TUI verifies assert timing cols in `runs.tsv` header | SF1 | W4 |
-| REQ-W4-02 | SF1 / S3 | Type + Select/Random verifies assert `embed_ms:` / `classify_ms:` labels | SF1 | W4 |
-| REQ-W4-03 | W4 row / SF2 | `verify_all` green under `VERIFY_HF=0` | SF2 | W4 |
-| REQ-W4-04 | G2 | As-built matrix live columns + feature map updated | G2 | W4 |
-| REQ-W4-05 | Docs | INIT W4 Done revision (not initiative Done) | G3 | W4 |
-| REQ-W4-06 | Gate | Full W4 gate command green | SF2 | W4 |
+| REQ-W0–W4 | — | Spec + Prediction + TSV + TUI + verify presence | — | **Done** |
+| REQ-W5-01 | S1–S5 / A1 | Document S1–S5 **Met** (no re-implementation) | A1 | **Done** |
+| REQ-W5-02 | S6 / SF2 | INIT Status **Done**; as-built marks INIT-004 Done | SF2 | **Done** |
+| REQ-W5-03 | Ground-spec | Spec ↔ as-built ↔ `tests/README.md` aligned for S1–S6 | A3 | **Done** |
+| REQ-W5-04 | SF2 | Flip AGENTS / spec README / profile Active INIT → Done (pointer only) | SF2 | **Done** |
+| REQ-W5-05 | G1 / lock | README cold-start + timing visibility one-liner | G1 | **Done** |
+| REQ-W5-06 | G2 / lock | Confirm summary latency aggregates **skipped** (Deferred retained) | G2 | **Done** |
+| REQ-W5-07 | V1 / S6 | Full W5 gate green under `VERIFY_HF=0` | V1 | **Done** |
 
 ---
 
 ## 2. Implementation phases
 
-### Phase W0–W3 — **DONE**
+### Phase W0–W4 — **DONE**
 
-Not re-executed. W3 tip `e3f06b6`: timings on Prediction, `runs.tsv`, and Type/Select/Random UI.
+Not re-executed. W4 tip `8a2a25b`: timings on Prediction, `runs.tsv`, Type/Select/Random UI, and verify presence asserts.
 
 ---
 
-### Phase W4 — Verify scrub + live presence asserts (**DONE**)
+### Phase W5 — Close-out / ground-spec (**DONE**)
 
-**GOAL-W4:** Existing verifies prove timing **fields present** (TSV header and/or TUI labels) under SKIP-or-PASS; as-built live columns flip; `verify_all` green. **No** initiative close.
+**GOAL-W5:** Initiative Status **Done**; S1–S6 documented Met; router docs flipped; cold-start README landed; summary latency skip confirmed; gate green. **No** new timing product features.
 
-**Branch:** `feature/INIT-INTENTIFIER-004-w4-batch-verify` (from `e3f06b6`).
+**Branch:** `feature/INIT-INTENTIFIER-004-w5-close` (from `8a2a25b`).
 
 | Task | Description | Done when | Branch |
 |------|-------------|-----------|--------|
-| TASK-W4-01 | `verify_batch_benchmark_tsv`: after capability header check, require `embed_ms`, `classify_ms`, `total_ms` in header | FAIL message if missing; PASS path unchanged otherwise | w4 |
-| TASK-W4-02 | `verify_tui_type_classify`: assert `embed_ms:` / `classify_ms:` on result widgets; assert three timing cols in TSV header | Same | w4 |
-| TASK-W4-03 | `verify_tui_select_random`: same for select + random screens + TSV header | Same | w4 |
-| TASK-W4-04 | Confirm `verify_tui_batch_summary` unchanged (no `runs.tsv` header read) | No edit unless plan changes | w4 |
-| TASK-W4-05 | As-built: latency TSV + TUI rows `live-verified=skip-or-pass`; harness note W4 | Rows accurate | w4 |
-| TASK-W4-06 | `tests/README.md`: feature-map verify column points at scripts; drop “deferred to W4” | Aligned | w4 |
-| TASK-W4-07 | INIT: W4 Done revision; Status still open for W5 | Docs accurate | w4 |
-| TASK-W4-08 | Gate | Commands below green | w4 |
+| TASK-W5-01 | Cut branch from W4 tip | `feature/INIT-INTENTIFIER-004-w5-close` exists @ `8a2a25b`+ | w5 |
+| TASK-W5-02 | INIT: Status **Done**; W5 row Done; Success criteria S1–S6 **Met** table (mirror INIT-003); Ground-spec note; revision 0.6 | Docs accurate | w5 |
+| TASK-W5-03 | As-built: harness line INIT-004 **Done**; retain Deferred summary latency / OTel / SLOs; optional note “W5 close” | Rows accurate | w5 |
+| TASK-W5-04 | `tests/README.md`: initiative line latency **Done** (drop “close Planned W5”) | Aligned | w5 |
+| TASK-W5-05 | `AGENTS.md`: Active INIT → none / latest closed INIT-004 **Done** (pointer only; **no** initiative block) | Aligned | w5 |
+| TASK-W5-06 | `docs/specification/README.md` + `00-service-profile.md`: INIT-004 **Done** | Aligned | w5 |
+| TASK-W5-07 | Root `README.md`: one cold-start sentence (`embed_ms` may include model warm-up on first call) + mention Type/Select/Random show embed/classify timings | Present | w5 |
+| TASK-W5-08 | Confirm no `src/` / contracts edits unless bug | Diff is docs (+ plan) only | w5 |
+| TASK-W5-09 | Gate | Commands below green | w5 |
+| TASK-W5-10 | WorkManifest: W5 Done; `active_wave` cleared / status complete | Plan updated | w5 |
 
-#### Assert sketch (presence-only)
+#### Ground-spec checklist (inline)
 
-```text
-# TSV header (batch / type / select-random verifies):
-for col in ("embed_ms", "classify_ms", "total_ms"):
-    if col not in header_line:
-        FAIL(f"missing {col} in header")
+| ID | Criterion | Evidence to cite in INIT Met column |
+|----|-----------|-------------------------------------|
+| S1 | Prediction timings | `classify.py` + `test_classify.py` |
+| S2 | `total_ms` sum invariant | FakeEmbedder units |
+| S3 | TUI display | widgets + Pilot + `verify_tui_*` labels |
+| S4 | `runs.tsv` cols | `append_run` + header asserts |
+| S5 | Batch parity | shared `append_run` + `verify_batch_benchmark_tsv` |
+| S6 | Gate + as-built Done | this PR gate + as-built harness |
 
-# TUI widgets (type / select / random):
-if "embed_ms:" not in str(screen.query_one("#result-embed-ms").render()):
-    FAIL(...)
-if "classify_ms:" not in str(screen.query_one("#result-classify-ms").render()):
-    FAIL(...)
-# Do NOT parse or bound the numeric ms value.
-```
-
-#### Files (W4)
+#### Files (W5)
 
 | ID | Path | Action |
 |----|------|--------|
-| FILE-W4-01 | `tests/verify/verify_batch_benchmark_tsv.py` | edit — timing header asserts |
-| FILE-W4-02 | `tests/verify/verify_tui_type_classify.py` | edit — labels + TSV header |
-| FILE-W4-03 | `tests/verify/verify_tui_select_random.py` | edit — labels + TSV header |
-| FILE-W4-04 | `docs/specification/as-built/implementation-status.md` | edit — live columns + notes |
-| FILE-W4-05 | `tests/README.md` | edit — feature map |
-| FILE-W4-06 | `docs/specification/product/INIT-INTENTIFIER-004.md` | edit — W4 Done revision |
-| FILE-W4-07 | `docs/specification/reports/Implementation-Plan-INIT-INTENTIFIER-004.md` | WorkManifest W4 |
+| FILE-W5-01 | `docs/specification/product/INIT-INTENTIFIER-004.md` | edit — Status Done; S Met; W5 Done; rev 0.6 |
+| FILE-W5-02 | `docs/specification/as-built/implementation-status.md` | edit — INIT-004 Done; Deferred confirm |
+| FILE-W5-03 | `tests/README.md` | edit — initiative Done |
+| FILE-W5-04 | `AGENTS.md` | edit — Active INIT pointer |
+| FILE-W5-05 | `docs/specification/README.md` | edit — product + Active initiative |
+| FILE-W5-06 | `docs/specification/product/00-service-profile.md` | edit — INIT-004 Done |
+| FILE-W5-07 | `README.md` | edit — cold-start + timing visibility |
+| FILE-W5-08 | `docs/specification/reports/Implementation-Plan-INIT-INTENTIFIER-004.md` | edit — this phase / WorkManifest |
 
-**Out of W4:** `src/` product changes (unless bugfix); Batch TUI timing widgets; `verify_tui_batch_summary` timing asserts; INIT Status **Done**; ground-spec; cold-start README; absolute ms checks.
+**Out of W5:** `src/` feature work; new verifies; summary latency columns; Batch TUI timings; absolute ms SLOs; separate Ground-Report file; contracts churn; AGENTS initiative *blocks*.
 
-#### Tests (W4)
+#### Tests (W5)
 
 | ID | Layer | Command | Proves |
 |----|-------|---------|--------|
-| TEST-W4-U | unit | `make test` | no regressions (no new units required) |
-| TEST-W4-V | verify | `VERIFY_HF=0 poetry run python -m tests.verify.verify_all` | SKIP/PASS; timing asserts run on HF scripts only when not SKIP — under HF=0 those scripts SKIP before asserts (acceptable); when HF enabled, asserts fire |
-| TEST-W4-G | gate | `make check && make test && VERIFY_HF=0 poetry run python -m tests.verify.verify_all` | REQ-W4-06 |
-| TEST-W4-V-opt | verify optional | `poetry run python -m tests.verify.verify_all` (HF on) | live PASS if env allows |
+| TEST-W5-U | unit | `make test` | no regressions (no new units) |
+| TEST-W5-V | verify | `VERIFY_HF=0 poetry run python -m tests.verify.verify_all` | SKIP/PASS green |
+| TEST-W5-G | gate | `make check && make test && VERIFY_HF=0 poetry run python -m tests.verify.verify_all` | REQ-W5-07 / S6 |
+| TEST-W5-V-opt | verify optional | `poetry run python -m tests.verify.verify_all` (HF on) | live PASS if env allows |
 
-**Note on SKIP:** Under `VERIFY_HF=0`, HF-gated verifies exit early with SKIP and never hit new asserts. That still satisfies “SKIP verifies still green.” Presence asserts are exercised whenever `VERIFY_HF` enables those scripts (optional) and remain correct for future HF runs.
-
-**Overlap:** Assert **presence** of column names / label prefixes only. Do not re-assert cosine, hierarchy, format_latency math, or ms magnitudes.
+**Overlap:** Do not add cosine / hierarchy / absolute-ms asserts in the close PR.
 
 **PR checklist:** Initiative `INIT-INTENTIFIER-004`; Spec `docs/specification/product/INIT-INTENTIFIER-004.md`; Verify: `make check && make test && VERIFY_HF=0 poetry run python -m tests.verify.verify_all`.
-
----
-
-### Phase W5 — STUB
-
-| Wave | Goal |
-|------|------|
-| W5 | Close-out / ground-spec; INIT Status **Done**; optional cold-start README; summary latency skip confirmed |
 
 ---
 
@@ -142,9 +130,9 @@ if "classify_ms:" not in str(screen.query_one("#result-classify-ms").render()):
 
 | ID | Dependency | Blocks |
 |----|------------|--------|
-| DEP-W3 | TUI widgets + TSV cols @ `e3f06b6` | Live presence asserts |
-| DEP-branch | `feature/INIT-INTENTIFIER-004-w4-batch-verify` | Clean W4 PR |
-| DEP-W5 | W4 live matrix flipped | Initiative Done / ground-spec |
+| DEP-W4 | Verify presence @ `8a2a25b` | S3–S5 live evidence |
+| DEP-branch | `feature/INIT-INTENTIFIER-004-w5-close` | Clean close PR |
+| DEP-gate | TEST-W5-G green | S6 Met |
 
 ---
 
@@ -152,21 +140,23 @@ if "classify_ms:" not in str(screen.query_one("#result-classify-ms").render()):
 
 | ID | Risk | Mitigation |
 |----|------|------------|
-| RISK-01 | Absolute ms creep into verify | Explicit forbidden in lock table |
-| RISK-02 | Scope creep to INIT Done / Batch UI | Out-of-W4; W5 owns Done |
-| RISK-03 | HF=0 never executes new asserts | Documented; optional HF run; asserts ready for live |
-| RISK-04 | Stale results dir | Verifies already use temp/results isolation |
+| RISK-01 | Scope creep to summary latency / Batch UI | Locked skip / out of scope |
+| RISK-02 | Stale Active INIT pointers | TASK-W5-04…06 checklist |
+| RISK-03 | Absolute ms creep | Forbidden; no verify edits |
+| RISK-04 | Treating cold-start as blocking product code | README only; contracts already cover |
 
 ---
 
-## 5. Out of scope (W4)
+## 5. Out of scope (W5)
 
 - Product `src/` feature work (unless bugfix)
-- Batch screen timing display
-- Timing asserts in `verify_tui_batch_summary`
-- INIT Status **Done** / `/ground-spec` (W5)
-- Cold-start README one-liner (W5)
-- Absolute latency SLOs
+- New unit or verify modules
+- Latency aggregates in `summary_*.tsv`
+- Batch screen per-probe timing widgets
+- Absolute latency SLOs / CI fail-on-slow
+- Separate `Ground-Report-*.md`
+- Soft re-rank / ML heads / abstain (still deferred past INIT-003)
+- Amending contracts §5c without drift
 
 ---
 
@@ -176,8 +166,8 @@ if "classify_ms:" not in str(screen.query_one("#result-classify-ms").render()):
 initiative: INIT-INTENTIFIER-004
 delivery_model: waves
 codebase: Intentifier
-status: planned
-active_wave: W5
+status: done
+active_wave: none
 waves:
   - id: W0
     tip: "9321de7"
@@ -193,6 +183,7 @@ waves:
     branch: feature/INIT-INTENTIFIER-004-w3-tui-timing
     status: done
   - id: W4
+    tip: "8a2a25b"
     title: "[W4] verify_all scrub + timing presence asserts"
     branch: feature/INIT-INTENTIFIER-004-w4-batch-verify
     status: done
@@ -200,7 +191,7 @@ waves:
   - id: W5
     title: "[W5] Close-out / ground-spec"
     branch: feature/INIT-INTENTIFIER-004-w5-close
-    status: stub
+    status: done
     depends_on: [W4]
 ```
 
@@ -210,13 +201,13 @@ waves:
 
 | Check | Status | Notes |
 |-------|--------|-------|
-| P1 Every wave/section ≥1 REQ | PASS | REQ-W4-01…06; W0–W3 Done |
-| P2 Every REQ ≥1 TASK | PASS | TASK-W4-01…08 |
-| P3 Every TASK has FILE paths | PASS | FILE-W4-01…07 |
+| P1 Every wave/section ≥1 REQ | PASS | REQ-W5-01…07; W0–W4 Done |
+| P2 Every REQ ≥1 TASK | PASS | TASK-W5-01…10 |
+| P3 Every TASK has FILE paths | PASS | FILE-W5-01…08 (docs) |
 | P4 Every TASK has done when | PASS | Observable criteria |
-| P5 Test TASKs name commands | PASS | TEST-W4-U/V/G (+ optional HF) |
-| P6 No scope beyond INIT | PASS | Done/ground-spec deferred W5 |
-| P7 Feasibility blockers addressed | PASS | SF1 asserts yes; SF2 HF=0 required; SF3 branch; three cols; skip batch TUI verify |
+| P5 Test TASKs name commands | PASS | TEST-W5-U/V/G (+ optional HF) |
+| P6 No scope beyond INIT | PASS | No src/summary/Batch UI |
+| P7 Feasibility blockers addressed | PASS | Plan expanded; cold-start include; summary skip; HF=0 gate; branch tip |
 | P8 Wave order / deps | PASS | DEP + WorkManifest |
-| P9 As-built in same PR | PASS | TASK-W4-05 |
-| P10 Self-contained for fresh agent | PASS | Assert sketch + SKIP note + gate |
+| P9 As-built in same PR | PASS | TASK-W5-03 |
+| P10 Self-contained for fresh agent | PASS | Locks + ground-spec checklist + gate |

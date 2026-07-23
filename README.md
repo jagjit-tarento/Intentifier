@@ -23,7 +23,7 @@ poetry run intentifier
 # or: poetry run python -m intentifier
 ```
 
-Home shows embedder/model status. **Type** (`t`) / **Select** (`s`) / **Random** (`r`) / **Batch** (`b`): classify/batch writes `results/runs.tsv` (+ `summary_*` for batch) including **predicted_capability** and **predicted_intent**. Type/Select/Random result panes show both. Select uses the sentence bank list; Random requires an integer seed; Batch shows `i/n` progress and overall accuracy when gold is present. Precompute artifacts first. Press `q` to quit.
+Home shows embedder/model status. **Type** (`t`) / **Select** (`s`) / **Random** (`r`) / **Batch** (`b`): classify/batch writes `results/runs.tsv` (+ `summary_*` for batch) including **predicted_capability**, **predicted_intent**, and **embed_ms** / **classify_ms** / **total_ms**. Type/Select/Random result panes show capability, intent, and embed/classify timings. The first probe embed may include model warm-up inside `embed_ms` (no special-case exclusion). Select uses the sentence bank list; Random requires an integer seed; Batch shows `i/n` progress and overall accuracy when gold is present. Precompute artifacts first. Press `q` to quit.
 
 ## Precompute
 

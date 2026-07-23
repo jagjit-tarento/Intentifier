@@ -3,7 +3,7 @@
 | Field | Value |
 |-------|-------|
 | **Initiative** | `INIT-INTENTIFIER-004` |
-| **Status** | **Accepted (W0)** — Spec + contracts locked; **W1–W4 Done** (Prediction + TSV + TUI + verify presence); close/ground-spec **Planned** W5 |
+| **Status** | **Done** — W0–W5 landed; embed / classify latency live (`Prediction`, `runs.tsv`, TUI, verify presence) |
 | **delivery_model** | `waves` |
 | **Depends on** | [`INIT-INTENTIFIER-003`](INIT-INTENTIFIER-003.md) (**Done** — hierarchy live) |
 | **Board** | One issue per wave after Spec acceptance |
@@ -49,7 +49,7 @@ Engineers comparing embedders (`hf` vs `openai_compat`) and models cannot see ho
 | Column placement | After `correct` (end of row) — minimizes mid-schema churn |
 | Upgrade note | Delete or rename existing `results/runs.tsv` so the new header is written (same rule as INIT-003 capability cols) |
 | Cold start | Wall clock includes model warm-up when it occurs inside `embed_texts`; document in TUI/help or README one-liner — **do not** special-case “exclude first call” in v1 of this INIT |
-| Batch summary | **No** required latency aggregates in `summary_*.tsv` this INIT (optional polish only if cheap in W5) |
+| Batch summary | **No** latency aggregates in `summary_*.tsv` this INIT — **confirmed skip** in W5 (Deferred) |
 | Gold / accuracy | Unchanged |
 | ADR | **None** — contracts + this INIT suffice |
 
@@ -83,7 +83,7 @@ One PR per wave. Branch: `feature/INIT-INTENTIFIER-004-w<N>-<slug>`.
 | **W2** | Domain TSV smoke (or unit) | `append_run` columns | **Done (this wave)** — `runs.tsv` header + row include timing cols; `classify_and_log` + batch `append_run` wired |
 | **W3** | TUI type/select/random | Pilot + mocked Prediction | **Done (this wave)** — Type / Select / Random show embed + classify timings |
 | **W4** | Batch / `verify_all` scrub | Batch path inherits W1–W2 | **Done (this wave)** — Live or SKIP verifies still green; presence asserts for timing cols/labels |
-| **W5** | Close-out | optional polish | As-built **Done**; S-criteria met; `/ground-spec`; optional README cold-start note / summary latency skip confirmed |
+| **W5** | Close-out | optional polish | **Done (this wave)** — as-built **Done**; S1–S6 Met; `/ground-spec`; README cold-start note; summary latency skip confirmed |
 
 ### Unit vs verify ownership
 
@@ -100,18 +100,18 @@ One PR per wave. Branch: `feature/INIT-INTENTIFIER-004-w<N>-<slug>`.
 
 ## Success criteria
 
-| ID | Criterion |
-|----|-----------|
-| S1 | `classify()` / `Prediction` expose `embed_ms`, `classify_ms`, `total_ms` on success |
-| S2 | `total_ms` equals `embed_ms + classify_ms` within normal float tolerance |
-| S3 | Type / Select / Random TUI show embed and classify timings after a successful classify |
-| S4 | `runs.tsv` includes `embed_ms`, `classify_ms`, `total_ms` on every appended row (type/select/random/batch) |
-| S5 | Batch probe rows carry the same timing columns (shared append path) |
-| S6 | `make check && make test && verify_all` green; as-built marks INIT-004 Done |
+| ID | Criterion | Status (W5) |
+|----|-----------|-------------|
+| S1 | `classify()` / `Prediction` expose `embed_ms`, `classify_ms`, `total_ms` on success | **Met** — `classify.py` + `tests/unit/test_classify.py` |
+| S2 | `total_ms` equals `embed_ms + classify_ms` within normal float tolerance | **Met** — FakeEmbedder units |
+| S3 | Type / Select / Random TUI show embed and classify timings after a successful classify | **Met** — widgets + Pilot + `verify_tui_type_classify` / `verify_tui_select_random` labels |
+| S4 | `runs.tsv` includes `embed_ms`, `classify_ms`, `total_ms` on every appended row (type/select/random/batch) | **Met** — `append_run` + header asserts in batch/TUI verifies |
+| S5 | Batch probe rows carry the same timing columns (shared append path) | **Met** — shared `append_run` + `verify_batch_benchmark_tsv` |
+| S6 | `make check && make test && verify_all` green; as-built marks INIT-004 Done | **Met** in W5 close PR |
 
 ### Ground-spec (W5)
 
-Spec ↔ as-built ↔ `tests/README.md` aligned for S1–S6.
+Spec ↔ as-built ↔ `tests/README.md` aligned for S1–S6. Latency observability closed; summary aggregates / OTel / absolute SLOs remain deferred or out of scope.
 
 ---
 
@@ -155,3 +155,4 @@ Spec ↔ as-built ↔ `tests/README.md` aligned for S1–S6.
 | 0.3 | 2026-07-23 | **W2 Done** — `runs.tsv` timing columns; pipeline + batch pass-through; unit-first |
 | 0.4 | 2026-07-23 | **W3 Done** — Type/Select/Random show embed/classify via `format_latency_ms`; Pilot units |
 | 0.5 | 2026-07-23 | **W4 Done** — verify presence asserts for timing header/labels; `verify_all` scrub |
+| 0.6 | 2026-07-23 | **W5 Done** — Status Done; ground-spec S1–S6; README cold-start; summary latency skip confirmed |
