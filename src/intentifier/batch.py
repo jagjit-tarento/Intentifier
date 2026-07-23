@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
+from intentifier.artifacts import ArtifactBundle
 from intentifier.classify import Prediction, classify
 from intentifier.config import Settings
 from intentifier.data.gold import GoldMap
@@ -157,6 +158,7 @@ def run_batch(
     artifacts_dir: Path | None = None,
     intents_path: Path | None = None,
     embedder=None,
+    bundle: ArtifactBundle | None = None,
     on_progress: ProgressCallback | None = None,
 ) -> BatchResult:
     """Classify each sentence, append runs.tsv, write summary_<run_id>.tsv.
@@ -180,6 +182,7 @@ def run_batch(
             artifacts_dir=art_dir,
             intents_path=intents,
             embedder=active,
+            bundle=bundle,
         )
         gold_intent, correct = resolve_gold_and_correct(text, prediction.intent_id, gold_map)
         runs_path = append_run(

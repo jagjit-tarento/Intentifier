@@ -8,7 +8,7 @@ from time import perf_counter
 
 import numpy as np
 
-from intentifier.artifacts import hash_intents_file, load_artifacts
+from intentifier.artifacts import ArtifactBundle, hash_intents_file, load_artifacts
 from intentifier.compare.factory import build_comparison_engine
 from intentifier.config import Settings
 from intentifier.embedders.factory import build_embedder
@@ -84,6 +84,7 @@ def classify(
     intents_path: Path | None = None,
     top_k: int = 3,
     embedder=None,
+    bundle: ArtifactBundle | None = None,
 ) -> Prediction:
     """Embed probe; pick capability then intent within that capability.
 
@@ -93,15 +94,20 @@ def classify(
     Timing (INIT-004): ``embed_ms`` wraps probe ``embed_texts`` only;
     ``classify_ms`` wraps capability rank through intent rank (including mask/slice);
     ``total_ms`` is ``embed_ms + classify_ms``.
+
+    Pass a preloaded ``bundle`` and/or ``embedder`` (e.g. from ``RuntimeSession``)
+    to avoid reload/construction cost on each probe. When ``bundle`` is set,
+    ``load_artifacts`` is skipped; ``assert_artifacts_match`` still runs.
     """
     if not text or not str(text).strip():
         raise ClassifyError("probe text must be non-empty")
 
     artifacts_dir = Path(artifacts_dir)
-    try:
-        bundle = load_artifacts(artifacts_dir)
-    except ValueError as exc:
-        raise ClassifyError(str(exc)) from exc
+    if bundle is None:
+        try:
+            bundle = load_artifacts(artifacts_dir)
+        except ValueError as exc:
+            raise ClassifyError(str(exc)) from exc
 
     resolved_intents = (
         Path(intents_path)

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from intentifier.artifacts import ArtifactBundle
 from intentifier.classify import Prediction, classify
 from intentifier.config import Settings
 from intentifier.logging_tsv import append_run
@@ -28,6 +29,7 @@ def classify_and_log(
     artifacts_dir: Path | None = None,
     intents_path: Path | None = None,
     embedder=None,
+    bundle: ArtifactBundle | None = None,
 ) -> Prediction:
     """Classify probe and append results/runs.tsv. No console output."""
     if artifacts_dir is not None:
@@ -45,6 +47,7 @@ def classify_and_log(
         artifacts_dir=art_dir,
         intents_path=intents,
         embedder=embedder,
+        bundle=bundle,
     )
     append_run(
         settings.results_dir,
