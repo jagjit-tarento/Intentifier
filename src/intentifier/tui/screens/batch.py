@@ -75,7 +75,24 @@ class BatchScreen(Screen[None]):
     @work(thread=True, exclusive=True)
     def _run_batch_worker(self, gold_path: Path | None) -> None:
         try:
-            settings = Settings.load()
+            from intentifier.tui.app import IntentifierApp
+
+            app = self.app
+            assert isinstance(app, IntentifierApp)
+            session = app.session
+            if session is not None:
+                settings = session.settings
+                artifacts_dir = session.artifacts_dir
+                intents_path = session.intents_path
+                embedder = session.embedder
+                bundle = session.bundle
+            else:
+                settings = Settings.load()
+                artifacts_dir = resolve_path(settings.artifacts_dir)
+                intents_path = resolve_path(settings.intents_path)
+                embedder = None
+                bundle = None
+
             bank = SentenceBank.load(resolve_path(settings.sentences_path))
             if not bank.sentences:
                 raise SentenceDataError(f"Sentence bank is empty: {bank.source_path}")
@@ -97,8 +114,10 @@ class BatchScreen(Screen[None]):
                 settings,
                 gold_map=gold_map,
                 run_id=make_run_id(),
-                artifacts_dir=resolve_path(settings.artifacts_dir),
-                intents_path=resolve_path(settings.intents_path),
+                artifacts_dir=artifacts_dir,
+                intents_path=intents_path,
+                embedder=embedder,
+                bundle=bundle,
                 on_progress=on_progress,
             )
         except (

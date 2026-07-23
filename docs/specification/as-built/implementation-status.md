@@ -25,7 +25,7 @@
 | Latency columns on `runs.tsv` | **Done** | INIT-004 W2 |
 | TUI Type / Select / Random show timings | **Done** | INIT-004 W3 |
 | Batch rows carry timing columns | **Done** | INIT-004 W2 (shared append; W4 scrub) |
-| TUI runtime session (preload embedder + artifacts) | **Planned** (library W1 + Home W2 Done) | INIT-005; screens pass session W3+ |
+| TUI runtime session (preload embedder + artifacts) | **Planned** (W1–W3 Done; live verify W4) | INIT-005; verify inject Planned W4+ |
 
 ## Verification matrix
 
@@ -49,11 +49,11 @@
 | Embed / classify latency (`Prediction`) | yes | no | INIT-004 W1; FakeEmbedder units |
 | `runs.tsv` embed_ms / classify_ms / total_ms | yes | skip-or-pass | INIT-004 W2/W4; live header asserts in batch + TUI verifies |
 | TUI timing display | yes | skip-or-pass | INIT-004 W3/W4; live label asserts in type/select/random verifies |
-| TUI runtime session preload | yes | no | INIT-005 W1 library + W2 Home Pilot; screen wiring Planned W3; live W4 |
+| TUI runtime session preload | yes | no | INIT-005 W1–W3 (library + Home + screen kwargs Pilot); live inject Planned W4 |
 
 ## Testing harness
 
-Domain: [`INIT-INTENTIFIER-001`](../product/INIT-INTENTIFIER-001.md). Surface: [`INIT-INTENTIFIER-002`](../product/INIT-INTENTIFIER-002.md) (**Done** on `main`). Hierarchy: [`INIT-INTENTIFIER-003`](../product/INIT-INTENTIFIER-003.md) (**Done**). Latency: [`INIT-INTENTIFIER-004`](../product/INIT-INTENTIFIER-004.md) (**Done**). Runtime session: [`INIT-INTENTIFIER-005`](../product/INIT-INTENTIFIER-005.md) (**W0–W2 Done**; screens Planned W3+). Feature map: [`tests/README.md`](../../../tests/README.md).
+Domain: [`INIT-INTENTIFIER-001`](../product/INIT-INTENTIFIER-001.md). Surface: [`INIT-INTENTIFIER-002`](../product/INIT-INTENTIFIER-002.md) (**Done** on `main`). Hierarchy: [`INIT-INTENTIFIER-003`](../product/INIT-INTENTIFIER-003.md) (**Done**). Latency: [`INIT-INTENTIFIER-004`](../product/INIT-INTENTIFIER-004.md) (**Done**). Runtime session: [`INIT-INTENTIFIER-005`](../product/INIT-INTENTIFIER-005.md) (**W0–W3 Done**; live verify Planned W4+). Feature map: [`tests/README.md`](../../../tests/README.md).
 
 | Item | Value |
 |------|-------|
@@ -67,7 +67,7 @@ Domain: [`INIT-INTENTIFIER-001`](../product/INIT-INTENTIFIER-001.md). Surface: [
 | Probe helpers | `intentifier.probes.pick_by_index` / `pick_random` |
 | Entrypoint | `intentifier` → Textual `IntentifierApp(preload=True)` |
 | TUI | Home (startup load) + Type + Select + Random + Batch |
-| Runtime session | `intentifier.runtime.RuntimeSession` / `load_runtime_session` (W1); Home preload (W2) |
+| Runtime session | `intentifier.runtime.RuntimeSession` / `load_runtime_session` (W1); Home preload (W2); screens pass embedder/bundle (W3) |
 | HF stack | sentence-transformers + MiniLM |
 | `.env` | Required for classify/batch; not committed |
 | Artifacts / results | gitignored |

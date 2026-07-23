@@ -2,7 +2,7 @@
 
 Feature map and verify inventory for Intentifier. Must stay aligned with [as-built](../docs/specification/as-built/implementation-status.md).
 
-**Initiatives:** [INIT-INTENTIFIER-001](../docs/specification/product/INIT-INTENTIFIER-001.md) (domain — **Done**) · [INIT-INTENTIFIER-002](../docs/specification/product/INIT-INTENTIFIER-002.md) (TUI — **Done**) · [INIT-INTENTIFIER-003](../docs/specification/product/INIT-INTENTIFIER-003.md) (capability→intent — **Done**) · [INIT-INTENTIFIER-004](../docs/specification/product/INIT-INTENTIFIER-004.md) (latency — **Done**) · [INIT-INTENTIFIER-005](../docs/specification/product/INIT-INTENTIFIER-005.md) (runtime session — W0–W2 Done; screens Planned W3+)
+**Initiatives:** [INIT-INTENTIFIER-001](../docs/specification/product/INIT-INTENTIFIER-001.md) (domain — **Done**) · [INIT-INTENTIFIER-002](../docs/specification/product/INIT-INTENTIFIER-002.md) (TUI — **Done**) · [INIT-INTENTIFIER-003](../docs/specification/product/INIT-INTENTIFIER-003.md) (capability→intent — **Done**) · [INIT-INTENTIFIER-004](../docs/specification/product/INIT-INTENTIFIER-004.md) (latency — **Done**) · [INIT-INTENTIFIER-005](../docs/specification/product/INIT-INTENTIFIER-005.md) (runtime session — W0–W3 Done; live verify Planned W4+)
 
 ## Layout
 
@@ -67,6 +67,7 @@ poetry run python -m tests.verify.verify_all
 | TUI embed/classify timing display | `test_format_latency.py`, `test_tui_type.py`, `test_tui_select_random.py` | `verify_tui_type_classify`, `verify_tui_select_random` | `VERIFY_HF=0` SKIP (INIT-004 W3/W4) |
 | RuntimeSession + bundle reuse | `test_runtime.py` | — (TUI live W4) | none (INIT-005 W1) |
 | TUI Home preload UX | `test_tui_app.py` | `verify_tui_app_boots` (preload off) | none (INIT-005 W2) |
+| TUI screens pass session | `test_tui_type.py`, `test_tui_select_random.py`, `test_tui_batch.py` | — (live inject W4) | none (INIT-005 W3) |
 | Gold → capability | `test_batch_summary.py` (`expected_capability`) | — | none (INIT-003 W5) |
 
 ## Verify inventory

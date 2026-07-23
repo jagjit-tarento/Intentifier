@@ -65,8 +65,23 @@ class TypeScreen(Screen[None]):
     @work(thread=True, exclusive=True)
     def _classify_worker(self, text: str) -> None:
         try:
-            settings = Settings.load()
-            prediction = classify_and_log(text, "type", settings)
+            from intentifier.tui.app import IntentifierApp
+
+            app = self.app
+            assert isinstance(app, IntentifierApp)
+            session = app.session
+            if session is not None:
+                prediction = classify_and_log(
+                    text,
+                    "type",
+                    session.settings,
+                    embedder=session.embedder,
+                    bundle=session.bundle,
+                    artifacts_dir=session.artifacts_dir,
+                    intents_path=session.intents_path,
+                )
+            else:
+                prediction = classify_and_log(text, "type", Settings.load())
         except (ClassifyError, ConfigError, OSError, ValueError) as exc:
             self.app.call_from_thread(self._show_error, str(exc))
             return

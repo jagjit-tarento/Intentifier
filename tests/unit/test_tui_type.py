@@ -3,11 +3,14 @@
 from __future__ import annotations
 
 from pathlib import Path
+from types import SimpleNamespace
 
+import numpy as np
 import pytest
 
 from intentifier.classify import ClassifyError, Prediction
 from intentifier.config import Settings
+from intentifier.runtime import RuntimeSession
 from intentifier.tui.app import IntentifierApp
 from intentifier.tui.screens.home import HomeScreen
 from intentifier.tui.screens.type import TypeScreen
@@ -37,6 +40,27 @@ def _settings(tmp_path: Path) -> Settings:
     (tmp_path / "sentences.txt").write_text("hello\n", encoding="utf-8")
     (tmp_path / "results").mkdir(parents=True, exist_ok=True)
     return Settings.load(env)
+
+
+def _fake_session(settings: Settings) -> RuntimeSession:
+    embedder = SimpleNamespace(name="hf", model_id=settings.embedding_model, dim=1)
+    bundle = SimpleNamespace(
+        capability_ids=[],
+        capability_centroids=np.zeros((0, 1), dtype=np.float32),
+        capability_example_counts=np.zeros((0,), dtype=np.int32),
+        intent_ids=[],
+        centroids=np.zeros((0, 1), dtype=np.float32),
+        intent_capability_ids=[],
+        example_counts=np.zeros((0,), dtype=np.int32),
+        meta={},
+    )
+    return RuntimeSession(
+        settings=settings,
+        embedder=embedder,  # type: ignore[arg-type]
+        bundle=bundle,  # type: ignore[arg-type]
+        artifacts_dir=Path(settings.artifacts_dir),
+        intents_path=Path(settings.intents_path),
+    )
 
 
 async def test_home_opens_type_with_t() -> None:
@@ -72,6 +96,8 @@ async def test_type_classify_mocked(tmp_path: Path, monkeypatch: pytest.MonkeyPa
 
     def fake_classify_and_log(text, input_mode, settings, **kwargs):
         assert input_mode == "type"
+        assert kwargs.get("embedder") is None
+        assert kwargs.get("bundle") is None
         from intentifier.logging_tsv import append_run
 
         append_run(
@@ -126,6 +152,58 @@ async def test_type_classify_mocked(tmp_path: Path, monkeypatch: pytest.MonkeyPa
         assert "\ttype\t" in rows[1]
         assert "predicted_capability" in rows[0]
         assert "\tnavigation\t" in rows[1]
+
+
+async def test_type_classify_passes_session_kwargs(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    settings = _settings(tmp_path)
+    monkeypatch.chdir(tmp_path)
+    session = _fake_session(settings)
+    prediction = Prediction(
+        capability_id="navigation",
+        capability_distance=0.04,
+        capability_top_k=[("navigation", 0.04)],
+        intent_id="distance",
+        distance=0.05,
+        top_k=[("distance", 0.05)],
+        embed_ms=1.0,
+        classify_ms=0.1,
+        total_ms=1.1,
+    )
+    seen: dict[str, object] = {}
+
+    def fake_classify_and_log(text, input_mode, settings_arg, **kwargs):
+        seen["settings"] = settings_arg
+        seen["embedder"] = kwargs.get("embedder")
+        seen["bundle"] = kwargs.get("bundle")
+        seen["artifacts_dir"] = kwargs.get("artifacts_dir")
+        seen["intents_path"] = kwargs.get("intents_path")
+        return prediction
+
+    monkeypatch.setattr(
+        "intentifier.tui.screens.type.classify_and_log",
+        fake_classify_and_log,
+    )
+
+    app = IntentifierApp(session=session)
+    async with app.run_test() as pilot:
+        await pilot.pause()
+        await pilot.press("t")
+        await pilot.pause()
+        screen = pilot.app.screen
+        assert isinstance(screen, TypeScreen)
+        screen.query_one("#probe-input").value = "hello"
+        await pilot.click("#btn-classify")
+        await pilot.app.workers.wait_for_complete()
+        await pilot.pause()
+        assert "Done" in str(screen.query_one("#type-status").render())
+
+    assert seen["settings"] is session.settings
+    assert seen["embedder"] is session.embedder
+    assert seen["bundle"] is session.bundle
+    assert seen["artifacts_dir"] == session.artifacts_dir
+    assert seen["intents_path"] == session.intents_path
 
 
 async def test_type_classify_error(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

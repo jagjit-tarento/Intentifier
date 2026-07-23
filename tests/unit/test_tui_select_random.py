@@ -3,12 +3,15 @@
 from __future__ import annotations
 
 from pathlib import Path
+from types import SimpleNamespace
 
+import numpy as np
 import pytest
 
 from intentifier.classify import Prediction
 from intentifier.config import Settings
 from intentifier.logging_tsv import append_run
+from intentifier.runtime import RuntimeSession
 from intentifier.tui.app import IntentifierApp
 from intentifier.tui.screens.home import HomeScreen
 from intentifier.tui.screens.random import RandomScreen
@@ -39,6 +42,27 @@ def _settings(tmp_path: Path, sentences: str) -> Settings:
     (tmp_path / "sentences.txt").write_text(sentences, encoding="utf-8")
     (tmp_path / "results").mkdir(parents=True, exist_ok=True)
     return Settings.load(env)
+
+
+def _fake_session(settings: Settings) -> RuntimeSession:
+    embedder = SimpleNamespace(name="hf", model_id=settings.embedding_model, dim=1)
+    bundle = SimpleNamespace(
+        capability_ids=[],
+        capability_centroids=np.zeros((0, 1), dtype=np.float32),
+        capability_example_counts=np.zeros((0,), dtype=np.int32),
+        intent_ids=[],
+        centroids=np.zeros((0, 1), dtype=np.float32),
+        intent_capability_ids=[],
+        example_counts=np.zeros((0,), dtype=np.int32),
+        meta={},
+    )
+    return RuntimeSession(
+        settings=settings,
+        embedder=embedder,  # type: ignore[arg-type]
+        bundle=bundle,  # type: ignore[arg-type]
+        artifacts_dir=Path(settings.artifacts_dir),
+        intents_path=Path(settings.intents_path),
+    )
 
 
 def _fake_classify(prediction: Prediction, expected_mode: str):
@@ -136,6 +160,42 @@ async def test_select_classify_mocked(tmp_path: Path, monkeypatch: pytest.Monkey
         assert "How far is Mysore from here?" in rows[1]
 
 
+async def test_select_classify_passes_session_kwargs(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    settings = _settings(tmp_path, "alpha\nbeta\n")
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(
+        "intentifier.tui.screens.select.Settings.load",
+        lambda env_path=None: settings,
+    )
+    session = _fake_session(settings)
+    seen: dict[str, object] = {}
+
+    def fake(text, input_mode, settings_arg, **kwargs):
+        seen["embedder"] = kwargs.get("embedder")
+        seen["bundle"] = kwargs.get("bundle")
+        return PREDICTION
+
+    monkeypatch.setattr("intentifier.tui.screens.select.classify_and_log", fake)
+
+    app = IntentifierApp(session=session)
+    async with app.run_test() as pilot:
+        await pilot.pause()
+        await pilot.press("s")
+        await pilot.pause()
+        screen = pilot.app.screen
+        assert isinstance(screen, SelectScreen)
+        screen.query_one("#sentence-list").highlighted = 0
+        await pilot.click("#btn-classify")
+        await pilot.app.workers.wait_for_complete()
+        await pilot.pause()
+        assert "Done" in str(screen.query_one("#select-status").render())
+
+    assert seen["embedder"] is session.embedder
+    assert seen["bundle"] is session.bundle
+
+
 async def test_random_classify_mocked(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     settings = _settings(
         tmp_path,
@@ -171,6 +231,42 @@ async def test_random_classify_mocked(tmp_path: Path, monkeypatch: pytest.Monkey
         assert len(rows) == 2
         assert "\trandom\t" in rows[1]
         assert "predicted_capability" in rows[0]
+
+
+async def test_random_classify_passes_session_kwargs(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    settings = _settings(tmp_path, "alpha\nbeta\n")
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(
+        "intentifier.tui.screens.random.Settings.load",
+        lambda env_path=None: settings,
+    )
+    session = _fake_session(settings)
+    seen: dict[str, object] = {}
+
+    def fake(text, input_mode, settings_arg, **kwargs):
+        seen["embedder"] = kwargs.get("embedder")
+        seen["bundle"] = kwargs.get("bundle")
+        return PREDICTION
+
+    monkeypatch.setattr("intentifier.tui.screens.random.classify_and_log", fake)
+
+    app = IntentifierApp(session=session)
+    async with app.run_test() as pilot:
+        await pilot.pause()
+        await pilot.press("r")
+        await pilot.pause()
+        screen = pilot.app.screen
+        assert isinstance(screen, RandomScreen)
+        screen.query_one("#seed-input").value = "7"
+        await pilot.click("#btn-classify")
+        await pilot.app.workers.wait_for_complete()
+        await pilot.pause()
+        assert "Done" in str(screen.query_one("#random-status").render())
+
+    assert seen["embedder"] is session.embedder
+    assert seen["bundle"] is session.bundle
 
 
 async def test_random_bad_seed(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
