@@ -78,14 +78,27 @@ def main() -> int:
             os.environ["INTENTS_PATH"] = str(FIXTURE)
             os.environ["SENTENCES_PATH"] = str(sentences)
 
+            from .session_helpers import (
+                assert_home_session_ready,
+                session_from_precompute,
+            )
+
+            session = session_from_precompute(
+                env_path=env_path,
+                embedder=embedder,
+                artifacts_dir=artifacts,
+                intents_path=FIXTURE,
+            )
+
             async def _run() -> None:
                 from intentifier.tui.app import IntentifierApp
                 from intentifier.tui.screens.random import RandomScreen
                 from intentifier.tui.screens.select import SelectScreen
 
-                app = IntentifierApp()
+                app = IntentifierApp(session=session)
                 async with app.run_test() as pilot:
                     await pilot.pause()
+                    assert_home_session_ready(pilot.app)
                     await pilot.press("s")
                     await pilot.pause()
                     select = pilot.app.screen

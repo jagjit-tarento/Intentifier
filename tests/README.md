@@ -2,7 +2,7 @@
 
 Feature map and verify inventory for Intentifier. Must stay aligned with [as-built](../docs/specification/as-built/implementation-status.md).
 
-**Initiatives:** [INIT-INTENTIFIER-001](../docs/specification/product/INIT-INTENTIFIER-001.md) (domain — **Done**) · [INIT-INTENTIFIER-002](../docs/specification/product/INIT-INTENTIFIER-002.md) (TUI — **Done**) · [INIT-INTENTIFIER-003](../docs/specification/product/INIT-INTENTIFIER-003.md) (capability→intent — **Done**) · [INIT-INTENTIFIER-004](../docs/specification/product/INIT-INTENTIFIER-004.md) (latency — **Done**) · [INIT-INTENTIFIER-005](../docs/specification/product/INIT-INTENTIFIER-005.md) (runtime session — W0–W3 Done; live verify Planned W4+)
+**Initiatives:** [INIT-INTENTIFIER-001](../docs/specification/product/INIT-INTENTIFIER-001.md) (domain — **Done**) · [INIT-INTENTIFIER-002](../docs/specification/product/INIT-INTENTIFIER-002.md) (TUI — **Done**) · [INIT-INTENTIFIER-003](../docs/specification/product/INIT-INTENTIFIER-003.md) (capability→intent — **Done**) · [INIT-INTENTIFIER-004](../docs/specification/product/INIT-INTENTIFIER-004.md) (latency — **Done**) · [INIT-INTENTIFIER-005](../docs/specification/product/INIT-INTENTIFIER-005.md) (runtime session — W0–W4 Done; close Planned W5)
 
 ## Layout
 
@@ -65,9 +65,9 @@ poetry run python -m tests.verify.verify_all
 | TSV predicted_capability | `test_logging_tsv.py`, `test_pipeline.py` | via TUI / batch verifies | none (INIT-003 W4) |
 | TSV embed/classify/total_ms | `test_logging_tsv.py`, `test_pipeline.py` | `verify_batch_benchmark_tsv`, `verify_tui_type_classify`, `verify_tui_select_random` | `VERIFY_HF=0` SKIP (INIT-004 W2/W4) |
 | TUI embed/classify timing display | `test_format_latency.py`, `test_tui_type.py`, `test_tui_select_random.py` | `verify_tui_type_classify`, `verify_tui_select_random` | `VERIFY_HF=0` SKIP (INIT-004 W3/W4) |
-| RuntimeSession + bundle reuse | `test_runtime.py` | — (TUI live W4) | none (INIT-005 W1) |
+| RuntimeSession + bundle reuse | `test_runtime.py` | via TUI verifies (injected session) | none (INIT-005 W1/W4) |
 | TUI Home preload UX | `test_tui_app.py` | `verify_tui_app_boots` (preload off) | none (INIT-005 W2) |
-| TUI screens pass session | `test_tui_type.py`, `test_tui_select_random.py`, `test_tui_batch.py` | — (live inject W4) | none (INIT-005 W3) |
+| TUI screens pass session | `test_tui_type.py`, `test_tui_select_random.py`, `test_tui_batch.py` | `verify_tui_type_classify`, `verify_tui_select_random`, `verify_tui_batch_summary` (injected session) | `VERIFY_HF=0` SKIP (INIT-005 W3/W4) |
 | Gold → capability | `test_batch_summary.py` (`expected_capability`) | — | none (INIT-003 W5) |
 
 ## Verify inventory
@@ -79,7 +79,7 @@ poetry run python -m tests.verify.verify_all
 | `verify_classify_fixture_intent` | INIT-001 W3 / INIT-003 W3 | **live** (PASS or SKIP; asserts capability + intent) |
 | `verify_batch_benchmark_tsv` | INIT-001 W5 / INIT-002 W5 / INIT-003 W4 / INIT-004 W4 | **live** (PASS or SKIP; library `run_batch`; capability + timing header) |
 | `verify_tui_app_boots` | INIT-002 W1 | **live** (headless Pilot) |
-| `verify_tui_type_classify` | INIT-002 W2 / INIT-003 W4 / INIT-004 W4 | **live** (PASS or SKIP; capability + intent + timing) |
-| `verify_tui_select_random` | INIT-002 W3 / INIT-003 W4 / INIT-004 W4 | **live** (PASS or SKIP; capability + intent + timing) |
-| `verify_tui_batch_summary` | INIT-002 W4 | **live** (PASS or SKIP) |
+| `verify_tui_type_classify` | INIT-002 W2 / INIT-003 W4 / INIT-004 W4 / INIT-005 W4 | **live** (PASS or SKIP; capability + intent + timing; warm session) |
+| `verify_tui_select_random` | INIT-002 W3 / INIT-003 W4 / INIT-004 W4 / INIT-005 W4 | **live** (PASS or SKIP; capability + intent + timing; warm session) |
+| `verify_tui_batch_summary` | INIT-002 W4 / INIT-005 W4 | **live** (PASS or SKIP; warm session) |
 | `verify_all` aggregator | all | **live** |

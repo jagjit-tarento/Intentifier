@@ -76,13 +76,26 @@ def main() -> int:
             os.environ["INTENTS_PATH"] = str(FIXTURE_INTENTS)
             os.environ["SENTENCES_PATH"] = str(FIXTURE_SENTENCES)
 
+            from .session_helpers import (
+                assert_home_session_ready,
+                session_from_precompute,
+            )
+
+            session = session_from_precompute(
+                env_path=env_path,
+                embedder=embedder,
+                artifacts_dir=artifacts,
+                intents_path=FIXTURE_INTENTS,
+            )
+
             async def _run() -> None:
                 from intentifier.tui.app import IntentifierApp
                 from intentifier.tui.screens.batch import BatchScreen
 
-                app = IntentifierApp()
+                app = IntentifierApp(session=session)
                 async with app.run_test() as pilot:
                     await pilot.pause()
+                    assert_home_session_ready(pilot.app)
                     await pilot.press("b")
                     await pilot.pause()
                     screen = pilot.app.screen

@@ -17,7 +17,7 @@ Playbook SSOT: **launchpad** `playbook/` ([sdd-workflow](https://github.com/0xbe
 | Topic | Where |
 |-------|--------|
 | Spec layout | `docs/specification/` — product / as-built / adr |
-| Active INIT | [`INIT-INTENTIFIER-005`](docs/specification/product/INIT-INTENTIFIER-005.md) (**Accepted**; W0–W3 Done; live verify Planned W4+) — prior closed: [INIT-004](docs/specification/product/INIT-INTENTIFIER-004.md) Done, [INIT-003](docs/specification/product/INIT-INTENTIFIER-003.md) Done, [INIT-002](docs/specification/product/INIT-INTENTIFIER-002.md) Done, [INIT-001](docs/specification/product/INIT-INTENTIFIER-001.md) Done |
+| Active INIT | [`INIT-INTENTIFIER-005`](docs/specification/product/INIT-INTENTIFIER-005.md) (**Accepted**; W0–W4 Done; close Planned W5) — prior closed: [INIT-004](docs/specification/product/INIT-INTENTIFIER-004.md) Done, [INIT-003](docs/specification/product/INIT-INTENTIFIER-003.md) Done, [INIT-002](docs/specification/product/INIT-INTENTIFIER-002.md) Done, [INIT-001](docs/specification/product/INIT-INTENTIFIER-001.md) Done |
 | As-built | [`docs/specification/as-built/implementation-status.md`](docs/specification/as-built/implementation-status.md) |
 
 **PRs:** Initiative id, Spec path, Verify command.
