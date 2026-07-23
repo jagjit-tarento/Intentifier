@@ -28,6 +28,7 @@ class Settings:
     artifacts_dir: Path
     results_dir: Path
     verify_hf: bool
+    tui_preload: bool
     env_path: Path
 
     @classmethod
@@ -62,6 +63,9 @@ class Settings:
         verify_hf_raw = merged.get("VERIFY_HF", "1").strip()
         verify_hf = verify_hf_raw not in {"0", "false", "False", "no", "NO"}
 
+        tui_preload_raw = merged.get("TUI_PRELOAD", "1").strip()
+        tui_preload = tui_preload_raw not in {"0", "false", "False", "no", "NO"}
+
         return cls(
             embedder=embedder,
             embedding_model=_require(merged, "EMBEDDING_MODEL").strip(),
@@ -73,6 +77,7 @@ class Settings:
             artifacts_dir=Path(merged.get("ARTIFACTS_DIR", "artifacts").strip()),
             results_dir=Path(merged.get("RESULTS_DIR", "results").strip()),
             verify_hf=verify_hf,
+            tui_preload=tui_preload,
             env_path=path,
         )
 
@@ -89,6 +94,7 @@ _ENV_KEYS = frozenset(
         "ARTIFACTS_DIR",
         "RESULTS_DIR",
         "VERIFY_HF",
+        "TUI_PRELOAD",
     }
 )
 

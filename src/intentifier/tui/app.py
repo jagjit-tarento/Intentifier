@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import sys
+
 from textual.app import App
 from textual.binding import Binding
 
+from intentifier.config import ConfigError, Settings
 from intentifier.runtime import RuntimeSession
 from intentifier.tui.screens.home import HomeScreen
 
@@ -12,7 +15,7 @@ from intentifier.tui.screens.home import HomeScreen
 class IntentifierApp(App[None]):
     """Full-screen TUI entry (INIT-INTENTIFIER-002 / INIT-005).
 
-    Production ``run()`` uses ``preload=True`` so Home loads a RuntimeSession once.
+    Production ``run()`` / ``__main__`` read ``TUI_PRELOAD`` from Settings.
     Pilot/unit tests default to ``preload=False`` to avoid HF I/O.
     """
 
@@ -42,5 +45,10 @@ class IntentifierApp(App[None]):
 
 
 def run() -> None:
-    """Run the Intentifier TUI (blocking) with startup preload."""
-    IntentifierApp(preload=True).run()
+    """Run the Intentifier TUI (blocking); preload from ``TUI_PRELOAD`` in Settings."""
+    try:
+        settings = Settings.load()
+    except ConfigError as exc:
+        print(f"Config error: {exc}", file=sys.stderr)
+        raise SystemExit(1) from exc
+    IntentifierApp(preload=settings.tui_preload).run()

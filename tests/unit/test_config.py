@@ -41,6 +41,7 @@ def test_hf_allows_empty_api_key(tmp_path: Path, monkeypatch: pytest.MonkeyPatch
         "OPENAI_API_KEY",
         "INTENTS_PATH",
         "SENTENCES_PATH",
+        "TUI_PRELOAD",
     ):
         monkeypatch.delenv(key, raising=False)
     env = _write_env(tmp_path / ".env", HF_ENV)
@@ -48,6 +49,20 @@ def test_hf_allows_empty_api_key(tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     assert settings.embedder == "hf"
     assert settings.openai_api_key == ""
     assert settings.intents_path == Path("data/intents.yaml")
+    assert settings.tui_preload is True
+
+
+def test_tui_preload_defaults_on(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("TUI_PRELOAD", raising=False)
+    env = _write_env(tmp_path / ".env", HF_ENV)
+    assert Settings.load(env).tui_preload is True
+
+
+def test_tui_preload_off(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("TUI_PRELOAD", raising=False)
+    body = HF_ENV + "TUI_PRELOAD=0\n"
+    env = _write_env(tmp_path / ".env", body)
+    assert Settings.load(env).tui_preload is False
 
 
 def test_openai_compat_requires_api_key(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

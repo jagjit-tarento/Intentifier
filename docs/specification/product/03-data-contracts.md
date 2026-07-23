@@ -106,6 +106,7 @@ If gold file absent, batch mode logs predictions only (no accuracy). Under INIT-
 | `ARTIFACTS_DIR` | `artifacts` | Precompute output dir |
 | `RESULTS_DIR` | `results` | Run log dir |
 | `VERIFY_HF` | `1` | `0` skips live HF verify |
+| `TUI_PRELOAD` | `1` | `0` skips Home RuntimeSession warm load at TUI startup |
 
 See repo root [`.env.example`](../../../.env.example).
 

@@ -23,7 +23,7 @@ poetry run intentifier
 # or: poetry run python -m intentifier
 ```
 
-Home **preloads** settings, artifacts, and the env-selected embedder once at startup (`ready · …` when warm; probes are gated until ready). **Type** (`t`) / **Select** (`s`) / **Random** (`r`) / **Batch** (`b`) reuse that session — classify/batch writes `results/runs.tsv` (+ `summary_*` for batch) including **predicted_capability**, **predicted_intent**, and **embed_ms** / **classify_ms** / **total_ms**. Type/Select/Random result panes show capability, intent, and embed/classify timings (steady-state after preload; construction is outside those clocks). Select uses the sentence bank list; Random requires an integer seed; Batch shows `i/n` progress and overall accuracy when gold is present. Precompute artifacts first. Press `q` to quit.
+Home **preloads** settings, artifacts, and the env-selected embedder once at startup when `TUI_PRELOAD=1` in `.env` (`ready · …` when warm; probes are gated until ready). Set `TUI_PRELOAD=0` to skip the warm load (per-probe construct; Home shows `(preload off)`). **Type** (`t`) / **Select** (`s`) / **Random** (`r`) / **Batch** (`b`) reuse that session when preloaded — classify/batch writes `results/runs.tsv` (+ `summary_*` for batch) including **predicted_capability**, **predicted_intent**, and **embed_ms** / **classify_ms** / **total_ms**. Type/Select/Random result panes show capability, intent, and embed/classify timings (steady-state after preload; construction is outside those clocks). Select uses the sentence bank list; Random requires an integer seed; Batch shows `i/n` progress and overall accuracy when gold is present. Precompute artifacts first. Press `q` to quit.
 
 ## Precompute
 
