@@ -3,7 +3,7 @@
 | Field | Value |
 |-------|-------|
 | **Initiative** | `INIT-INTENTIFIER-005` |
-| **Status** | **Accepted (W0)** — Spec locked; **W1–W4 Done** (RuntimeSession + Home + screens + live verify inject); close-out **Planned** W5 |
+| **Status** | **Done** — W0–W5 landed; TUI loads one RuntimeSession at startup; probes reuse embedder + artifacts |
 | **delivery_model** | `waves` |
 | **Depends on** | [`INIT-INTENTIFIER-004`](INIT-INTENTIFIER-004.md) (**Done** — latency fields live) |
 | **Board** | One issue per wave after Spec acceptance |
@@ -16,9 +16,9 @@
 
 ## Problem
 
-Today each TUI classify path calls `classify()` / `classify_and_log` **without** a shared embedder. That triggers `build_embedder(settings)` → for HF, `SentenceTransformer(model_id)` plus a dimension probe **before** the timed `embed_texts`. Home only displays embedder/model **names** from Settings; it does not warm the model or load artifacts.
+**Before INIT-005**, each TUI classify path called `classify()` / `classify_and_log` **without** a shared embedder. That triggered `build_embedder(settings)` → for HF, `SentenceTransformer(model_id)` plus a dimension probe **before** the timed `embed_texts`. Home only displayed embedder/model **names** from Settings; it did not warm the model or load artifacts.
 
-Users see **50–150 ms** on result panes (correct for the timed slice) while **felt** latency is **multi-second** (often 6–7 s on Raspberry Pi) because construction is paid **per prompt**. Batch already reuses one embedder across probes inside `run_batch`, but Type / Select / Random rebuild every time, and Batch still builds a new embedder when the TUI does not pass one.
+Users saw **50–150 ms** on result panes (correct for the timed slice) while **felt** latency was **multi-second** (often 6–7 s on Raspberry Pi) because construction was paid **per prompt**. Batch already reused one embedder across probes inside `run_batch`, but Type / Select / Random rebuilt every time, and Batch still built a new embedder when the TUI did not pass one.
 
 ---
 
@@ -80,7 +80,7 @@ One PR per wave. Branch: `feature/INIT-INTENTIFIER-005-w<N>-<slug>`.
 | **W2** | TUI boot / Home | Pilot + mocked `load_runtime_session` | **Done (this wave)** — `IntentifierApp(preload=…)`; Home worker + ready/fail; nav gated while loading |
 | **W3** | Type / Select / Random / Batch | Pilot mocked classify/batch | **Done (this wave)** — screens pass session embedder/bundle; fallback when no session |
 | **W4** | `verify_all` scrub | — | **Done (this wave)** — live TUI verifies inject warm session (single HF); boot stays no-HF |
-| **W5** | Close-out | optional polish | As-built **Done**; S-criteria Met; `/ground-spec`; README startup note |
+| **W5** | Close-out | optional polish | **Done (this wave)** — as-built **Done**; S1–S6 Met; `/ground-spec`; README startup note |
 
 ### Unit vs verify ownership
 
@@ -97,18 +97,18 @@ One PR per wave. Branch: `feature/INIT-INTENTIFIER-005-w<N>-<slug>`.
 
 ## Success criteria
 
-| ID | Criterion |
-|----|-----------|
-| S1 | `load_runtime_session` returns settings + embedder + bundle from env/factory + artifacts |
-| S2 | `classify(..., bundle=, embedder=)` does not call `load_artifacts` / `build_embedder` when both provided |
-| S3 | Production TUI preload completes before probes; Home shows ready (or explicit failure) |
-| S4 | Type / Select / Random / Batch use session embedder + bundle when session is set |
-| S5 | Changing `EMBEDDER` / `EMBEDDING_MODEL` in `.env` still selects backend via factory after restart (documented) |
-| S6 | `make check && make test && verify_all` green; as-built marks INIT-005 Done |
+| ID | Criterion | Status (W5) |
+|----|-----------|-------------|
+| S1 | `load_runtime_session` returns settings + embedder + bundle from env/factory + artifacts | **Met** — `runtime.py` + `tests/unit/test_runtime.py` |
+| S2 | `classify(..., bundle=, embedder=)` does not call `load_artifacts` / `build_embedder` when both provided | **Met** — FakeEmbedder reuse units in `test_runtime.py` |
+| S3 | Production TUI preload completes before probes; Home shows ready (or explicit failure) | **Met** — `run()` `preload=True`; Home worker + Pilot (`test_tui_app.py`) |
+| S4 | Type / Select / Random / Batch use session embedder + bundle when session is set | **Met** — screen kwargs Pilot + live inject verifies |
+| S5 | Changing `EMBEDDER` / `EMBEDDING_MODEL` in `.env` still selects backend via factory after restart (documented) | **Met** — locked decision + README startup / restart note |
+| S6 | `make check && make test && verify_all` green; as-built marks INIT-005 Done | **Met** in W5 close PR |
 
 ### Ground-spec (W5)
 
-Spec ↔ as-built ↔ `tests/README.md` aligned for S1–S6.
+Spec ↔ as-built ↔ `tests/README.md` aligned for S1–S6. Runtime session preload closed; hot-reload without restart remains out of scope.
 
 ---
 
@@ -152,3 +152,4 @@ Spec ↔ as-built ↔ `tests/README.md` aligned for S1–S6.
 | 0.3 | 2026-07-23 | **W2 Done** — App/Home preload UX; nav gate; Pilot mocked load |
 | 0.4 | 2026-07-23 | **W3 Done** — Type/Select/Random/Batch pass session; Pilot kwargs asserts |
 | 0.5 | 2026-07-23 | **W4 Done** — TUI verifies inject warm RuntimeSession; ready assert |
+| 0.6 | 2026-07-23 | **W5 Done** — Status Done; ground-spec S1–S6; README startup preload + restart note |

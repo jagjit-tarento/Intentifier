@@ -23,7 +23,7 @@ poetry run intentifier
 # or: poetry run python -m intentifier
 ```
 
-Home shows embedder/model status. **Type** (`t`) / **Select** (`s`) / **Random** (`r`) / **Batch** (`b`): classify/batch writes `results/runs.tsv` (+ `summary_*` for batch) including **predicted_capability**, **predicted_intent**, and **embed_ms** / **classify_ms** / **total_ms**. Type/Select/Random result panes show capability, intent, and embed/classify timings. The first probe embed may include model warm-up inside `embed_ms` (no special-case exclusion). Select uses the sentence bank list; Random requires an integer seed; Batch shows `i/n` progress and overall accuracy when gold is present. Precompute artifacts first. Press `q` to quit.
+Home **preloads** settings, artifacts, and the env-selected embedder once at startup (`ready · …` when warm; probes are gated until ready). **Type** (`t`) / **Select** (`s`) / **Random** (`r`) / **Batch** (`b`) reuse that session — classify/batch writes `results/runs.tsv` (+ `summary_*` for batch) including **predicted_capability**, **predicted_intent**, and **embed_ms** / **classify_ms** / **total_ms**. Type/Select/Random result panes show capability, intent, and embed/classify timings (steady-state after preload; construction is outside those clocks). Select uses the sentence bank list; Random requires an integer seed; Batch shows `i/n` progress and overall accuracy when gold is present. Precompute artifacts first. Press `q` to quit.
 
 ## Precompute
 
@@ -33,7 +33,7 @@ poetry run python scripts/precompute_intent_embeddings.py
 ```
 
 Uses `EMBEDDER` / `EMBEDDING_MODEL` from `.env`. Default: Hugging Face MiniLM (`EMBEDDER=hf`).  
-Changing embedder/model **or** `data/intents.yaml` requires **re-precompute** (mismatch refused via `intents_hash`). Artifacts must be **schema_version 2** (capability + intent centroids).
+Changing embedder/model **or** `data/intents.yaml` requires **re-precompute** (mismatch refused via `intents_hash`), then **restart the TUI** so startup reloads a new RuntimeSession (no hot-reload). Artifacts must be **schema_version 2** (capability + intent centroids).
 
 `data/intents.yaml` is schema **v2** (capabilities → intents). Classify uses **hard hierarchy** (capability then intent). After upgrading past INIT-003 W4, **delete or rename** any old `results/runs.tsv` so the new header (with capability columns) is written cleanly.
 

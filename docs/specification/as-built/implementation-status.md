@@ -25,7 +25,7 @@
 | Latency columns on `runs.tsv` | **Done** | INIT-004 W2 |
 | TUI Type / Select / Random show timings | **Done** | INIT-004 W3 |
 | Batch rows carry timing columns | **Done** | INIT-004 W2 (shared append; W4 scrub) |
-| TUI runtime session (preload embedder + artifacts) | **Planned** (W1–W4 Done; close W5) | INIT-005; ground-spec / Done Planned W5 |
+| TUI runtime session (preload embedder + artifacts) | **Done** | INIT-005 W1–W5 |
 
 ## Verification matrix
 
@@ -49,11 +49,11 @@
 | Embed / classify latency (`Prediction`) | yes | no | INIT-004 W1; FakeEmbedder units |
 | `runs.tsv` embed_ms / classify_ms / total_ms | yes | skip-or-pass | INIT-004 W2/W4; live header asserts in batch + TUI verifies |
 | TUI timing display | yes | skip-or-pass | INIT-004 W3/W4; live label asserts in type/select/random verifies |
-| TUI runtime session preload | yes | skip-or-pass | INIT-005 W1–W4 (library + Home + screens + live inject); Done/ground-spec W5 |
+| TUI runtime session preload | yes | skip-or-pass | INIT-005 Done; library + Home + screens + live inject (W1–W4); ground-spec W5 |
 
 ## Testing harness
 
-Domain: [`INIT-INTENTIFIER-001`](../product/INIT-INTENTIFIER-001.md). Surface: [`INIT-INTENTIFIER-002`](../product/INIT-INTENTIFIER-002.md) (**Done** on `main`). Hierarchy: [`INIT-INTENTIFIER-003`](../product/INIT-INTENTIFIER-003.md) (**Done**). Latency: [`INIT-INTENTIFIER-004`](../product/INIT-INTENTIFIER-004.md) (**Done**). Runtime session: [`INIT-INTENTIFIER-005`](../product/INIT-INTENTIFIER-005.md) (**W0–W4 Done**; close Planned W5). Feature map: [`tests/README.md`](../../../tests/README.md).
+Domain: [`INIT-INTENTIFIER-001`](../product/INIT-INTENTIFIER-001.md). Surface: [`INIT-INTENTIFIER-002`](../product/INIT-INTENTIFIER-002.md) (**Done** on `main`). Hierarchy: [`INIT-INTENTIFIER-003`](../product/INIT-INTENTIFIER-003.md) (**Done**). Latency: [`INIT-INTENTIFIER-004`](../product/INIT-INTENTIFIER-004.md) (**Done**). Runtime session: [`INIT-INTENTIFIER-005`](../product/INIT-INTENTIFIER-005.md) (**Done**). Feature map: [`tests/README.md`](../../../tests/README.md).
 
 | Item | Value |
 |------|-------|

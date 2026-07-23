@@ -40,6 +40,6 @@
 
 ## Related
 
-- Initiatives: [INIT-INTENTIFIER-001.md](INIT-INTENTIFIER-001.md) (domain — Done), [INIT-INTENTIFIER-002.md](INIT-INTENTIFIER-002.md) (TUI — Done), [INIT-INTENTIFIER-003.md](INIT-INTENTIFIER-003.md) (hierarchy — Done), [INIT-INTENTIFIER-004.md](INIT-INTENTIFIER-004.md) (latency — Done), [INIT-INTENTIFIER-005.md](INIT-INTENTIFIER-005.md) (runtime session — Accepted W0; runtime from W1)
+- Initiatives: [INIT-INTENTIFIER-001.md](INIT-INTENTIFIER-001.md) (domain — Done), [INIT-INTENTIFIER-002.md](INIT-INTENTIFIER-002.md) (TUI — Done), [INIT-INTENTIFIER-003.md](INIT-INTENTIFIER-003.md) (hierarchy — Done), [INIT-INTENTIFIER-004.md](INIT-INTENTIFIER-004.md) (latency — Done), [INIT-INTENTIFIER-005.md](INIT-INTENTIFIER-005.md) (runtime session — Done)
 - Data contracts: [03-data-contracts.md](03-data-contracts.md)
 - ADRs: [ADR-001](../adr/ADR-001-pluggable-embedders.md), [ADR-002](../adr/ADR-002-centroid-cosine.md), [ADR-003](../adr/ADR-003-textual-tui.md), [ADR-004](../adr/ADR-004-capability-intent-hierarchy.md) (Accepted)

@@ -1,19 +1,19 @@
-# Feasibility report — INIT-INTENTIFIER-005 (W4)
+# Feasibility report — INIT-INTENTIFIER-005 (W5)
 
 | Field | Value |
 |-------|-------|
 | Initiative | INIT-INTENTIFIER-005 |
-| Spec | [docs/specification/product/INIT-INTENTIFIER-005.md](../product/INIT-INTENTIFIER-005.md) (wave **W4**) |
+| Spec | [docs/specification/product/INIT-INTENTIFIER-005.md](../product/INIT-INTENTIFIER-005.md) (wave **W5**) |
 | Repo | Intentifier |
 | Date | 2026-07-23 |
-| Branch | `feature/INIT-INTENTIFIER-005-w3-screen-session` @ `9fef100` |
-| Review scope | **W4 only** — scrub live TUI verifies to inject a warm `RuntimeSession` (reuse precompute `HfEmbedder` + loaded artifacts) so HF is not constructed twice; `verify_all` live or SKIP green; as-built live-verified flip for session preload. **Not** initiative Done / ground-spec / README startup note (W5); no new unit math; no INIT-004 timer changes |
-| Canon | INIT W4 row L82; unit vs verify “Live type/select/batch with injected session” L91; overlap rule L94; S6 partial (verify_all green; Done stays W5) |
-| Prior | W0–W3 Done — RuntimeSession; Home preload; screens pass session @ `9fef100` |
+| Branch | `feature/INIT-INTENTIFIER-005-w4-verify-scrub` @ `70cd24b` |
+| Review scope | **W5 only** — close-out: as-built capability **Done**; INIT Status **Done**; S1–S6 Met table; `/ground-spec` alignment (spec ↔ as-built ↔ `tests/README.md`); README startup / model-switch note (S5). **Not** new product features, HF math, or INIT-004 timer changes |
+| Canon | INIT W5 row L83; Success criteria S1–S6 L100–107; Ground-spec L109–111; Constraints L117 (no initiative blocks in AGENTS) |
+| Prior | W0–W4 Done — library, Home preload, screen kwargs, live verify inject @ `70cd24b` |
 
 ## Summary
 
-**W4 is buildable** on the W3 tip: screens already consume `app.session`, but live TUI verifies still construct `HfEmbedder` for fixture precompute then start bare `IntentifierApp()`, so classify rebuilds the model. Fix is to build a `RuntimeSession` from the **same** embedder + `load_artifacts(temp)` + reloaded Settings and pass `IntentifierApp(session=…)`. Prefer **inject** over `preload=True` + wait-for-ready (that would call `build_embedder` again). **0 Critical.** Main locks: (1) expand Implementation-Plan Phase W4; (2) cut W4 branch from `9fef100`; (3) inject shape + which verifies; (4) keep `verify_tui_app_boots` HF-free.
+**W5 is buildable as a docs/close-out wave.** Product code for S1–S4 already landed in W1–W4; live verify inject (W4) and gates were green. Remaining gaps are documentation and status flips: INIT **Done**, as-built capability **Done**, stale Problem / index / profile / AGENTS wording, README note that startup preloads once and `.env` model changes need re-precompute + **TUI restart** (S5), expand Implementation-Plan Phase W5, then confirm `make check && make test && verify_all`. **0 Critical.** No `src/` work expected.
 
 **Findings:** 9 total (0 Critical, 3 Should fix, 1 Verify, 5 Gap)
 
@@ -22,29 +22,29 @@
 | Area | Current state | Evidence |
 |------|---------------|----------|
 | Unit tests | 83 collected | `pytest --collect-only` |
-| Live verify | 8 scripts in `verify_all.REGISTERED` | `tests/verify/verify_all.py` |
-| Library + screens | Session + kwargs live | `runtime.py`; type/select/random/batch screens |
-| `verify_tui_type_classify` | `HfEmbedder` precompute → `IntentifierApp()` bare | L56–79 |
-| `verify_tui_select_random` | Same pattern | L56–86 area |
-| `verify_tui_batch_summary` | Same pattern | L59–83 |
-| `verify_batch_benchmark_tsv` | Library `run_batch(..., embedder=embedder)` — **already** single HF | L84–92 |
-| `verify_tui_app_boots` | `IntentifierApp()` no HF | `verify_tui_app_boots.py` |
-| As-built | Session unit yes / live **no** | `implementation-status.md` L28, L52 |
-| Plan W4 | Stub only | Implementation-Plan “Phase W4–W5 — STUB” |
-| Branch tip | W3 Done; W4 not cut | `feature/INIT-INTENTIFIER-005-w3-screen-session` @ `9fef100` |
-| CI | none — local Makefile | as-built; `tests/README.md` |
+| Live verify | 8 scripts; TUI inject live | `verify_all.REGISTERED`; W4 @ `70cd24b` |
+| S1–S4 code | Live | `runtime.py`; Home preload; screen kwargs; units + live inject |
+| S5 docs | Partial — README says re-precompute on model change; **no** startup-preload / restart TUI note | `README.md` Launch/Precompute |
+| S6 as-built Done | Capability still **Planned** | `implementation-status.md` L28 |
+| INIT Status | Accepted; W1–W4 Done; close Planned W5 | INIT L6 |
+| Plan W5 | Stub only | Implementation-Plan “Phase W5 — STUB” |
+| Spec Problem | Stale (“each classify without shared embedder”) | INIT L17–21 |
+| Spec index / profile | Still say Planned / Accepted W0 | `docs/specification/README.md` L23, L30; `00-service-profile.md` L43 |
+| AGENTS Active INIT | Points at 005 close Planned W5 | `AGENTS.md` L20 |
+| Branch tip | W4 Done; W5 not cut | `feature/INIT-INTENTIFIER-005-w4-verify-scrub` @ `70cd24b` |
 
-## Traceability matrix (W4)
+## Traceability matrix (W5)
 
-| Spec ref / wave | Spec claim | Code evidence | Unit | Verify | Status |
-|-----------------|------------|---------------|------|--------|--------|
-| W1–W3 / S1–S4 | Session + Home + screen kwargs | Live | yes | — | **exists** |
-| W4 / L82 | Inject warm session (or wait ready); HF not twice | TUI verifies bare App | — | planned | **gap** |
-| W4 / L91 | Live type/select/batch with injected session | Bare `IntentifierApp()` | kwargs unit Done | planned | **gap** |
-| W4 / L90 | Boot verify remains no-HF | `IntentifierApp()` | — | boots | **aligned** — keep |
-| Library batch | Single HF for `run_batch` | Already passes `embedder=` | — | live | **exists** (optional `bundle=` polish) |
-| Overlap L94 | Assert session ready / no cosine re-assert | Existing Done/TSV/timing asserts | — | add light ready | **partial** |
-| W5 / S5–S6 Done | Initiative Done + ground-spec | — | — | — | **out of W4** |
+| Spec ref / wave | Spec claim | Code / docs evidence | Unit | Verify | Status |
+|-----------------|------------|----------------------|------|--------|--------|
+| S1 | `load_runtime_session` → settings+embedder+bundle | `runtime.py`; `test_runtime.py` | yes | — | **exists** |
+| S2 | `bundle=`+`embedder=` skip load/build | classify/pipeline/batch; reuse units | yes | — | **exists** |
+| S3 | Production preload; Home ready/fail | `run()` preload=True; Home worker | yes | boot no-HF | **exists** |
+| S4 | Screens pass session | type/select/random/batch | yes | live inject | **exists** |
+| S5 | `.env` switch via factory after restart — **documented** | Locked L50; README missing restart/preload note | — | — | **gap** (docs) |
+| S6 | Gates green; as-built INIT-005 **Done** | Gates OK; as-built Planned | — | skip-or-pass | **partial** |
+| W5 / ground-spec | Spec ↔ as-built ↔ feature map | Stale Problem; index/profile lag | — | — | **gap** |
+| W5 / README | Startup note | Launch text still “first probe warm-up” era | — | — | **gap** |
 
 ## Findings by severity
 
@@ -56,84 +56,84 @@ _None._
 
 | ID | Check | Finding | Evidence |
 |----|-------|---------|----------|
-| SF1 | F4 / F11 | **Expand Implementation-Plan Phase W4** (REQ/TASK/FILE/TEST + WorkManifest) before coding — currently stub. | Plan L152–156; WorkManifest W4 `status: stub` |
-| SF2 | F2 | **Cut `feature/INIT-INTENTIFIER-005-w4-verify-scrub`** from W3 tip `9fef100`. | INIT L74; WorkManifest L223–226 |
-| SF3 | F10 | **Lock inject shape:** after fixture precompute, `bundle = load_artifacts(artifacts)`; `session = RuntimeSession(settings=Settings.load(…), embedder=embedder, bundle=bundle, artifacts_dir=artifacts, intents_path=FIXTURE)`; `IntentifierApp(session=session)`. **Do not** use `preload=True` alone (would `build_embedder` again). Apply to `verify_tui_type_classify`, `verify_tui_select_random`, `verify_tui_batch_summary`. | Spec L82, L91; type verify L56–79; `load_runtime_session` L69 |
+| SF1 | F4 / F11 | **Expand Implementation-Plan Phase W5** (REQ/TASK/FILE/TEST + WorkManifest) before coding — currently stub. | Plan L146–150; WorkManifest W5 `status: stub` |
+| SF2 | F2 | **Cut `feature/INIT-INTENTIFIER-005-w5-close`** from W4 tip `70cd24b`. | INIT L74; WorkManifest L217–220 |
+| SF3 | F5 / F6 / F10 | **Close-out doc pack:** INIT Status → **Done**; as-built capability → **Done**; S-criteria Met table (or revision note); README startup preload + S5 restart note; refresh Problem (past tense / as-built); align `tests/README.md`, `AGENTS.md` Active INIT (→ none / prior closed), `docs/specification/README.md`, `00-service-profile.md`. No initiative **blocks** in AGENTS. | Spec L83, L105–111, L117; as-built L28; README Launch; AGENTS L20; spec README L23/L30 |
 
 ### Verify
 
 | ID | Check | Finding | Evidence |
 |----|-------|---------|----------|
-| V1 | F3 / F8 | Gate: `make check && make test` + `poetry run python -m tests.verify.verify_all` (live when `VERIFY_HF` on; SKIP path with `VERIFY_HF=0`). Optional shared helper under `tests/verify/` for session construction. Keep boot verify unchanged. | Spec L82; `VERIFY_HF` pattern in existing verifies |
+| V1 | F3 / F8 | Gate: `make check && make test` + `VERIFY_HF=0 verify_all` (and live `verify_all` if HF available). No new verify scripts required. | Spec S6 |
 
 ### Gap
 
 | ID | Check | Finding | Evidence |
 |----|-------|---------|----------|
-| G1 | F2 | Three TUI verifies still double-load HF after W3 screen wiring — **W4’s product gap**. | type/select/batch verifies |
-| G2 | F3 | Minimal live assert: e.g. Home `#home-status` starts with `ready ·` and/or `app.session_ready` — do **not** re-assert cosine / INIT-004 format beyond existing labels. | Spec L94; Home ready copy from W2 |
-| G3 | F5 | As-built: flip session preload `live-verified` to skip-or-pass; capability remains Planned until W5 Done. | as-built L28, L52 |
-| G4 | F6 | Feature map rows still say “live inject W4” — update when landing. | `tests/README.md` L68–70 |
-| G5 | F10 | Optional: pass `bundle=` in `verify_batch_benchmark_tsv` (already has `embedder=`) — artifact reload avoidance, not required for “HF twice” claim. | `verify_batch_benchmark_tsv.py` L84–92 |
+| G1 | F10 | README still implies first-probe warm-up dominates; should note Home preloads embedder+artifacts once, then probes reuse session. | `README.md` Launch paragraph |
+| G2 | F5 | Spec Problem section contradicts shipped behavior — rewrite for ground-spec. | INIT L17–21 vs W1–W4 |
+| G3 | F6 | Spec index + service profile lag (“Planned W1–W5” / “Accepted W0”). | `docs/specification/README.md`; `00-service-profile.md` L43 |
+| G4 | F11 | Optional polish only — no required `src/` changes; avoid scope creep (hot-reload, sentence bank in session). | Spec out of scope L126–133 |
+| G5 | F7 | Ground-spec must not add overlapping unit/verify asserts for S1–S6. | Spec overlap L94 |
 
 ## Impact surface
 
 | Wave / area | Likely files/modules | Test touch |
 |-------------|----------------------|------------|
-| Type live verify | `tests/verify/verify_tui_type_classify.py` | inject session |
-| Select/Random live | `tests/verify/verify_tui_select_random.py` | inject session |
-| Batch TUI live | `tests/verify/verify_tui_batch_summary.py` | inject session |
-| Optional helper | `tests/verify/` shared util (new) or inline | — |
-| Optional library | `verify_batch_benchmark_tsv.py` `bundle=` | polish |
-| Boot | `verify_tui_app_boots.py` | **unchanged** |
-| Docs | INIT W4 Done; as-built live column; feature map; plan Phase W4 | docs |
-| Product `src/` | **None expected** | — |
-| W5 close | **Out of W4** | — |
+| INIT close | `docs/specification/product/INIT-INTENTIFIER-005.md` | Status Done; W5 Done; S Met; Problem refresh |
+| As-built | `docs/specification/as-built/implementation-status.md` | capability **Done** |
+| Feature map | `tests/README.md` | INIT-005 Done |
+| README | `README.md` | startup preload + `.env` → re-precompute → restart |
+| AGENTS | `AGENTS.md` | Active INIT → none / closed 005 |
+| Spec index / profile | `docs/specification/README.md`, `00-service-profile.md` | Done wording |
+| Plan | `Implementation-Plan-INIT-INTENTIFIER-005.md` | Phase W5 expand → done |
+| Product `src/` | **None expected** | regression gate only |
 
 ## Risks & assumptions
 
 | ID | Risk / assumption | Mitigation |
 |----|-------------------|------------|
-| R1 | `preload=True` wait-for-ready still builds second HF | SF3: inject reuse precompute embedder |
-| R2 | Settings stale after env overrides | Reload `Settings.load(env)` like batch verify L79–80 |
-| R3 | Live assert duplicates unit kwargs | Assert ready/session_ready only (G2) |
-| R4 | Scope creep to initiative Done | Out-of-W4 (W5) |
-| A1 | `RuntimeSession` can be constructed manually (not only via `load_runtime_session`) | Dataclass public; used in Pilot already |
-| A2 | W3 tip `9fef100` is merge base | Cut branch from there |
-| A3 | `VERIFY_HF=0` path unchanged (early SKIP) | No session needed when skipped |
+| R1 | Scope creep into new features under “optional polish” | Lock polish = docs only unless tiny bugfix |
+| R2 | AGENTS gains initiative block | Status-line only; Spec L117 |
+| R3 | Leaving Problem stale fails ground-spec | G2 rewrite |
+| A1 | S1–S4 already Met by W1–W4 evidence | Docs cite existing tests/verifies |
+| A2 | W4 tip `70cd24b` is merge base | Cut W5 from there |
+| A3 | Live HF verify already proven in W4 | Re-run gate; no new scripts |
 
 ## Recommended spec / plan edits
 
-- Expand Phase W4 TASK/FILE/TEST; WorkManifest `active_wave: W4`.
-- Optional INIT note: prefer inject over preload-wait for verifies that already own an `HfEmbedder`.
-- Do not mark initiative Status **Done** in W4 (S6 Done / ground-spec = W5).
+- Expand Phase W5 TASK/FILE/TEST; WorkManifest `active_wave: W5`.
+- INIT Status **Done**; revision 0.6 W5 close.
+- Rewrite Problem to past tense / “before INIT-005” framing.
+- README: startup loads session once; change embedder/model → re-precompute → **restart TUI**.
+- As-built capability **Done**; harness Active INIT cleared.
 
 ## PM questions
 
 ### Blocking
 
-1. **Confirm SF3:** W4 uses **injected** `RuntimeSession` reusing the verify’s precompute `HfEmbedder` + `load_artifacts` (not `preload=True` + wait), for type / select_random / batch_summary — OK?
-2. **Confirm live assert minimum:** Home `ready ·` and/or `app.session_ready`, plus keep existing Done/TSV/timing presence asserts — no new cosine/ms numeric checks?
+1. **Confirm S5 documentation home:** README (and optionally locked-decisions reminder) stating `.env` embedder/model change → re-precompute if needed → **restart TUI** — sufficient for S5 Met?
+2. **Confirm Problem rewrite:** update INIT Problem to historical “before W1–W4” wording as part of ground-spec (not leave contradictory present tense)?
 
 ### Defer
 
-1. Shared `tests/verify` helper vs copy-paste session build in three scripts.
-2. Adding `bundle=` to library `verify_batch_benchmark_tsv` (G5).
-3. Whether W4 as-built capability row stays **Planned** (live skip-or-pass) vs partial Done wording until W5.
+1. Any optional code polish (shared screen helper, library `bundle=` in batch verify) — out of W5 unless tiny bug.
+2. Whether to list explicit “S1–S6 Met” checklist table in INIT vs Status **Done** + revision note only.
+3. Clearing Active INIT in AGENTS to “none” vs “latest closed: INIT-005”.
 
 ## Check summary
 
 | Check | Status | Findings |
 |-------|--------|----------|
-| F1 Baseline snapshot | PASS | 83 units; 8 verifies; W3 tip `9fef100`; TUI verifies bare App |
-| F2 Spec → service map | FAIL | G1/SF2/SF3 — inject missing; cut branch; lock shape |
-| F3 Spec → verify map | FAIL | Scripts exist but unwired; G2 assert; V1 gate |
-| F4 Spec → unit map | PASS | No new units required for W4 (verify-focused); SF1 plan expand |
-| F5 As-built drift | PASS | live=no accurate; G3 post-W4 flip |
-| F6 Docs drift | PASS | Feature map correctly points to W4 (G4 update on land) |
-| F7 Overlap risk | PASS | G2 / R3 — ready only; keep existing live asserts |
-| F8 CI vs live boundary | PASS | No GHA; VERIFY_HF SKIP/PASS (V1) |
-| F9 Cross-service touch | SKIPPED | Local Textual + library only |
-| F10 Assumptions | FAIL | SF3 inject lock; G5 optional bundle |
-| F11 Effort drivers | PASS | Three verify scripts (+ optional helper); docs; no src change |
-| F12 PM questions | PASS | Blocking Q1–Q2 cover SF3 + G2 |
+| F1 Baseline snapshot | PASS | 83 units; W4 tip `70cd24b`; docs lag for Done |
+| F2 Spec → service map | PASS | S1–S4 code exists; W5 is docs (SF2 branch) |
+| F3 Spec → verify map | PASS | No new scripts; V1 re-run gates |
+| F4 Spec → unit map | PASS | No new units; SF1 plan expand |
+| F5 As-built drift | FAIL | SF3 / G2 — Planned vs Done; Problem stale |
+| F6 Docs drift | FAIL | SF3 / G1 / G3 — README, AGENTS, index, profile |
+| F7 Overlap risk | PASS | G5 — docs only |
+| F8 CI vs live boundary | PASS | Local make + verify_all (V1) |
+| F9 Cross-service touch | SKIPPED | Local only |
+| F10 Assumptions | FAIL | SF3 S5 docs + Done pack |
+| F11 Effort drivers | PASS | Docs/status; G4 no src |
+| F12 PM questions | PASS | Blocking Q1–Q2 cover S5 + Problem |
