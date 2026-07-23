@@ -25,6 +25,7 @@
 | Latency columns on `runs.tsv` | **Done** | INIT-004 W2 |
 | TUI Type / Select / Random show timings | **Done** | INIT-004 W3 |
 | Batch rows carry timing columns | **Done** | INIT-004 W2 (shared append; W4 scrub) |
+| TUI runtime session (preload embedder + artifacts) | **Planned** | INIT-005 W1+ |
 
 ## Verification matrix
 
@@ -48,10 +49,11 @@
 | Embed / classify latency (`Prediction`) | yes | no | INIT-004 W1; FakeEmbedder units |
 | `runs.tsv` embed_ms / classify_ms / total_ms | yes | skip-or-pass | INIT-004 W2/W4; live header asserts in batch + TUI verifies |
 | TUI timing display | yes | skip-or-pass | INIT-004 W3/W4; live label asserts in type/select/random verifies |
+| TUI runtime session preload | no | no | INIT-005 Planned W1+ |
 
 ## Testing harness
 
-Domain: [`INIT-INTENTIFIER-001`](../product/INIT-INTENTIFIER-001.md). Surface: [`INIT-INTENTIFIER-002`](../product/INIT-INTENTIFIER-002.md) (**Done** on `main`). Hierarchy: [`INIT-INTENTIFIER-003`](../product/INIT-INTENTIFIER-003.md) (**Done**). Latency: [`INIT-INTENTIFIER-004`](../product/INIT-INTENTIFIER-004.md) (**Done** — W5 close). Feature map: [`tests/README.md`](../../../tests/README.md).
+Domain: [`INIT-INTENTIFIER-001`](../product/INIT-INTENTIFIER-001.md). Surface: [`INIT-INTENTIFIER-002`](../product/INIT-INTENTIFIER-002.md) (**Done** on `main`). Hierarchy: [`INIT-INTENTIFIER-003`](../product/INIT-INTENTIFIER-003.md) (**Done**). Latency: [`INIT-INTENTIFIER-004`](../product/INIT-INTENTIFIER-004.md) (**Done**). Runtime session: [`INIT-INTENTIFIER-005`](../product/INIT-INTENTIFIER-005.md) (**Accepted** W0; Planned W1+). Feature map: [`tests/README.md`](../../../tests/README.md).
 
 | Item | Value |
 |------|-------|
@@ -86,3 +88,4 @@ Domain: [`INIT-INTENTIFIER-001`](../product/INIT-INTENTIFIER-001.md). Surface: [
 | Latency aggregates in `summary_*.tsv` | Confirmed skip in INIT-004 W5; not required for S-criteria |
 | Separate timing log file / OTel | Out of INIT-004 — timings live on `runs.tsv` only |
 | Absolute latency SLOs in CI | Out of INIT-004 |
+| Hot-reload embedder without TUI restart | Out of INIT-005 v1 — change `.env`, re-precompute, restart |

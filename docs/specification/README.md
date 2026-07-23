@@ -20,13 +20,14 @@ Product and engineering documentation for this repo. **Specs are truth**; as-bui
 | [`product/INIT-INTENTIFIER-002.md`](product/INIT-INTENTIFIER-002.md) | Textual TUI replaces CLI — waves W0–W5 (**Done**) |
 | [`product/INIT-INTENTIFIER-003.md`](product/INIT-INTENTIFIER-003.md) | Capability → intent hierarchy — waves W0–W5 (**Done**) |
 | [`product/INIT-INTENTIFIER-004.md`](product/INIT-INTENTIFIER-004.md) | Embed / classify latency observability — waves W0–W5 (**Done**) |
+| [`product/INIT-INTENTIFIER-005.md`](product/INIT-INTENTIFIER-005.md) | TUI runtime session preload — W0 Accepted; runtime W1–W5 |
 | [`product/drafts/intents-v2-capabilities.yaml`](product/drafts/intents-v2-capabilities.yaml) | Draft v2 corpus (promoted in INIT-003 W1) |
 
 ## Initiatives
 
 | Initiative | Status | Reports |
 |------------|--------|---------|
-| _(none active)_ | — | — |
+| [`INIT-INTENTIFIER-005`](product/INIT-INTENTIFIER-005.md) | **Accepted** (W0); runtime session **Planned** W1–W5 | — |
 | [`INIT-INTENTIFIER-004`](product/INIT-INTENTIFIER-004.md) | **Done** | [Plan](reports/Implementation-Plan-INIT-INTENTIFIER-004.md) · [Feasibility](reports/Feasibility-Report-INIT-INTENTIFIER-004.md) |
 | [`INIT-INTENTIFIER-003`](product/INIT-INTENTIFIER-003.md) | **Done** | [Plan](reports/Implementation-Plan-INIT-INTENTIFIER-003.md) · [Feasibility W0](reports/Feasibility-Report-INIT-INTENTIFIER-003.md) · ADR-004 Accepted |
 | [`INIT-INTENTIFIER-001`](product/INIT-INTENTIFIER-001.md) | Product path Done (W0–W5) | [Feasibility](reports/Initiative-Feasibility-Report-INIT-INTENTIFIER-001.md) · [Plan](reports/Implementation-Plan-INIT-INTENTIFIER-001.md) |

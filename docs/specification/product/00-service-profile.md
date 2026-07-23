@@ -17,6 +17,7 @@
 | Classify with cosine distance | Using intent `description` inside the centroid vector |
 | Capability→intent hierarchy (INIT-003) | Soft re-rank / supervised heads (post-003) |
 | Embed + classify wall-clock timings (INIT-004) | Latency SLOs / CI fail-on-slow; OTel backends |
+| TUI runtime session preload (INIT-005) | Hot-reload embedder without restart |
 | Textual TUI: type / select / random / batch | **Typer / Click CLI** (removed by INIT-002) |
 | Tabular run logs + batch summary (`results/`) | Shipping embedding artifacts in git |
 | Library APIs for TUI + tests (`classify`, `run_batch`, …) | Multi-tenant HTTP service |
@@ -39,6 +40,6 @@
 
 ## Related
 
-- Initiatives: [INIT-INTENTIFIER-001.md](INIT-INTENTIFIER-001.md) (domain — Done), [INIT-INTENTIFIER-002.md](INIT-INTENTIFIER-002.md) (TUI — Done), [INIT-INTENTIFIER-003.md](INIT-INTENTIFIER-003.md) (hierarchy — Done), [INIT-INTENTIFIER-004.md](INIT-INTENTIFIER-004.md) (latency — Done) |
+- Initiatives: [INIT-INTENTIFIER-001.md](INIT-INTENTIFIER-001.md) (domain — Done), [INIT-INTENTIFIER-002.md](INIT-INTENTIFIER-002.md) (TUI — Done), [INIT-INTENTIFIER-003.md](INIT-INTENTIFIER-003.md) (hierarchy — Done), [INIT-INTENTIFIER-004.md](INIT-INTENTIFIER-004.md) (latency — Done), [INIT-INTENTIFIER-005.md](INIT-INTENTIFIER-005.md) (runtime session — Accepted W0; runtime from W1)
 - Data contracts: [03-data-contracts.md](03-data-contracts.md)
 - ADRs: [ADR-001](../adr/ADR-001-pluggable-embedders.md), [ADR-002](../adr/ADR-002-centroid-cosine.md), [ADR-003](../adr/ADR-003-textual-tui.md), [ADR-004](../adr/ADR-004-capability-intent-hierarchy.md) (Accepted)
