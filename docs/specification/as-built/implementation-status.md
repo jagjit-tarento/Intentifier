@@ -21,6 +21,10 @@
 | Two-stage capability→intent classify + Prediction | **Done** | INIT-003 W3 |
 | TSV + TUI predicted_capability | **Done** | INIT-003 W4 |
 | Gold → capability derivation (`expected_capability`) | **Done** | INIT-003 W5 |
+| Embed / classify latency on `Prediction` | **Planned** | INIT-004 W1 |
+| Latency columns on `runs.tsv` | **Planned** | INIT-004 W2 |
+| TUI Type / Select / Random show timings | **Planned** | INIT-004 W3 |
+| Batch rows carry timing columns | **Planned** | INIT-004 W4 |
 
 ## Verification matrix
 
@@ -41,10 +45,13 @@
 | Gold → capability (`expected_capability`) | yes | n/a | INIT-003 W5; wraps `IntentBank.capability_of` |
 | S6 settings paraphrase (documented fixture) | yes | n/a | INIT-003 W5; cascade unit + bank examples (no live full-bank HF) |
 | Home status embedder/model | yes | yes | INIT-002 W5 |
+| Embed / classify latency (`Prediction`) | no | no | INIT-004 Planned W1 |
+| `runs.tsv` embed_ms / classify_ms / total_ms | no | no | INIT-004 Planned W2 |
+| TUI timing display | no | no | INIT-004 Planned W3 |
 
 ## Testing harness
 
-Domain: [`INIT-INTENTIFIER-001`](../product/INIT-INTENTIFIER-001.md). Surface: [`INIT-INTENTIFIER-002`](../product/INIT-INTENTIFIER-002.md) (**Done** on `main`). Hierarchy: [`INIT-INTENTIFIER-003`](../product/INIT-INTENTIFIER-003.md) (**Done**). Feature map: [`tests/README.md`](../../../tests/README.md).
+Domain: [`INIT-INTENTIFIER-001`](../product/INIT-INTENTIFIER-001.md). Surface: [`INIT-INTENTIFIER-002`](../product/INIT-INTENTIFIER-002.md) (**Done** on `main`). Hierarchy: [`INIT-INTENTIFIER-003`](../product/INIT-INTENTIFIER-003.md) (**Done**). Latency: [`INIT-INTENTIFIER-004`](../product/INIT-INTENTIFIER-004.md) (**Accepted** W0; runtime Planned). Feature map: [`tests/README.md`](../../../tests/README.md).
 
 | Item | Value |
 |------|-------|
@@ -76,3 +83,6 @@ Domain: [`INIT-INTENTIFIER-001`](../product/INIT-INTENTIFIER-001.md). Surface: [
 | Soft capability re-rank / ML classifier heads | Deferred past INIT-003 (hard hierarchy only) |
 | Abstain / weak-margin thresholds | Optional polish; not required for INIT-003 S-criteria |
 | Live full-bank MiniLM S6 paraphrase | Not required — S6 satisfied by FakeEmbedder cascade gold fixture (W3/W5) |
+| Latency aggregates in `summary_*.tsv` | Optional polish; not required for INIT-004 S-criteria |
+| Separate timing log file / OTel | Out of INIT-004 — timings live on `runs.tsv` only |
+| Absolute latency SLOs in CI | Out of INIT-004 |

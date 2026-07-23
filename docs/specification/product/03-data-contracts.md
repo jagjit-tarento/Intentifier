@@ -1,6 +1,6 @@
 # 03 — Data contracts
 
-Canonical schemas for Intentifier. **Runtime (INIT-INTENTIFIER-003 W1+):** schema **version 2** only (`capabilities → intents`). Flat v1 banks are **rejected**. **Classify (W3+):** hard hierarchy — capability then intent. **Logging (W4+):** `runs.tsv` and Type/Select/Random TUI expose capability + intent.
+Canonical schemas for Intentifier. **Runtime (INIT-INTENTIFIER-003 W1+):** schema **version 2** only (`capabilities → intents`). Flat v1 banks are **rejected**. **Classify (W3+):** hard hierarchy — capability then intent. **Logging (W4+):** `runs.tsv` and Type/Select/Random TUI expose capability + intent. **Latency (INIT-INTENTIFIER-004):** `embed_ms` / `classify_ms` / `total_ms` on `Prediction` and `runs.tsv` — **Planned** (contracts §5c).
 
 Draft reference (same content as promoted bank): [`drafts/intents-v2-capabilities.yaml`](drafts/intents-v2-capabilities.yaml).
 
@@ -202,6 +202,22 @@ Column order: after `input_text`, before `predicted_intent`. **Upgrade note:** d
 Batch summary: keep per-**intent** rows + `__overall__`; optional per-capability accuracy remains a nice-to-have (not required for INIT-003 S-criteria). Gold labels stay **intent_id**; derive capability via `IntentBank.capability_of` / `batch.expected_capability` when needed.
 
 **Hard hierarchy limit:** wrong stage-1 capability cascades to a wrong intent subset. Soft top-2 re-rank and abstain/weak-margin thresholds are **out of scope** for INIT-003 (see Deferred in as-built).
+
+### 5c. INIT-004 additions (latency) — **Planned** (runtime from W2)
+
+| Column | Description |
+|--------|-------------|
+| `embed_ms` | Wall-clock milliseconds for probe `embed_texts` only |
+| `classify_ms` | Wall-clock milliseconds for capability + intent ranking only |
+| `total_ms` | `embed_ms + classify_ms` (derived; logged for analysis convenience) |
+
+Column order: **after** `correct` (end of row). Clock: monotonic (`perf_counter`); values are non-negative floats serialized as decimal strings.
+
+**Not included** in these columns: artifact load, embedder factory / construction, TSV I/O, TUI render. Cold start / model warm-up that occurs inside `embed_texts` **is** included in `embed_ms`.
+
+**Upgrade note:** delete or rename existing `results/runs.tsv` so the new header is written (append-only writer does not rewrite headers).
+
+Library: `Prediction` gains the same three fields (INIT-004 W1+). See [`INIT-INTENTIFIER-004`](INIT-INTENTIFIER-004.md).
 
 ---
 

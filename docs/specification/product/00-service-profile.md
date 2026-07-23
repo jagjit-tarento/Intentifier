@@ -4,7 +4,7 @@
 |-------|-------|
 | **Name** | Intentifier |
 | **Type** | Local Textual TUI (Poetry / Python 3.11+) |
-| **Purpose** | Benchmark intent identification by comparing a probe embedding to precomputed centroids (flat intents today; **capability → intent** hierarchy in INIT-003) |
+| **Purpose** | Benchmark intent identification by comparing a probe embedding to precomputed centroids (**capability → intent** hierarchy) and observe per-probe **embed / classify latency** |
 | **Primary users** | Engineers evaluating embedding models and comparison metrics |
 
 ## Boundaries
@@ -15,7 +15,8 @@
 | Precompute intent centroid embeddings | Fine-tuning / training classifiers |
 | Embed probe via `hf` or `openai_compat` | Metrics beyond cosine distance |
 | Classify with cosine distance | Using intent `description` inside the centroid vector |
-| Capability→intent hierarchy (INIT-003 target) | Soft re-rank / supervised heads (post-003) |
+| Capability→intent hierarchy (INIT-003) | Soft re-rank / supervised heads (post-003) |
+| Embed + classify wall-clock timings (INIT-004) | Latency SLOs / CI fail-on-slow; OTel backends |
 | Textual TUI: type / select / random / batch | **Typer / Click CLI** (removed by INIT-002) |
 | Tabular run logs + batch summary (`results/`) | Shipping embedding artifacts in git |
 | Library APIs for TUI + tests (`classify`, `run_batch`, …) | Multi-tenant HTTP service |
@@ -38,6 +39,6 @@
 
 ## Related
 
-- Initiatives: [INIT-INTENTIFIER-001.md](INIT-INTENTIFIER-001.md) (domain path), [INIT-INTENTIFIER-002.md](INIT-INTENTIFIER-002.md) (TUI-only surface), [INIT-INTENTIFIER-003.md](INIT-INTENTIFIER-003.md) (capability→intent — Accepted; runtime from W1)
+- Initiatives: [INIT-INTENTIFIER-001.md](INIT-INTENTIFIER-001.md) (domain — Done), [INIT-INTENTIFIER-002.md](INIT-INTENTIFIER-002.md) (TUI — Done), [INIT-INTENTIFIER-003.md](INIT-INTENTIFIER-003.md) (hierarchy — Done), [INIT-INTENTIFIER-004.md](INIT-INTENTIFIER-004.md) (latency — Accepted W0; runtime from W1)
 - Data contracts: [03-data-contracts.md](03-data-contracts.md)
 - ADRs: [ADR-001](../adr/ADR-001-pluggable-embedders.md), [ADR-002](../adr/ADR-002-centroid-cosine.md), [ADR-003](../adr/ADR-003-textual-tui.md), [ADR-004](../adr/ADR-004-capability-intent-hierarchy.md) (Accepted)
