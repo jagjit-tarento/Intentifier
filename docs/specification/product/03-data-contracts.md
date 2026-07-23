@@ -199,7 +199,9 @@ Column order: after `input_text`, before `predicted_intent`. **Upgrade note:** d
 
 `distance` / `top3_intents` remain **intent-level** (stage-2, within selected capability). Library `Prediction.top_k` is within-capability.
 
-Batch summary: keep per-**intent** rows + `__overall__`; optional per-capability accuracy is a W5 nice-to-have, not required for S-criteria.
+Batch summary: keep per-**intent** rows + `__overall__`; optional per-capability accuracy remains a nice-to-have (not required for INIT-003 S-criteria). Gold labels stay **intent_id**; derive capability via `IntentBank.capability_of` / `batch.expected_capability` when needed.
+
+**Hard hierarchy limit:** wrong stage-1 capability cascades to a wrong intent subset. Soft top-2 re-rank and abstain/weak-margin thresholds are **out of scope** for INIT-003 (see Deferred in as-built).
 
 ---
 

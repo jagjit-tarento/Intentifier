@@ -5,12 +5,14 @@ from __future__ import annotations
 from pathlib import Path
 
 import numpy as np
+import pytest
 
 from intentifier.artifacts import hash_intents_file, save_artifacts
 from intentifier.batch import (
     OVERALL_ID,
     BatchProbeResult,
     aggregate_summary,
+    expected_capability,
     make_run_id,
     resolve_gold_and_correct,
     run_batch,
@@ -19,6 +21,7 @@ from intentifier.centroid import compute_capability_centroids, l2_normalize
 from intentifier.classify import Prediction
 from intentifier.config import Settings
 from intentifier.data.gold import GoldMap
+from intentifier.data.intents import IntentBank
 
 
 class FakeEmbedder:
@@ -133,6 +136,34 @@ def test_resolve_gold_exact_strip() -> None:
     assert resolve_gold_and_correct("hello", "music_play", gold) == ("distance", "false")
     assert resolve_gold_and_correct("missing", "distance", gold) == ("", "")
     assert resolve_gold_and_correct("hello", "distance", None) == ("", "")
+
+
+def test_expected_capability_from_gold_intent(tmp_path: Path) -> None:
+    intents = tmp_path / "intents.yaml"
+    intents.write_text(
+        """
+version: 2
+capabilities:
+  vehicle_settings:
+    description: settings
+    intents:
+      open_drive_settings:
+        description: drive
+        examples: ["Open drive settings"]
+  navigation:
+    description: nav
+    intents:
+      distance:
+        description: d
+        examples: ["How far?"]
+""",
+        encoding="utf-8",
+    )
+    bank = IntentBank.load(intents)
+    assert expected_capability(bank, "open_drive_settings") == "vehicle_settings"
+    assert expected_capability(bank, "distance") == "navigation"
+    with pytest.raises(KeyError):
+        expected_capability(bank, "unknown_intent")
 
 
 def test_aggregate_summary_excludes_unlabeled() -> None:

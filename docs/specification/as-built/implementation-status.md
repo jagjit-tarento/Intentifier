@@ -15,11 +15,12 @@
 | Textual TUI replaces Typer CLI | **Done** | INIT-002 W1–W5 |
 | TUI Type / Select / Random / Batch | **Done** | INIT-002 W2–W4 |
 | Minimal Home status (embedder/model) | **Done** | INIT-002 W5 |
-| Capability → intent hierarchy (v2 bank + two-stage classify) | **Planned** (v2 bank + dual centroids + classify + TSV/TUI capability **Done**; close **W5**) | INIT-003 W1–W5 |
+| Capability → intent hierarchy (v2 bank + two-stage classify) | **Done** | INIT-003 W1–W5 |
 | Intent bank schema v2 (capabilities → intents) | **Done** | INIT-003 W1 |
 | Dual capability + intent centroids (artifacts schema 2) | **Done** | INIT-003 W2 |
 | Two-stage capability→intent classify + Prediction | **Done** | INIT-003 W3 |
 | TSV + TUI predicted_capability | **Done** | INIT-003 W4 |
+| Gold → capability derivation (`expected_capability`) | **Done** | INIT-003 W5 |
 
 ## Verification matrix
 
@@ -37,11 +38,13 @@
 | TUI Select + Random + TSV | yes | skip-or-pass | INIT-002 W3 / INIT-003 W4 capability columns |
 | TUI Batch progress + summary | yes | skip-or-pass | INIT-002 W4; batch `runs.tsv` has capability cols (INIT-003 W4) |
 | TSV predicted_capability | yes | skip-or-pass | INIT-003 W4; recreate old `runs.tsv` |
+| Gold → capability (`expected_capability`) | yes | n/a | INIT-003 W5; wraps `IntentBank.capability_of` |
+| S6 settings paraphrase (documented fixture) | yes | n/a | INIT-003 W5; cascade unit + bank examples (no live full-bank HF) |
 | Home status embedder/model | yes | yes | INIT-002 W5 |
 
 ## Testing harness
 
-Domain: [`INIT-INTENTIFIER-001`](../product/INIT-INTENTIFIER-001.md). Surface: [`INIT-INTENTIFIER-002`](../product/INIT-INTENTIFIER-002.md) (**Done** on `main`). Hierarchy: [`INIT-INTENTIFIER-003`](../product/INIT-INTENTIFIER-003.md) (**Accepted**; classify + TSV/TUI capability **Done**; close **W5**). Feature map: [`tests/README.md`](../../../tests/README.md).
+Domain: [`INIT-INTENTIFIER-001`](../product/INIT-INTENTIFIER-001.md). Surface: [`INIT-INTENTIFIER-002`](../product/INIT-INTENTIFIER-002.md) (**Done** on `main`). Hierarchy: [`INIT-INTENTIFIER-003`](../product/INIT-INTENTIFIER-003.md) (**Done**). Feature map: [`tests/README.md`](../../../tests/README.md).
 
 | Item | Value |
 |------|-------|
@@ -71,4 +74,5 @@ Domain: [`INIT-INTENTIFIER-001`](../product/INIT-INTENTIFIER-001.md). Surface: [
 | Mid-batch cancel | deferred |
 | Committed `data/sentences_gold.tsv` | optional; fixture gold used in verify |
 | Soft capability re-rank / ML classifier heads | Deferred past INIT-003 (hard hierarchy only) |
-| Live full-bank S6 paraphrase (“refine drive settings”) | INIT-003 W5 (W3 covers FakeEmbedder cascade + mini capability assert) |
+| Abstain / weak-margin thresholds | Optional polish; not required for INIT-003 S-criteria |
+| Live full-bank MiniLM S6 paraphrase | Not required — S6 satisfied by FakeEmbedder cascade gold fixture (W3/W5) |

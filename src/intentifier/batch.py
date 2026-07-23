@@ -11,6 +11,7 @@ from pathlib import Path
 from intentifier.classify import Prediction, classify
 from intentifier.config import Settings
 from intentifier.data.gold import GoldMap
+from intentifier.data.intents import IntentBank
 from intentifier.embedders.factory import build_embedder
 from intentifier.logging_tsv import append_run
 
@@ -79,6 +80,15 @@ def resolve_gold_and_correct(
         return "", ""
     correct = "true" if gold == predicted_intent else "false"
     return gold, correct
+
+
+def expected_capability(bank: IntentBank, gold_intent: str) -> str:
+    """Derive gold capability id from a gold intent id via the v2 bank map.
+
+    Gold labels remain intent_id (contracts); capability is looked up for
+    accuracy splits / asserts. Raises KeyError if gold_intent is unknown.
+    """
+    return bank.capability_of(gold_intent)
 
 
 def aggregate_summary(probes: list[BatchProbeResult]) -> list[SummaryRow]:

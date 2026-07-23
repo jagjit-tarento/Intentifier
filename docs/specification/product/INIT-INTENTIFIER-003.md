@@ -3,7 +3,7 @@
 | Field | Value |
 |-------|-------|
 | **Initiative** | `INIT-INTENTIFIER-003` |
-| **Status** | **Accepted** — Spec accepted (W0); runtime W1–W4 **Done** (bank, centroids, classify, TSV/TUI); close **W5** |
+| **Status** | **Done** — W0–W5 landed; capability→intent hierarchy live (bank, centroids, classify, TSV/TUI) |
 | **delivery_model** | `waves` |
 | **Depends on** | [`INIT-INTENTIFIER-001`](INIT-INTENTIFIER-001.md) (**Done**), [`INIT-INTENTIFIER-002`](INIT-INTENTIFIER-002.md) (**Done** on `main`) |
 | **Board** | One issue per wave after Spec acceptance |
@@ -104,7 +104,7 @@ One PR per wave. Branch: `feature/INIT-INTENTIFIER-003-w<N>-<slug>`.
 | **W2** | Precompute verify | Artifact keys / meta schema | **Done (this wave)** — dual centroids + `intent_capability_ids`; schema_version 2 |
 | **W3** | Classify verify | Hierarchical FakeEmbedder ranking | **Done (this wave)** — `classify()` / `Prediction` capability + intent; cascade unit; mini verify |
 | **W4** | TUI + TSV | append_run columns; screen widgets | **Done (this wave)** — capability + intent on type/select/random; batch via `runs.tsv` |
-| **W5** | `verify_all` | Gold capability derivation; summary optional cols | Polish, as-built Done, `/ground-spec`; optional weak-margin note in docs |
+| **W5** | `verify_all` | Gold capability derivation; summary optional cols | **Done (this wave)** — S6 documented cascade; `expected_capability`; as-built Done; `/ground-spec` |
 
 ### Unit vs verify ownership
 
@@ -122,15 +122,19 @@ One PR per wave. Branch: `feature/INIT-INTENTIFIER-003-w<N>-<slug>`.
 
 ## Success criteria
 
-| ID | Criterion |
-|----|-----------|
-| S1 | `data/intents.yaml` is schema v2 with ≥ the capabilities listed above (or documented renames) |
-| S2 | Precompute writes capability + intent centroids; classify refuses stale meta |
-| S3 | `classify()` / `Prediction` expose `capability_id` and `intent_id` |
-| S4 | TUI result panes show **selected capability** and **final intent** |
-| S5 | `runs.tsv` includes `predicted_capability` (and capability distance or top-k per contracts) |
-| S6 | Probe in the spirit of “refine drive settings” lands under `vehicle_settings` when examples exist (verify or documented gold fixture) |
-| S7 | `make check && make test && verify_all` green; as-built marks INIT-003 Done |
+| ID | Criterion | Status (W5) |
+|----|-----------|-------------|
+| S1 | `data/intents.yaml` is schema v2 with ≥ the capabilities listed above (or documented renames) | **Met** |
+| S2 | Precompute writes capability + intent centroids; classify refuses stale meta | **Met** |
+| S3 | `classify()` / `Prediction` expose `capability_id` and `intent_id` | **Met** |
+| S4 | TUI result panes show **selected capability** and **final intent** | **Met** |
+| S5 | `runs.tsv` includes `predicted_capability` (and capability distance or top-k per contracts) | **Met** |
+| S6 | Probe in the spirit of “refine drive settings” lands under `vehicle_settings` when examples exist (verify or documented gold fixture) | **Met** — documented gold fixture: `tests/unit/test_classify.py::test_hierarchy_cascade_differs_from_flat` + `data/intents.yaml` `vehicle_settings.open_drive_settings` (live MiniLM paraphrase not required) |
+| S7 | `make check && make test && verify_all` green; as-built marks INIT-003 Done | **Met** in W5 close PR |
+
+### Ground-spec (W5)
+
+Spec ↔ as-built ↔ `tests/README.md` aligned for S1–S7. Runtime hierarchy closed; soft re-rank / abstain / ML heads remain deferred past this INIT.
 
 ---
 
@@ -175,3 +179,4 @@ One PR per wave. Branch: `feature/INIT-INTENTIFIER-003-w<N>-<slug>`.
 | 0.4 | 2026-07-22 | **W2** — dual capability/intent centroids; artifacts schema 2; flat classify + schema refuse |
 | 0.5 | 2026-07-22 | **W3** — hard hierarchy classify; Prediction capability fields; S6 live paraphrase deferred W5 |
 | 0.6 | 2026-07-22 | **W4** — TSV capability columns; Type/Select/Random show capability + intent |
+| 0.7 | 2026-07-23 | **W5 Done** — S6 documented cascade; `expected_capability`; as-built Done; ground-spec S1–S7 |

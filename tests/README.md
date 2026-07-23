@@ -2,7 +2,7 @@
 
 Feature map and verify inventory for Intentifier. Must stay aligned with [as-built](../docs/specification/as-built/implementation-status.md).
 
-**Initiatives:** [INIT-INTENTIFIER-001](../docs/specification/product/INIT-INTENTIFIER-001.md) (domain) · [INIT-INTENTIFIER-002](../docs/specification/product/INIT-INTENTIFIER-002.md) (TUI — **Done**) · [INIT-INTENTIFIER-003](../docs/specification/product/INIT-INTENTIFIER-003.md) (capability→intent — **Accepted** Spec; runtime Planned)
+**Initiatives:** [INIT-INTENTIFIER-001](../docs/specification/product/INIT-INTENTIFIER-001.md) (domain — **Done**) · [INIT-INTENTIFIER-002](../docs/specification/product/INIT-INTENTIFIER-002.md) (TUI — **Done**) · [INIT-INTENTIFIER-003](../docs/specification/product/INIT-INTENTIFIER-003.md) (capability→intent — **Done**)
 
 ## Layout
 
@@ -63,6 +63,7 @@ poetry run python -m tests.verify.verify_all
 | TUI Select + Random + TSV | `test_tui_select_random.py` | `verify_tui_select_random` | `VERIFY_HF=0` SKIP (INIT-003 W4 capability) |
 | TUI Batch progress + summary | `test_tui_batch.py` | `verify_tui_batch_summary` | `VERIFY_HF=0` SKIP |
 | TSV predicted_capability | `test_logging_tsv.py`, `test_pipeline.py` | via TUI / batch verifies | none (INIT-003 W4) |
+| Gold → capability | `test_batch_summary.py` (`expected_capability`) | — | none (INIT-003 W5) |
 
 ## Verify inventory
 
