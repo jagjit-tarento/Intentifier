@@ -61,5 +61,8 @@ def classify_and_log(
         top3_intents=list(prediction.top_k),
         gold_intent="",
         correct="",
+        embed_ms=prediction.embed_ms,
+        classify_ms=prediction.classify_ms,
+        total_ms=prediction.total_ms,
     )
     return prediction

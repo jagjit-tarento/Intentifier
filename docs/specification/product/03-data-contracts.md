@@ -1,6 +1,6 @@
 # 03 — Data contracts
 
-Canonical schemas for Intentifier. **Runtime (INIT-INTENTIFIER-003 W1+):** schema **version 2** only (`capabilities → intents`). Flat v1 banks are **rejected**. **Classify (W3+):** hard hierarchy — capability then intent. **Logging (W4+):** `runs.tsv` and Type/Select/Random TUI expose capability + intent. **Latency (INIT-INTENTIFIER-004):** `embed_ms` / `classify_ms` / `total_ms` on `Prediction` (**live** W1+); TSV columns **Planned** W2 (contracts §5c).
+Canonical schemas for Intentifier. **Runtime (INIT-INTENTIFIER-003 W1+):** schema **version 2** only (`capabilities → intents`). Flat v1 banks are **rejected**. **Classify (W3+):** hard hierarchy — capability then intent. **Logging (W4+):** `runs.tsv` and Type/Select/Random TUI expose capability + intent. **Latency (INIT-INTENTIFIER-004):** `embed_ms` / `classify_ms` / `total_ms` on `Prediction` (**live** W1+) and `runs.tsv` (**live** W2+; contracts §5c).
 
 Draft reference (same content as promoted bank): [`drafts/intents-v2-capabilities.yaml`](drafts/intents-v2-capabilities.yaml).
 
@@ -203,7 +203,7 @@ Batch summary: keep per-**intent** rows + `__overall__`; optional per-capability
 
 **Hard hierarchy limit:** wrong stage-1 capability cascades to a wrong intent subset. Soft top-2 re-rank and abstain/weak-margin thresholds are **out of scope** for INIT-003 (see Deferred in as-built).
 
-### 5c. INIT-004 additions (latency) — **Planned** (runtime from W2)
+### 5c. INIT-004 additions (latency) — **live** (W2+)
 
 | Column | Description |
 |--------|-------------|
@@ -211,13 +211,13 @@ Batch summary: keep per-**intent** rows + `__overall__`; optional per-capability
 | `classify_ms` | Wall-clock milliseconds for capability + intent ranking only |
 | `total_ms` | `embed_ms + classify_ms` (derived; logged for analysis convenience) |
 
-Column order: **after** `correct` (end of row). Clock: monotonic (`perf_counter`); values are non-negative floats serialized as decimal strings.
+Column order: **after** `correct` (end of row). Clock: monotonic (`perf_counter`); values are non-negative floats serialized as decimal strings (`f"{ms}"`, same as distance fields).
 
 **Not included** in these columns: artifact load, embedder factory / construction, TSV I/O, TUI render. Cold start / model warm-up that occurs inside `embed_texts` **is** included in `embed_ms`.
 
 **Upgrade note:** delete or rename existing `results/runs.tsv` so the new header is written (append-only writer does not rewrite headers).
 
-Library: `Prediction` gains the same three fields (**live** INIT-004 W1+). See [`INIT-INTENTIFIER-004`](INIT-INTENTIFIER-004.md). TSV columns remain **Planned** until W2.
+Library: `Prediction` gains the same three fields (**live** INIT-004 W1+). See [`INIT-INTENTIFIER-004`](INIT-INTENTIFIER-004.md).
 
 ---
 

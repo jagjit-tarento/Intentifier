@@ -238,6 +238,11 @@ def test_run_batch_writes_runs_and_summary(tmp_path: Path) -> None:
     runs = result.runs_path.read_text(encoding="utf-8").splitlines()
     assert len(runs) == 4  # header + 3
     assert all("\tbatch\t" in line for line in runs[1:])
+    header = runs[0].split("\t")
+    assert "embed_ms" in header
+    assert "classify_ms" in header
+    assert "total_ms" in header
+    assert header.index("correct") < header.index("embed_ms")
     summary = result.summary_path.read_text(encoding="utf-8").splitlines()
     assert summary[0].startswith("intent_id")
     assert any(line.startswith(OVERALL_ID) for line in summary[1:])

@@ -20,6 +20,9 @@ TSV_COLUMNS = (
     "top3_intents",
     "gold_intent",
     "correct",
+    "embed_ms",
+    "classify_ms",
+    "total_ms",
 )
 
 HEADER = "\t".join(TSV_COLUMNS)
@@ -59,6 +62,9 @@ def append_run(
     predicted_intent: str,
     distance: float,
     top3_intents: str | list[tuple[str, float]],
+    embed_ms: float,
+    classify_ms: float,
+    total_ms: float,
     gold_intent: str = "",
     correct: str = "",
     timestamp: str | None = None,
@@ -95,6 +101,9 @@ def append_run(
             escape_field(top3_field),
             escape_field(gold_intent),
             escape_field(correct),
+            escape_field(f"{embed_ms}"),
+            escape_field(f"{classify_ms}"),
+            escape_field(f"{total_ms}"),
         ]
     )
 

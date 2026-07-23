@@ -67,3 +67,12 @@ def test_classify_and_log_appends_tsv(tmp_path: Path, monkeypatch: pytest.Monkey
     assert "predicted_capability" in header
     assert "top3_capabilities" in header
     assert header.index("predicted_capability") < header.index("predicted_intent")
+    assert "embed_ms" in header
+    assert "classify_ms" in header
+    assert "total_ms" in header
+    assert header.index("correct") < header.index("embed_ms")
+    cols = rows[1].split("\t")
+    by_name = dict(zip(header, cols, strict=True))
+    assert by_name["embed_ms"] == "0.0"
+    assert by_name["classify_ms"] == "0.0"
+    assert by_name["total_ms"] == "0.0"

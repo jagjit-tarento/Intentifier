@@ -31,6 +31,9 @@ def test_append_run_writes_header_then_row(tmp_path: Path) -> None:
         predicted_intent="distance",
         distance=0.123,
         top3_intents=[("distance", 0.123), ("music_play", 0.456)],
+        embed_ms=1.5,
+        classify_ms=0.25,
+        total_ms=1.75,
         timestamp="2026-07-21T00:00:00+00:00",
     )
     assert path == tmp_path / "runs.tsv"
@@ -40,6 +43,12 @@ def test_append_run_writes_header_then_row(tmp_path: Path) -> None:
     assert "predicted_capability" in TSV_COLUMNS
     assert "capability_distance" in TSV_COLUMNS
     assert "top3_capabilities" in TSV_COLUMNS
+    assert "embed_ms" in TSV_COLUMNS
+    assert "classify_ms" in TSV_COLUMNS
+    assert "total_ms" in TSV_COLUMNS
+    assert TSV_COLUMNS.index("correct") < TSV_COLUMNS.index("embed_ms")
+    assert TSV_COLUMNS.index("embed_ms") < TSV_COLUMNS.index("classify_ms")
+    assert TSV_COLUMNS.index("classify_ms") < TSV_COLUMNS.index("total_ms")
     cols = lines[1].split("\t")
     assert len(cols) == len(TSV_COLUMNS)
     by_name = dict(zip(TSV_COLUMNS, cols, strict=True))
@@ -53,6 +62,9 @@ def test_append_run_writes_header_then_row(tmp_path: Path) -> None:
     assert by_name["top3_intents"] == "distance:0.123;music_play:0.456"
     assert by_name["gold_intent"] == ""
     assert by_name["correct"] == ""
+    assert by_name["embed_ms"] == "1.5"
+    assert by_name["classify_ms"] == "0.25"
+    assert by_name["total_ms"] == "1.75"
 
 
 def test_append_run_second_row_no_duplicate_header(tmp_path: Path) -> None:
@@ -69,6 +81,9 @@ def test_append_run_second_row_no_duplicate_header(tmp_path: Path) -> None:
         predicted_intent="x",
         distance=0.1,
         top3_intents="x:0.1",
+        embed_ms=0.0,
+        classify_ms=0.0,
+        total_ms=0.0,
         timestamp="t1",
     )
     append_run(
@@ -84,6 +99,9 @@ def test_append_run_second_row_no_duplicate_header(tmp_path: Path) -> None:
         predicted_intent="y",
         distance=0.2,
         top3_intents="y:0.2",
+        embed_ms=2.0,
+        classify_ms=0.5,
+        total_ms=2.5,
         timestamp="t2",
     )
     lines = (tmp_path / "runs.tsv").read_text(encoding="utf-8").splitlines()
@@ -91,3 +109,8 @@ def test_append_run_second_row_no_duplicate_header(tmp_path: Path) -> None:
     assert len(lines) == 3
     assert lines[1].startswith("t1\t")
     assert lines[2].startswith("t2\t")
+    cols = lines[2].split("\t")
+    by_name = dict(zip(TSV_COLUMNS, cols, strict=True))
+    assert by_name["embed_ms"] == "2.0"
+    assert by_name["classify_ms"] == "0.5"
+    assert by_name["total_ms"] == "2.5"

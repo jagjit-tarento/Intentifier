@@ -87,6 +87,9 @@ async def test_type_classify_mocked(tmp_path: Path, monkeypatch: pytest.MonkeyPa
             predicted_intent=prediction.intent_id,
             distance=prediction.distance,
             top3_intents=list(prediction.top_k),
+            embed_ms=prediction.embed_ms,
+            classify_ms=prediction.classify_ms,
+            total_ms=prediction.total_ms,
         )
         return prediction
 

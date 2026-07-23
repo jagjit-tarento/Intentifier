@@ -197,6 +197,9 @@ def run_batch(
             top3_intents=list(prediction.top_k),
             gold_intent=gold_intent,
             correct=correct,
+            embed_ms=prediction.embed_ms,
+            classify_ms=prediction.classify_ms,
+            total_ms=prediction.total_ms,
         )
         probes.append(
             BatchProbeResult(
