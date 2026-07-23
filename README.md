@@ -23,7 +23,7 @@ poetry run intentifier
 # or: poetry run python -m intentifier
 ```
 
-Home shows embedder/model status. **Type** (`t`) / **Select** (`s`) / **Random** (`r`) / **Batch** (`b`): classify/batch writes `results/runs.tsv` (+ `summary_*` for batch). Select uses the sentence bank list; Random requires an integer seed; Batch shows `i/n` progress and overall accuracy when gold is present. Precompute artifacts first. Press `q` to quit.
+Home shows embedder/model status. **Type** (`t`) / **Select** (`s`) / **Random** (`r`) / **Batch** (`b`): classify/batch writes `results/runs.tsv` (+ `summary_*` for batch) including **predicted_capability** and **predicted_intent**. Type/Select/Random result panes show both. Select uses the sentence bank list; Random requires an integer seed; Batch shows `i/n` progress and overall accuracy when gold is present. Precompute artifacts first. Press `q` to quit.
 
 ## Precompute
 
@@ -35,7 +35,7 @@ poetry run python scripts/precompute_intent_embeddings.py
 Uses `EMBEDDER` / `EMBEDDING_MODEL` from `.env`. Default: Hugging Face MiniLM (`EMBEDDER=hf`).  
 Changing embedder/model **or** `data/intents.yaml` requires **re-precompute** (mismatch refused via `intents_hash`). Artifacts must be **schema_version 2** (capability + intent centroids).
 
-`data/intents.yaml` is schema **v2** (capabilities → intents). Classify is still **flat** nearest-intent until INIT-003 W3 (capability centroids are stored for the next wave).
+`data/intents.yaml` is schema **v2** (capabilities → intents). Classify uses **hard hierarchy** (capability then intent). After upgrading past INIT-003 W4, **delete or rename** any old `results/runs.tsv` so the new header (with capability columns) is written cleanly.
 
 ## Library APIs
 

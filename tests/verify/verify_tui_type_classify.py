@@ -94,6 +94,9 @@ def main() -> int:
                     intent = str(screen.query_one("#result-intent").render())
                     if "predicted_intent:" not in intent:
                         raise AssertionError(f"missing result intent: {intent!r}")
+                    capability = str(screen.query_one("#result-capability").render())
+                    if "predicted_capability:" not in capability:
+                        raise AssertionError(f"missing result capability: {capability!r}")
 
             prev_cwd = Path.cwd()
             try:
@@ -113,6 +116,9 @@ def main() -> int:
             if "\ttype\t" not in rows[1]:
                 print(f"FAIL: expected input_mode=type in {rows[1]!r}", file=sys.stderr)
                 return 1
+            if "predicted_capability" not in rows[0]:
+                print(f"FAIL: missing predicted_capability in header: {rows[0]!r}", file=sys.stderr)
+                return 1
             if PROBE not in rows[1]:
                 print(f"FAIL: probe missing from TSV row: {rows[1]!r}", file=sys.stderr)
                 return 1
@@ -127,7 +133,7 @@ def main() -> int:
             else:
                 os.environ[key] = value
 
-    print("PASS verify_tui_type_classify input_mode=type")
+    print("PASS verify_tui_type_classify input_mode=type capability+intent")
     return 0
 
 

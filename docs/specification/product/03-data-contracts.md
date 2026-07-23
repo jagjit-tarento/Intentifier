@@ -1,6 +1,6 @@
 # 03 — Data contracts
 
-Canonical schemas for Intentifier. **Runtime (INIT-INTENTIFIER-003 W1+):** schema **version 2** only (`capabilities → intents`). Flat v1 banks are **rejected**. **Classify (W3+):** hard hierarchy — capability centroid then intent within that capability. `Prediction` exposes capability + intent fields; TSV capability columns land in W4.
+Canonical schemas for Intentifier. **Runtime (INIT-INTENTIFIER-003 W1+):** schema **version 2** only (`capabilities → intents`). Flat v1 banks are **rejected**. **Classify (W3+):** hard hierarchy — capability then intent. **Logging (W4+):** `runs.tsv` and Type/Select/Random TUI expose capability + intent.
 
 Draft reference (same content as promoted bank): [`drafts/intents-v2-capabilities.yaml`](drafts/intents-v2-capabilities.yaml).
 
@@ -187,15 +187,17 @@ Append-only TSV (header on first write).
 | `gold_intent` | empty unless gold available |
 | `correct` | `true`/`false`/empty |
 
-### 5b. INIT-003 additions (W4)
+### 5b. INIT-003 additions (W4) — **live**
 
 | Column | Description |
 |--------|-------------|
 | `predicted_capability` | Winning capability id |
 | `capability_distance` | Distance to winning capability centroid |
-| `top3_capabilities` | `id:dist;…` (optional but recommended) |
+| `top3_capabilities` | `id:dist;…` |
 
-`distance` / `top3_intents` remain **intent-level** (stage-2, within selected capability). As of W3, library `Prediction.top_k` is already within-capability; TSV column names are unchanged until W4 adds capability columns.
+Column order: after `input_text`, before `predicted_intent`. **Upgrade note:** delete or rename existing `results/runs.tsv` so the new header is written (append-only writer does not rewrite headers).
+
+`distance` / `top3_intents` remain **intent-level** (stage-2, within selected capability). Library `Prediction.top_k` is within-capability.
 
 Batch summary: keep per-**intent** rows + `__overall__`; optional per-capability accuracy is a W5 nice-to-have, not required for S-criteria.
 

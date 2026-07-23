@@ -97,6 +97,9 @@ def main() -> int:
                     await pilot.pause()
                     if "Done" not in str(select.query_one("#select-status").render()):
                         raise AssertionError("select classify did not finish")
+                    cap = str(select.query_one("#result-capability").render())
+                    if "predicted_capability:" not in cap:
+                        raise AssertionError(f"missing select capability: {cap!r}")
 
                     await pilot.press("escape")
                     await pilot.pause()
@@ -111,6 +114,9 @@ def main() -> int:
                     await pilot.pause()
                     if "Done" not in str(random_screen.query_one("#random-status").render()):
                         raise AssertionError("random classify did not finish")
+                    cap = str(random_screen.query_one("#result-capability").render())
+                    if "predicted_capability:" not in cap:
+                        raise AssertionError(f"missing random capability: {cap!r}")
 
             prev_cwd = Path.cwd()
             try:
@@ -126,6 +132,9 @@ def main() -> int:
             rows = tsv.read_text(encoding="utf-8").splitlines()
             if len(rows) < 3:
                 print(f"FAIL: expected ≥2 data rows, got {rows!r}", file=sys.stderr)
+                return 1
+            if "predicted_capability" not in rows[0]:
+                print(f"FAIL: missing predicted_capability in header: {rows[0]!r}", file=sys.stderr)
                 return 1
             modes = set()
             for row in rows[1:]:

@@ -38,6 +38,8 @@ class SelectScreen(Screen[None]):
             yield OptionList(id="sentence-list")
             yield Button("Classify", id="btn-classify", variant="primary")
             yield Static("Idle", id="select-status")
+            yield Static("", id="result-capability")
+            yield Static("", id="result-capability-distance")
             yield Static("", id="result-intent")
             yield Static("", id="result-distance")
             yield Static("", id="result-top3")
@@ -99,6 +101,12 @@ class SelectScreen(Screen[None]):
         self.app.call_from_thread(self._show_prediction, prediction)
 
     def _show_prediction(self, prediction: Prediction) -> None:
+        self.query_one("#result-capability", Static).update(
+            f"predicted_capability: {prediction.capability_id}"
+        )
+        self.query_one("#result-capability-distance", Static).update(
+            f"capability_distance: {prediction.capability_distance:.6f}"
+        )
         self.query_one("#result-intent", Static).update(f"predicted_intent: {prediction.intent_id}")
         self.query_one("#result-distance", Static).update(f"distance: {prediction.distance:.6f}")
         top3 = "; ".join(f"{iid}:{dist:.6f}" for iid, dist in prediction.top_k)

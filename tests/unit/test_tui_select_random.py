@@ -51,6 +51,9 @@ def _fake_classify(prediction: Prediction, expected_mode: str):
             comparison_method=settings.comparison_method,
             input_mode=input_mode,
             input_text=text,
+            predicted_capability=prediction.capability_id,
+            capability_distance=prediction.capability_distance,
+            top3_capabilities=list(prediction.capability_top_k),
             predicted_intent=prediction.intent_id,
             distance=prediction.distance,
             top3_intents=list(prediction.top_k),
@@ -116,10 +119,12 @@ async def test_select_classify_mocked(tmp_path: Path, monkeypatch: pytest.Monkey
         await pilot.app.workers.wait_for_complete()
         await pilot.pause()
         assert "Done" in str(screen.query_one("#select-status").render())
+        assert "navigation" in str(screen.query_one("#result-capability").render())
         assert "distance" in str(screen.query_one("#result-intent").render())
         rows = (tmp_path / "results" / "runs.tsv").read_text(encoding="utf-8").splitlines()
         assert len(rows) == 2
         assert "\tselect\t" in rows[1]
+        assert "predicted_capability" in rows[0]
         assert "How far is Mysore from here?" in rows[1]
 
 
@@ -151,9 +156,11 @@ async def test_random_classify_mocked(tmp_path: Path, monkeypatch: pytest.Monkey
         await pilot.pause()
         assert "Done" in str(screen.query_one("#random-status").render())
         assert "picked:" in str(screen.query_one("#picked-probe").render())
+        assert "navigation" in str(screen.query_one("#result-capability").render())
         rows = (tmp_path / "results" / "runs.tsv").read_text(encoding="utf-8").splitlines()
         assert len(rows) == 2
         assert "\trandom\t" in rows[1]
+        assert "predicted_capability" in rows[0]
 
 
 async def test_random_bad_seed(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

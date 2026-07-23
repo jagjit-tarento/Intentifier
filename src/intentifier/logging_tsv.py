@@ -12,6 +12,9 @@ TSV_COLUMNS = (
     "comparison_method",
     "input_mode",
     "input_text",
+    "predicted_capability",
+    "capability_distance",
+    "top3_capabilities",
     "predicted_intent",
     "distance",
     "top3_intents",
@@ -35,7 +38,7 @@ def escape_field(value: str) -> str:
 
 def format_top3(top_k: list[tuple[str, float]]) -> str:
     """Format top-k as id:dist;id:dist;id:dist."""
-    return ";".join(f"{intent_id}:{distance}" for intent_id, distance in top_k)
+    return ";".join(f"{item_id}:{distance}" for item_id, distance in top_k)
 
 
 def runs_tsv_path(results_dir: Path) -> Path:
@@ -50,6 +53,9 @@ def append_run(
     comparison_method: str,
     input_mode: str,
     input_text: str,
+    predicted_capability: str,
+    capability_distance: float,
+    top3_capabilities: str | list[tuple[str, float]],
     predicted_intent: str,
     distance: float,
     top3_intents: str | list[tuple[str, float]],
@@ -61,6 +67,11 @@ def append_run(
     results_dir = Path(results_dir)
     results_dir.mkdir(parents=True, exist_ok=True)
     path = runs_tsv_path(results_dir)
+
+    if isinstance(top3_capabilities, list):
+        top3_cap_field = format_top3(top3_capabilities)
+    else:
+        top3_cap_field = top3_capabilities
 
     if isinstance(top3_intents, list):
         top3_field = format_top3(top3_intents)
@@ -76,6 +87,9 @@ def append_run(
             escape_field(comparison_method),
             escape_field(input_mode),
             escape_field(input_text),
+            escape_field(predicted_capability),
+            escape_field(f"{capability_distance}"),
+            escape_field(top3_cap_field),
             escape_field(predicted_intent),
             escape_field(f"{distance}"),
             escape_field(top3_field),

@@ -53,8 +53,14 @@ def test_classify_and_log_appends_tsv(tmp_path: Path, monkeypatch: pytest.Monkey
 
     out = classify_and_log("How far is Mysore?", "type", settings)
     assert out.intent_id == "distance"
+    assert out.capability_id == "navigation"
     rows = (tmp_path / "results" / "runs.tsv").read_text(encoding="utf-8").splitlines()
     assert len(rows) == 2
     assert "\ttype\t" in rows[1]
     assert "How far is Mysore?" in rows[1]
+    assert "\tnavigation\t" in rows[1]
     assert "distance" in rows[1]
+    header = rows[0].split("\t")
+    assert "predicted_capability" in header
+    assert "top3_capabilities" in header
+    assert header.index("predicted_capability") < header.index("predicted_intent")

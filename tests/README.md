@@ -59,9 +59,10 @@ poetry run python -m tests.verify.verify_all
 | TSV logging | `test_logging_tsv.py` | via TUI / batch verifies | — |
 | Batch + gold + summary | `test_gold.py`, `test_batch_summary.py` | `verify_batch_benchmark_tsv` (library `run_batch`) | `VERIFY_HF=0` SKIP |
 | TUI scaffold + Home status | `test_tui_app.py` | `verify_tui_app_boots` | none (no HF) |
-| TUI Type classify + TSV | `test_tui_type.py` | `verify_tui_type_classify` | `VERIFY_HF=0` SKIP |
-| TUI Select + Random + TSV | `test_tui_select_random.py` | `verify_tui_select_random` | `VERIFY_HF=0` SKIP |
+| TUI Type classify + TSV | `test_tui_type.py` | `verify_tui_type_classify` | `VERIFY_HF=0` SKIP (INIT-003 W4 capability) |
+| TUI Select + Random + TSV | `test_tui_select_random.py` | `verify_tui_select_random` | `VERIFY_HF=0` SKIP (INIT-003 W4 capability) |
 | TUI Batch progress + summary | `test_tui_batch.py` | `verify_tui_batch_summary` | `VERIFY_HF=0` SKIP |
+| TSV predicted_capability | `test_logging_tsv.py`, `test_pipeline.py` | via TUI / batch verifies | none (INIT-003 W4) |
 
 ## Verify inventory
 
@@ -70,9 +71,9 @@ poetry run python -m tests.verify.verify_all
 | `verify_data_load_counts` | INIT-001 W1 | **live** |
 | `verify_precompute_hf_fixture` | INIT-001 W2 | **live** (PASS or SKIP) |
 | `verify_classify_fixture_intent` | INIT-001 W3 / INIT-003 W3 | **live** (PASS or SKIP; asserts capability + intent) |
-| `verify_batch_benchmark_tsv` | INIT-001 W5 / INIT-002 W5 | **live** (PASS or SKIP; library `run_batch`) |
+| `verify_batch_benchmark_tsv` | INIT-001 W5 / INIT-002 W5 / INIT-003 W4 | **live** (PASS or SKIP; library `run_batch`; capability header) |
 | `verify_tui_app_boots` | INIT-002 W1 | **live** (headless Pilot) |
-| `verify_tui_type_classify` | INIT-002 W2 | **live** (PASS or SKIP) |
-| `verify_tui_select_random` | INIT-002 W3 | **live** (PASS or SKIP) |
+| `verify_tui_type_classify` | INIT-002 W2 / INIT-003 W4 | **live** (PASS or SKIP; capability + intent) |
+| `verify_tui_select_random` | INIT-002 W3 / INIT-003 W4 | **live** (PASS or SKIP; capability + intent) |
 | `verify_tui_batch_summary` | INIT-002 W4 | **live** (PASS or SKIP) |
 | `verify_all` aggregator | all | **live** |

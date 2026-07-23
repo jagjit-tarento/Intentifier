@@ -96,6 +96,12 @@ def main() -> int:
                 print("FAIL: runs.tsv missing", file=sys.stderr)
                 return 1
             run_lines = runs.read_text(encoding="utf-8").splitlines()
+            if "predicted_capability" not in run_lines[0]:
+                print(
+                    f"FAIL: missing predicted_capability in header: {run_lines[0]!r}",
+                    file=sys.stderr,
+                )
+                return 1
             body = run_lines[1:]
             if len(body) < 3:
                 print(f"FAIL: expected ≥3 batch rows, got {len(body)}", file=sys.stderr)

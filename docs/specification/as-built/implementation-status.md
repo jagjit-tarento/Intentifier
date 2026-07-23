@@ -15,10 +15,11 @@
 | Textual TUI replaces Typer CLI | **Done** | INIT-002 W1–W5 |
 | TUI Type / Select / Random / Batch | **Done** | INIT-002 W2–W4 |
 | Minimal Home status (embedder/model) | **Done** | INIT-002 W5 |
-| Capability → intent hierarchy (v2 bank + two-stage classify) | **Planned** (v2 bank + dual centroids + hierarchical classify **Done**; TSV/TUI capability **W4**) | INIT-003 W1–W5 |
+| Capability → intent hierarchy (v2 bank + two-stage classify) | **Planned** (v2 bank + dual centroids + classify + TSV/TUI capability **Done**; close **W5**) | INIT-003 W1–W5 |
 | Intent bank schema v2 (capabilities → intents) | **Done** | INIT-003 W1 |
 | Dual capability + intent centroids (artifacts schema 2) | **Done** | INIT-003 W2 |
 | Two-stage capability→intent classify + Prediction | **Done** | INIT-003 W3 |
+| TSV + TUI predicted_capability | **Done** | INIT-003 W4 |
 
 ## Verification matrix
 
@@ -32,14 +33,15 @@
 | classify cosine (hierarchical) | yes | skip-or-pass | INIT-003 W3; `verify_classify_fixture_intent` asserts capability + intent |
 | batch benchmark (library) | yes | skip-or-pass | `verify_batch_benchmark_tsv` calls `run_batch` (no CliRunner) |
 | TUI scaffold (Textual Home) | yes | yes | INIT-002 W1 |
-| TUI Type classify + TSV | yes | skip-or-pass | INIT-002 W2 |
-| TUI Select + Random + TSV | yes | skip-or-pass | INIT-002 W3 |
-| TUI Batch progress + summary | yes | skip-or-pass | INIT-002 W4 |
+| TUI Type classify + TSV | yes | skip-or-pass | INIT-002 W2 / INIT-003 W4 capability columns |
+| TUI Select + Random + TSV | yes | skip-or-pass | INIT-002 W3 / INIT-003 W4 capability columns |
+| TUI Batch progress + summary | yes | skip-or-pass | INIT-002 W4; batch `runs.tsv` has capability cols (INIT-003 W4) |
+| TSV predicted_capability | yes | skip-or-pass | INIT-003 W4; recreate old `runs.tsv` |
 | Home status embedder/model | yes | yes | INIT-002 W5 |
 
 ## Testing harness
 
-Domain: [`INIT-INTENTIFIER-001`](../product/INIT-INTENTIFIER-001.md). Surface: [`INIT-INTENTIFIER-002`](../product/INIT-INTENTIFIER-002.md) (**Done** on `main`). Hierarchy: [`INIT-INTENTIFIER-003`](../product/INIT-INTENTIFIER-003.md) (**Accepted**; v2 bank + dual centroids + hierarchical classify **Done**; TSV/TUI capability **W4–W5**). Feature map: [`tests/README.md`](../../../tests/README.md).
+Domain: [`INIT-INTENTIFIER-001`](../product/INIT-INTENTIFIER-001.md). Surface: [`INIT-INTENTIFIER-002`](../product/INIT-INTENTIFIER-002.md) (**Done** on `main`). Hierarchy: [`INIT-INTENTIFIER-003`](../product/INIT-INTENTIFIER-003.md) (**Accepted**; classify + TSV/TUI capability **Done**; close **W5**). Feature map: [`tests/README.md`](../../../tests/README.md).
 
 | Item | Value |
 |------|-------|
@@ -70,4 +72,3 @@ Domain: [`INIT-INTENTIFIER-001`](../product/INIT-INTENTIFIER-001.md). Surface: [
 | Committed `data/sentences_gold.tsv` | optional; fixture gold used in verify |
 | Soft capability re-rank / ML classifier heads | Deferred past INIT-003 (hard hierarchy only) |
 | Live full-bank S6 paraphrase (“refine drive settings”) | INIT-003 W5 (W3 covers FakeEmbedder cascade + mini capability assert) |
-| TSV/TUI predicted_capability | INIT-003 W4 |
