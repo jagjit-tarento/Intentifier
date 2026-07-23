@@ -25,7 +25,7 @@
 | Latency columns on `runs.tsv` | **Done** | INIT-004 W2 |
 | TUI Type / Select / Random show timings | **Done** | INIT-004 W3 |
 | Batch rows carry timing columns | **Done** | INIT-004 W2 (shared append; W4 scrub) |
-| TUI runtime session (preload embedder + artifacts) | **Planned** (library W1 Done) | INIT-005 W1 library; TUI W2+ |
+| TUI runtime session (preload embedder + artifacts) | **Planned** (library W1 + Home W2 Done) | INIT-005; screens pass session W3+ |
 
 ## Verification matrix
 
@@ -49,11 +49,11 @@
 | Embed / classify latency (`Prediction`) | yes | no | INIT-004 W1; FakeEmbedder units |
 | `runs.tsv` embed_ms / classify_ms / total_ms | yes | skip-or-pass | INIT-004 W2/W4; live header asserts in batch + TUI verifies |
 | TUI timing display | yes | skip-or-pass | INIT-004 W3/W4; live label asserts in type/select/random verifies |
-| TUI runtime session preload | yes | no | INIT-005 W1 library (`RuntimeSession` + `bundle=`); TUI Planned W2+ |
+| TUI runtime session preload | yes | no | INIT-005 W1 library + W2 Home Pilot; screen wiring Planned W3; live W4 |
 
 ## Testing harness
 
-Domain: [`INIT-INTENTIFIER-001`](../product/INIT-INTENTIFIER-001.md). Surface: [`INIT-INTENTIFIER-002`](../product/INIT-INTENTIFIER-002.md) (**Done** on `main`). Hierarchy: [`INIT-INTENTIFIER-003`](../product/INIT-INTENTIFIER-003.md) (**Done**). Latency: [`INIT-INTENTIFIER-004`](../product/INIT-INTENTIFIER-004.md) (**Done**). Runtime session: [`INIT-INTENTIFIER-005`](../product/INIT-INTENTIFIER-005.md) (**W0–W1 Done**; TUI Planned W2+). Feature map: [`tests/README.md`](../../../tests/README.md).
+Domain: [`INIT-INTENTIFIER-001`](../product/INIT-INTENTIFIER-001.md). Surface: [`INIT-INTENTIFIER-002`](../product/INIT-INTENTIFIER-002.md) (**Done** on `main`). Hierarchy: [`INIT-INTENTIFIER-003`](../product/INIT-INTENTIFIER-003.md) (**Done**). Latency: [`INIT-INTENTIFIER-004`](../product/INIT-INTENTIFIER-004.md) (**Done**). Runtime session: [`INIT-INTENTIFIER-005`](../product/INIT-INTENTIFIER-005.md) (**W0–W2 Done**; screens Planned W3+). Feature map: [`tests/README.md`](../../../tests/README.md).
 
 | Item | Value |
 |------|-------|
@@ -62,12 +62,12 @@ Domain: [`INIT-INTENTIFIER-001`](../product/INIT-INTENTIFIER-001.md). Surface: [
 | Live verify | `poetry run python -m tests.verify.verify_all` — no CliRunner; TUI Pilot + domain library |
 | Overlap policy | Domain units: FakeEmbedder / gold / summary math; TUI: Pilot + mocked domain; no cosine/summary-formula re-assert in TUI verify |
 | Classify | `intentifier.classify.classify` — capability then intent; top-k=3 each; mismatch refuse; `embed_ms` / `classify_ms` / `total_ms`; optional `bundle=` (INIT-005 W1) |
-| Runtime session | `intentifier.runtime.RuntimeSession` / `load_runtime_session` (INIT-005 W1) |
 | Shared pipeline | `intentifier.pipeline.classify_and_log` |
 | Batch | `run_batch` + optional `on_progress`; optional gold; `summary_<run_id>.tsv` |
 | Probe helpers | `intentifier.probes.pick_by_index` / `pick_random` |
-| Entrypoint | `intentifier` → Textual `IntentifierApp` only |
-| TUI | Home + Type + Select + Random + Batch |
+| Entrypoint | `intentifier` → Textual `IntentifierApp(preload=True)` |
+| TUI | Home (startup load) + Type + Select + Random + Batch |
+| Runtime session | `intentifier.runtime.RuntimeSession` / `load_runtime_session` (W1); Home preload (W2) |
 | HF stack | sentence-transformers + MiniLM |
 | `.env` | Required for classify/batch; not committed |
 | Artifacts / results | gitignored |

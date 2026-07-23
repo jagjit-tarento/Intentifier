@@ -1,49 +1,47 @@
-# Feasibility report — INIT-INTENTIFIER-005 (W1)
+# Feasibility report — INIT-INTENTIFIER-005 (W2)
 
 | Field | Value |
 |-------|-------|
 | Initiative | INIT-INTENTIFIER-005 |
-| Spec | [docs/specification/product/INIT-INTENTIFIER-005.md](../product/INIT-INTENTIFIER-005.md) (wave **W1**) |
+| Spec | [docs/specification/product/INIT-INTENTIFIER-005.md](../product/INIT-INTENTIFIER-005.md) (wave **W2**) |
 | Repo | Intentifier |
 | Date | 2026-07-23 |
-| Branch | `feature/INIT-INTENTIFIER-005-w0-runtime-session-spec` @ `510bb5a` |
-| Review scope | **W1 only** — `RuntimeSession` + `load_runtime_session`; optional `bundle=` on `classify` / `classify_and_log` / `run_batch`; FakeEmbedder units proving no second `build_embedder` / `load_artifacts` when both embedder and bundle are passed. **Not** TUI preload (W2), screen wiring (W3), verify scrub (W4), or initiative Done (W5) |
-| Canon | INIT W1 row; S1–S2; locked session contents + construction API; INIT-004 timing scopes unchanged |
-| Prior | W0 Accepted — Spec + as-built Planned @ `510bb5a` |
+| Branch | `feature/INIT-INTENTIFIER-005-w1-runtime-session` @ `6478c89` |
+| Review scope | **W2 only** — `IntentifierApp(preload=…, session=…)`; Home preload worker + ready/fail status; gate navigation while preloading / on failure. **Not** screen classify wiring (W3), verify inject (W4), or initiative Done (W5) |
+| Canon | INIT W2 row; S3; locked TUI entry / Preload UX / Gate before probes / Fallback; unit ownership “Pilot + mocked `load_runtime_session`” |
+| Prior | W0–W1 Done — Spec; `RuntimeSession` + `bundle=` @ `6478c89` |
 
 ## Summary
 
-**W1 is buildable** as a focused library slice: `embedder=` already exists on classify/pipeline/batch; the gap is optional `bundle=` (skip `load_artifacts`) plus a new `RuntimeSession` / `load_runtime_session` built from `Settings` + `build_embedder` + artifacts. Units with FakeEmbedder can prove reuse without HF. **0 Critical.** Main locks: (1) expand Implementation-Plan Phase W1 before coding; (2) module path (`intentifier.runtime` recommended); (3) how to assert “no second build/load” (monkeypatch counters); (4) whether `assert_artifacts_match` still runs when `bundle=` is provided (recommend yes).
+**W2 is buildable** on top of W1’s library session: the TUI still has no `preload`/`session` fields and Home only prints Settings names. Remaining work is wiring App + Home to call `load_runtime_session` in a background worker, surface ready/fail, refuse navigation until ready when `preload=True`, keep Pilot defaults HF-free (`preload=False` or injected session), and expand Implementation-Plan Phase W2. **0 Critical.** Main locks: (1) expand plan before coding; (2) `run()` → `preload=True`, constructors default `False` for tests; (3) exact status copy + navigation gate behavior; (4) cut W2 branch from `6478c89`.
 
-**Findings:** 7 total (0 Critical, 3 Should fix, 1 Verify, 3 Gap)
+**Findings:** 8 total (0 Critical, 3 Should fix, 1 Verify, 4 Gap)
 
 ## Baseline snapshot (F1)
 
 | Area | Current state | Evidence |
 |------|---------------|----------|
-| Unit tests | 72 collected | `pytest --collect-only` |
-| Live verify | 8 scripts in `verify_all.REGISTERED` | `tests/verify/verify_all.py` |
-| `embedder=` optional | Live on classify / pipeline / batch | `classify.py` L86, L124; `pipeline.py` L30; `batch.py` L159–L170 |
-| `bundle=` optional | **Absent** — always `load_artifacts` | `classify.py` L101–104 |
-| `RuntimeSession` / `load_runtime_session` | **Absent** | no `src/intentifier/runtime.py` |
-| Factory modularity | `build_embedder(settings)` from `.env` | `embedders/factory.py` |
-| As-built | Runtime session **Planned** W1+; matrix unit/live = no | `implementation-status.md` L28, L52 |
-| Feature map | INIT-005 W0 Accepted; Planned W1+ | `tests/README.md` L5 |
-| Plan INIT-005 | **Missing** | no `Implementation-Plan-INIT-INTENTIFIER-005.md` |
-| Branch tip | W0 only; W1 not cut | `feature/INIT-INTENTIFIER-005-w0-runtime-session-spec` @ `510bb5a` |
-| Contracts | No new TSV cols required | INIT-005 L55; §5c unchanged |
+| Unit tests | 75 collected | `pytest --collect-only` |
+| Library session | Live — `RuntimeSession` / `load_runtime_session` | `src/intentifier/runtime.py` |
+| `IntentifierApp` | No `preload` / `session`; `run()` bare | `tui/app.py` L11–26 |
+| Home | Settings names only; no worker; nav ungated | `tui/screens/home.py` L45–63 |
+| Screens | Still `Settings.load` + classify without session | type/select/random/batch (W3) |
+| Boot verify | `IntentifierApp()` headless, no HF | `verify_tui_app_boots.py`; `test_tui_app.py` |
+| As-built | Library unit-tested; TUI Planned W2+ | `implementation-status.md` |
+| Plan W2 | Stub only | Implementation-Plan “Phase W2–W5 — STUB” |
+| Branch tip | W1 Done; W2 not cut | `feature/INIT-INTENTIFIER-005-w1-runtime-session` @ `6478c89` |
 
-## Traceability matrix (W1)
+## Traceability matrix (W2)
 
 | Spec ref / wave | Spec claim | Code evidence | Unit | Verify | Status |
 |-----------------|------------|---------------|------|--------|--------|
-| W1 / S1 | `load_runtime_session` → settings + embedder + bundle | — | planned FakeEmbedder | — | **gap** |
-| W1 / S2 | `classify(..., bundle=, embedder=)` skips load + build | embedder skip exists; bundle always loaded | planned counters | — | **partial** |
-| W1 / pipeline + batch | Pass through `bundle=` | pipeline/batch pass embedder only | planned | — | **gap** |
-| Locked / factory | Session via `build_embedder(settings)` | factory live | — | — | **aligned** |
-| INIT-004 timings | Unchanged scopes | `classify.py` L93–95, L126–128 | existing | — | **aligned** |
-| S3–S4 TUI | Preload + screen reuse | Home status names only | — | — | **out of W1** |
-| S5–S6 | Docs + Done | — | — | — | **out of W1** |
+| W1 / S1–S2 | Session + bundle reuse | Live library | yes | — | **exists** |
+| W2 / S3 | Production preload; Home ready or fail | App/Home lack preload | Pilot planned | boot no-HF | **gap** |
+| W2 / Gate | Refuse Type/Select/Random/Batch until session | Nav always pushes | Pilot planned | — | **gap** |
+| W2 / Fallback | `preload=False` keeps today’s path | Default today = always old path | — | boot | **partial** — need explicit flags |
+| W2 / TUI entry | `run()` → `preload=True` | `run()` uses bare App | — | — | **gap** |
+| W3 / S4 | Screens pass session | Not wired | — | — | **out of W2** |
+| W4–W5 | verify scrub / Done | — | — | — | **out of W2** |
 
 ## Findings by severity
 
@@ -55,80 +53,80 @@ _None._
 
 | ID | Check | Finding | Evidence |
 |----|-------|---------|----------|
-| SF1 | F4 / F11 | **Expand Implementation-Plan Phase W1** (TASK/FILE/TEST/WorkManifest) before coding. No INIT-005 plan file exists yet. | Spec W1 L79; missing `Implementation-Plan-INIT-INTENTIFIER-005.md` |
-| SF2 | F2 | **Cut `feature/INIT-INTENTIFIER-005-w1-runtime-session`** from W0 tip `510bb5a`. | INIT L74; branch still W0 |
-| SF3 | F10 | **Lock module path + reuse proof.** Recommend `intentifier.runtime.RuntimeSession` / `load_runtime_session`. Units: monkeypatch `build_embedder` and `load_artifacts` call counters — assert zero extra calls when both `embedder` and `bundle` are passed. | Spec L43–45, L79; `classify.py` always loads |
+| SF1 | F4 / F11 | **Expand Implementation-Plan Phase W2** (TASK/FILE/TEST) before coding — currently stub. | Plan L144–148 |
+| SF2 | F2 | **Cut `feature/INIT-INTENTIFIER-005-w2-tui-preload`** from W1 tip `6478c89`. | INIT L74; WorkManifest L206–208 |
+| SF3 | F10 | **Lock App constructor defaults:** `IntentifierApp(preload=False, session=None)` for Pilot/verify; `run()` uses `IntentifierApp(preload=True)`. Injected `session` implies ready (skip worker). Mock `load_runtime_session` in Home Pilot tests. | Spec L46–49; `app.py` L24–26; boot verify must stay no-HF |
 
 ### Verify
 
 | ID | Check | Finding | Evidence |
 |----|-------|---------|----------|
-| V1 | F3 / F8 | **No new verify script in W1.** Required gate: `make check && make test` (+ optional `VERIFY_HF=0 poetry run python -m tests.verify.verify_all` for no-regression). Live session evidence deferred to W4. | INIT W1 verify focus “—” L79; overlap L94 |
+| V1 | F3 / F8 | Gate: `make check && make test` (+ optional `VERIFY_HF=0 verify_all`). Update `verify_tui_app_boots` only if needed to keep `preload=False` (or assert status with preload off). **No** HF load in boot verify. New live session asserts stay W4. | Spec L90; `verify_tui_app_boots.py` |
 
 ### Gap
 
 | ID | Check | Finding | Evidence |
 |----|-------|---------|----------|
-| G1 | F10 | Spec says skip `load_artifacts` when `bundle=` set; silent on `assert_artifacts_match`. Recommend **still assert** (cheap; keeps mismatch refuse). | Spec L44; `classify.py` L121 |
-| G2 | F5 | As-built stays Planned until TUI, or flip a library row to unit-tested in W1? Recommend note “library W1 unit-tested; TUI Planned W2+”. | as-built L28, L52 |
-| G3 | F2 / F6 | TUI Home/screens, `preload=True`, verify inject — explicitly **out of W1** per wave table. | INIT L80–82 |
+| G1 | F10 | Exact Home status strings — recommend `Loading embedder + artifacts…` → `ready · embedder=… model=…` / `load failed: …` (match Spec L47). | Spec L47 |
+| G2 | F10 | On gate refuse: notify “Still loading…” vs “Startup load failed: …” — Spec L48. | Spec L48 |
+| G3 | F2 | Screen classify still without session after W2 — **expected**; W3 owns wiring. Users may still feel slow until W3 if they navigate after ready but screens rebuild embedder. | Spec L81 vs L80 |
+| G4 | F5 | As-built: flip TUI preload row toward unit-tested Pilot in W2; live remains no until W4. | as-built matrix |
 
 ## Impact surface
 
 | Wave / area | Likely files/modules | Test touch |
 |-------------|----------------------|------------|
-| Runtime session | `src/intentifier/runtime.py` (create) | `tests/unit/test_runtime.py` |
-| Classify API | `src/intentifier/classify.py` — optional `bundle=` | extend `test_classify.py` and/or runtime tests |
-| Pipeline pass-through | `src/intentifier/pipeline.py` | `test_pipeline.py` if needed |
-| Batch pass-through | `src/intentifier/batch.py` | `test_batch_summary.py` optional |
-| Docs | INIT W1 Done revision; as-built note; Implementation-Plan | docs |
-| TUI / verifies | **Out of W1** | — |
+| App preload/session | `src/intentifier/tui/app.py` | `test_tui_app.py` |
+| Home worker + gate | `src/intentifier/tui/screens/home.py` | Pilot ready/fail/gate tests |
+| Production entry | `run()` → `preload=True` | — |
+| Boot verify | `tests/verify/verify_tui_app_boots.py` | ensure no HF |
+| Docs | INIT W2 Done; as-built; plan Phase W2 | docs |
+| Screens / classify kwargs | **Out of W2** | W3 |
 
 ## Risks & assumptions
 
 | ID | Risk / assumption | Mitigation |
 |----|-------------------|------------|
-| R1 | Scope creep into Home preload / screens | Wave table; W2–W3 own TUI |
-| R2 | Changing timing to include construction | Forbidden — INIT-004 lock |
-| R3 | Session load pulls real HF in unit tests | FakeEmbedder + monkeypatch factory |
-| A1 | `embedder=` path already correct | Only add `bundle=` + session |
-| A2 | Batch already reuses one embedder per `run_batch` | Still needs `bundle=` to skip per-probe artifact load |
-| A3 | No contracts amend | INIT L55 |
+| R1 | Boot/Pilot accidentally call real HF preload | Default `preload=False`; mock `load_runtime_session` |
+| R2 | Scope creep into screen session wiring | Out-of-W2; W3 |
+| R3 | Ready Home but slow classify until W3 | Document; G3 |
+| A1 | W1 `load_runtime_session` is the only loader to call | Reuse; don’t duplicate factory in Home |
+| A2 | Textual `@work(thread=True)` already used on classify screens | Same pattern for preload |
 
 ## Recommended spec / plan edits
 
-- Create `Implementation-Plan-INIT-INTENTIFIER-005.md` with Phase W1 TASK/FILE/TEST (this feasibility’s locks).
-- Optional INIT note under W1: “when `bundle=` provided, still `assert_artifacts_match`.”
-- Do **not** change product timing locks or ADR set.
+- Expand Phase W2 TASK/FILE/TEST + WorkManifest active_wave W2.
+- Optional INIT note: after W2, felt latency improves only once W3 passes session (or document interim).
+- Do not change INIT-004 timing scopes.
 
 ## PM questions
 
 ### Blocking
 
-1. Expand Implementation-Plan Phase W1 (TASK/FILE/TEST) **before** coding?
-2. Confirm module path **`intentifier.runtime`**?
-3. Prove reuse via **monkeypatch call-counts** on `build_embedder` and `load_artifacts`?
-4. When `bundle=` is passed, **still** call `assert_artifacts_match`?
+1. Expand Implementation-Plan Phase W2 before coding?
+2. Confirm `IntentifierApp(preload=False)` default and `run()` → `preload=True`?
+3. Lock Home status strings to Spec examples (`Loading…` / `ready · …` / `load failed: …`)?
+4. Navigation gate: notify + refuse until ready when `preload=True`?
 
 ### Defer
 
-1. As-built: partial “library unit-tested” flip in W1, or leave Planned until TUI waves?
-2. Any live verify in W1, or units + toolchain only until W4?
-3. W1 branch tip = W0 `510bb5a`?
+1. As-built matrix: `unit-tested=yes` for Home preload in W2, live=no until W4?
+2. `verify_tui_app_boots`: any new status assert, or only ensure no HF?
+3. Accept that classify stays slow until W3 even after Home shows ready?
 
 ## Check summary
 
 | Check | Status | Findings |
 |-------|--------|----------|
-| F1 Baseline snapshot | PASS | Tip `510bb5a`; 72 units; embedder live; bundle/session gap |
-| F2 Spec → service map | PASS→SF2/G3 | Library map clear; branch cut; TUI out |
-| F3 Spec → verify map | PASS→V1 | No new verify in W1 |
-| F4 Spec → unit map | PASS→SF1 | Plan expand; FakeEmbedder units |
-| F5 As-built drift | PASS→G2 | Planned aligned until W1 PR decides flip |
-| F6 Docs drift | PASS | Active INIT-005; feature map Planned W1+ |
-| F7 Overlap risk | PASS | Units only; no live duplicate |
-| F8 CI vs live boundary | PASS | No GHA; HF not required for W1 |
-| F9 Cross-service touch | PASS / N/A | No contracts change |
-| F10 Assumptions | PASS→SF3/G1 | Path + assert lock needed |
-| F11 Effort drivers | PASS | Small API + new module + units |
+| F1 Baseline snapshot | PASS | Tip `6478c89`; library live; TUI ungated |
+| F2 Spec → service map | PASS→SF2/G3 | App/Home map clear; screens out |
+| F3 Spec → verify map | PASS→V1 | Boot stays no-HF |
+| F4 Spec → unit map | PASS→SF1 | Plan expand; Pilot + mock load |
+| F5 As-built drift | PASS→G4 | Planned TUI until W2 PR |
+| F6 Docs drift | PASS | INIT W1 Done; W2 Planned |
+| F7 Overlap risk | PASS | Pilot UX ≠ live HF |
+| F8 CI vs live boundary | PASS | No GHA; no HF in boot |
+| F9 Cross-service touch | PASS / N/A | No contracts |
+| F10 Assumptions | PASS→SF3/G1/G2 | Defaults + copy + gate |
+| F11 Effort drivers | PASS | Small App/Home + Pilot tests |
 | F12 PM questions | PASS | Blocking 1–4; Defer 1–3 |

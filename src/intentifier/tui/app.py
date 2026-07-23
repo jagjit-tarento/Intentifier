@@ -5,11 +5,16 @@ from __future__ import annotations
 from textual.app import App
 from textual.binding import Binding
 
+from intentifier.runtime import RuntimeSession
 from intentifier.tui.screens.home import HomeScreen
 
 
 class IntentifierApp(App[None]):
-    """Full-screen TUI entry (INIT-INTENTIFIER-002)."""
+    """Full-screen TUI entry (INIT-INTENTIFIER-002 / INIT-005).
+
+    Production ``run()`` uses ``preload=True`` so Home loads a RuntimeSession once.
+    Pilot/unit tests default to ``preload=False`` to avoid HF I/O.
+    """
 
     TITLE = "Intentifier"
     BINDINGS = [
@@ -17,10 +22,25 @@ class IntentifierApp(App[None]):
         Binding("ctrl+c", "quit", "Quit", show=False),
     ]
 
+    def __init__(
+        self,
+        *,
+        preload: bool = False,
+        session: RuntimeSession | None = None,
+    ) -> None:
+        super().__init__()
+        self.preload = preload and session is None
+        self.session = session
+        self.session_error: str | None = None
+
+    @property
+    def session_ready(self) -> bool:
+        return self.session is not None
+
     async def on_mount(self) -> None:
         await self.push_screen(HomeScreen(id="home-screen"))
 
 
 def run() -> None:
-    """Run the Intentifier TUI (blocking)."""
-    IntentifierApp().run()
+    """Run the Intentifier TUI (blocking) with startup preload."""
+    IntentifierApp(preload=True).run()

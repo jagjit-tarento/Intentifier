@@ -3,7 +3,7 @@
 | Field | Value |
 |-------|-------|
 | **Initiative** | `INIT-INTENTIFIER-005` |
-| **Status** | **Accepted (W0)** — Spec locked; **W1 Done** (RuntimeSession + `bundle=`); TUI preload **Planned** W2+ |
+| **Status** | **Accepted (W0)** — Spec locked; **W1–W2 Done** (RuntimeSession + Home preload UX); screen wiring **Planned** W3+ |
 | **delivery_model** | `waves` |
 | **Depends on** | [`INIT-INTENTIFIER-004`](INIT-INTENTIFIER-004.md) (**Done** — latency fields live) |
 | **Board** | One issue per wave after Spec acceptance |
@@ -77,7 +77,7 @@ One PR per wave. Branch: `feature/INIT-INTENTIFIER-005-w<N>-<slug>`.
 |------|--------------|------------|--------|
 | **W0** | Docs gate | none (docs) | **Done (this wave)** — INIT Accepted; as-built Planned; README / AGENTS / profile Active INIT |
 | **W1** | — | FakeEmbedder session + classify with `bundle=` | **Done (this wave)** — `RuntimeSession` + `load_runtime_session`; `classify` / pipeline / batch accept optional `bundle=`; units prove no second build/load |
-| **W2** | TUI boot / Home | Pilot + mocked `load_runtime_session` | `IntentifierApp(preload=…, session=…)`; Home preload worker + ready/fail status; gate navigation when preloading |
+| **W2** | TUI boot / Home | Pilot + mocked `load_runtime_session` | **Done (this wave)** — `IntentifierApp(preload=…)`; Home worker + ready/fail; nav gated while loading |
 | **W3** | Type / Select / Random / Batch | Pilot mocked classify/batch | Screens pass session into pipeline; fallback path for `preload=False` |
 | **W4** | `verify_all` scrub | — | Live or SKIP green; verifies inject warm session (or wait for ready) so HF is not loaded twice |
 | **W5** | Close-out | optional polish | As-built **Done**; S-criteria Met; `/ground-spec`; README startup note |
@@ -149,3 +149,4 @@ Spec ↔ as-built ↔ `tests/README.md` aligned for S1–S6.
 |-----|------|-------|
 | 0.1 | 2026-07-23 | **W0 Accepted** — runtime session preload INIT; waves W1–W5 Planned |
 | 0.2 | 2026-07-23 | **W1 Done** — `RuntimeSession` / `load_runtime_session`; optional `bundle=`; FakeEmbedder reuse units |
+| 0.3 | 2026-07-23 | **W2 Done** — App/Home preload UX; nav gate; Pilot mocked load |

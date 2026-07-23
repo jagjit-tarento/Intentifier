@@ -1,14 +1,65 @@
-"""Textual app boot (Pilot / headless — no network)."""
+"""Textual app boot + Home preload UX (Pilot / headless — no network)."""
 
 from __future__ import annotations
 
+import threading
 from pathlib import Path
+from types import SimpleNamespace
 
+import numpy as np
 import pytest
 
 from intentifier.config import Settings
+from intentifier.runtime import RuntimeSession
 from intentifier.tui.app import IntentifierApp
 from intentifier.tui.screens.home import HomeScreen
+from intentifier.tui.screens.type import TypeScreen
+
+
+def _settings(tmp_path: Path) -> Settings:
+    env = tmp_path / ".env"
+    env.write_text(
+        "\n".join(
+            [
+                "EMBEDDER=hf",
+                "EMBEDDING_MODEL=status-model",
+                "COMPARISON_METHOD=cosine_distance",
+                "OPENAI_BASE_URL=https://api.openai.com/v1",
+                "OPENAI_API_KEY=",
+                f"INTENTS_PATH={tmp_path / 'intents.yaml'}",
+                f"SENTENCES_PATH={tmp_path / 'sentences.txt'}",
+                f"ARTIFACTS_DIR={tmp_path / 'artifacts'}",
+                f"RESULTS_DIR={tmp_path / 'results'}",
+                "VERIFY_HF=0",
+            ]
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "intents.yaml").write_text("version: 1\nintents: {}\n", encoding="utf-8")
+    (tmp_path / "sentences.txt").write_text("hi\n", encoding="utf-8")
+    return Settings.load(env)
+
+
+def _fake_session(settings: Settings) -> RuntimeSession:
+    embedder = SimpleNamespace(name="hf", model_id=settings.embedding_model, dim=1)
+    bundle = SimpleNamespace(
+        capability_ids=[],
+        capability_centroids=np.zeros((0, 1), dtype=np.float32),
+        capability_example_counts=np.zeros((0,), dtype=np.int32),
+        intent_ids=[],
+        centroids=np.zeros((0, 1), dtype=np.float32),
+        intent_capability_ids=[],
+        example_counts=np.zeros((0,), dtype=np.int32),
+        meta={},
+    )
+    return RuntimeSession(
+        settings=settings,
+        embedder=embedder,  # type: ignore[arg-type]
+        bundle=bundle,  # type: ignore[arg-type]
+        artifacts_dir=Path(settings.artifacts_dir),
+        intents_path=Path(settings.intents_path),
+    )
 
 
 async def test_app_boots_home_screen() -> None:
@@ -33,28 +84,7 @@ async def test_quit_binding() -> None:
 
 
 async def test_home_status_from_settings(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    env = tmp_path / ".env"
-    env.write_text(
-        "\n".join(
-            [
-                "EMBEDDER=hf",
-                "EMBEDDING_MODEL=status-model",
-                "COMPARISON_METHOD=cosine_distance",
-                "OPENAI_BASE_URL=https://api.openai.com/v1",
-                "OPENAI_API_KEY=",
-                f"INTENTS_PATH={tmp_path / 'intents.yaml'}",
-                f"SENTENCES_PATH={tmp_path / 'sentences.txt'}",
-                f"ARTIFACTS_DIR={tmp_path / 'artifacts'}",
-                f"RESULTS_DIR={tmp_path / 'results'}",
-                "VERIFY_HF=0",
-            ]
-        )
-        + "\n",
-        encoding="utf-8",
-    )
-    (tmp_path / "intents.yaml").write_text("version: 1\nintents: {}\n", encoding="utf-8")
-    (tmp_path / "sentences.txt").write_text("hi\n", encoding="utf-8")
-    settings = Settings.load(env)
+    settings = _settings(tmp_path)
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(
         "intentifier.tui.screens.home.Settings.load",
@@ -67,3 +97,96 @@ async def test_home_status_from_settings(tmp_path: Path, monkeypatch: pytest.Mon
         status = str(pilot.app.screen.query_one("#home-status").render())
         assert "embedder=hf" in status
         assert "model=status-model" in status
+        assert "preload off" in status
+
+
+async def test_home_ready_with_injected_session(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    settings = _settings(tmp_path)
+    monkeypatch.chdir(tmp_path)
+    session = _fake_session(settings)
+    app = IntentifierApp(session=session)
+    async with app.run_test() as pilot:
+        await pilot.pause()
+        status = str(pilot.app.screen.query_one("#home-status").render())
+        assert status.startswith("ready ·")
+        assert "embedder=hf" in status
+        assert "model=status-model" in status
+        assert app.session_ready
+        await pilot.press("t")
+        await pilot.pause()
+        assert isinstance(pilot.app.screen, TypeScreen)
+
+
+async def test_home_preload_ready_mocked(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    settings = _settings(tmp_path)
+    monkeypatch.chdir(tmp_path)
+    session = _fake_session(settings)
+    monkeypatch.setattr(
+        "intentifier.tui.screens.home.load_runtime_session",
+        lambda: session,
+    )
+    app = IntentifierApp(preload=True)
+    async with app.run_test() as pilot:
+        await pilot.pause()
+        await pilot.app.workers.wait_for_complete()
+        await pilot.pause()
+        status = str(pilot.app.screen.query_one("#home-status").render())
+        assert status.startswith("ready ·")
+        assert app.session is session
+
+
+async def test_home_preload_fail_mocked(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    _settings(tmp_path)
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(
+        "intentifier.tui.screens.home.load_runtime_session",
+        lambda: (_ for _ in ()).throw(ValueError("artifacts missing")),
+    )
+    app = IntentifierApp(preload=True)
+    async with app.run_test() as pilot:
+        await pilot.pause()
+        await pilot.app.workers.wait_for_complete()
+        await pilot.pause()
+        status = str(pilot.app.screen.query_one("#home-status").render())
+        assert status.startswith("load failed:")
+        assert "artifacts missing" in status
+        assert app.session is None
+        assert app.session_error == "artifacts missing"
+        await pilot.press("t")
+        await pilot.pause()
+        assert isinstance(pilot.app.screen, HomeScreen)
+
+
+async def test_home_gate_refuses_while_loading(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    settings = _settings(tmp_path)
+    monkeypatch.chdir(tmp_path)
+    session = _fake_session(settings)
+    release = threading.Event()
+
+    def blocked_load() -> RuntimeSession:
+        release.wait(timeout=5)
+        return session
+
+    monkeypatch.setattr(
+        "intentifier.tui.screens.home.load_runtime_session",
+        blocked_load,
+    )
+    app = IntentifierApp(preload=True)
+    async with app.run_test() as pilot:
+        await pilot.pause()
+        status = str(pilot.app.screen.query_one("#home-status").render())
+        assert "Loading" in status
+        await pilot.press("t")
+        await pilot.pause()
+        assert isinstance(pilot.app.screen, HomeScreen)
+        release.set()
+        await pilot.app.workers.wait_for_complete()
+        await pilot.pause()
+        assert str(pilot.app.screen.query_one("#home-status").render()).startswith("ready ·")
+        await pilot.press("t")
+        await pilot.pause()
+        assert isinstance(pilot.app.screen, TypeScreen)
