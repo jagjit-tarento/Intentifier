@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 
 import httpx
 import numpy as np
@@ -74,3 +75,28 @@ def test_factory_openai_compat(tmp_path, monkeypatch: pytest.MonkeyPatch) -> Non
     embedder = build_embedder(settings)
     assert embedder.name == "openai_compat"
     assert embedder.model_id == "text-embedding-3-small"
+
+
+def test_hf_embedder_sets_process_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    for key in (
+        "HF_HUB_DISABLE_PROGRESS_BARS",
+        "TQDM_DISABLE",
+        "TOKENIZERS_PARALLELISM",
+    ):
+        monkeypatch.delenv(key, raising=False)
+
+    class FakeModel:
+        def encode(self, texts, convert_to_numpy=True):  # noqa: ANN001
+            return np.asarray([[0.0, 1.0]], dtype=np.float32)
+
+    monkeypatch.setattr(
+        "sentence_transformers.SentenceTransformer",
+        lambda model_id: FakeModel(),
+    )
+    from intentifier.embedders.hf import HfEmbedder
+
+    embedder = HfEmbedder("fake-model")
+    assert embedder.dim == 2
+    assert os.environ["HF_HUB_DISABLE_PROGRESS_BARS"] == "1"
+    assert os.environ["TQDM_DISABLE"] == "1"
+    assert os.environ["TOKENIZERS_PARALLELISM"] == "false"

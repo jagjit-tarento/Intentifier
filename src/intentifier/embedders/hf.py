@@ -2,11 +2,21 @@
 
 from __future__ import annotations
 
+import os
+
 import numpy as np
+
+
+def _prepare_hf_process_env() -> None:
+    """Avoid hub/tqdm multiprocessing spawn under Textual (macOS fds_to_keep)."""
+    os.environ.setdefault("HF_HUB_DISABLE_PROGRESS_BARS", "1")
+    os.environ.setdefault("TQDM_DISABLE", "1")
+    os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
 
 
 class HfEmbedder:
     def __init__(self, model_id: str) -> None:
+        _prepare_hf_process_env()
         from sentence_transformers import SentenceTransformer
 
         self._model_id = model_id

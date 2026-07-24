@@ -8,14 +8,15 @@ from textual.app import App
 from textual.binding import Binding
 
 from intentifier.config import ConfigError, Settings
-from intentifier.runtime import RuntimeSession
+from intentifier.runtime import RuntimeSession, load_runtime_session
 from intentifier.tui.screens.home import HomeScreen
 
 
 class IntentifierApp(App[None]):
     """Full-screen TUI entry (INIT-INTENTIFIER-002 / INIT-005).
 
-    Production ``run()`` / ``__main__`` read ``TUI_PRELOAD`` from Settings.
+    Production ``boot_tui`` / ``__main__`` warm-load the session *before*
+    ``App.run`` when ``TUI_PRELOAD=1`` (avoids macOS Textual+HF ``fds_to_keep``).
     Pilot/unit tests default to ``preload=False`` to avoid HF I/O.
     """
 
@@ -44,6 +45,25 @@ class IntentifierApp(App[None]):
         await self.push_screen(HomeScreen(id="home-screen"))
 
 
+def boot_tui(settings: Settings) -> None:
+    """Load warm session (if configured) then run the TUI.
+
+    HF / sentence-transformers init must happen outside Textual so macOS does
+    not hit ``ValueError: bad value(s) in fds_to_keep`` from hub/tqdm spawn.
+    """
+    session: RuntimeSession | None = None
+    if settings.tui_preload:
+        print("Loading embedder + artifacts…", file=sys.stderr)
+        try:
+            session = load_runtime_session(settings)
+        except (ConfigError, OSError, ValueError) as exc:
+            print(f"Startup load failed: {exc}", file=sys.stderr)
+            raise SystemExit(1) from exc
+        IntentifierApp(session=session).run()
+        return
+    IntentifierApp().run()
+
+
 def run() -> None:
     """Run the Intentifier TUI (blocking); preload from ``TUI_PRELOAD`` in Settings."""
     try:
@@ -51,4 +71,4 @@ def run() -> None:
     except ConfigError as exc:
         print(f"Config error: {exc}", file=sys.stderr)
         raise SystemExit(1) from exc
-    IntentifierApp(preload=settings.tui_preload).run()
+    boot_tui(settings)

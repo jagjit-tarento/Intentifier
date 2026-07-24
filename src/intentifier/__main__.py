@@ -5,7 +5,7 @@ from __future__ import annotations
 import sys
 
 from intentifier.config import ConfigError, Settings
-from intentifier.tui.app import IntentifierApp
+from intentifier.tui.app import boot_tui
 
 
 def main() -> None:
@@ -14,7 +14,7 @@ def main() -> None:
     except ConfigError as exc:
         print(f"Config error: {exc}", file=sys.stderr)
         raise SystemExit(1) from exc
-    IntentifierApp(preload=settings.tui_preload).run()
+    boot_tui(settings)
 
 
 if __name__ == "__main__":

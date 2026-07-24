@@ -11,7 +11,7 @@ import pytest
 
 from intentifier.config import Settings
 from intentifier.runtime import RuntimeSession
-from intentifier.tui.app import IntentifierApp
+from intentifier.tui.app import IntentifierApp, boot_tui
 from intentifier.tui.screens.home import HomeScreen
 from intentifier.tui.screens.type import TypeScreen
 
@@ -190,3 +190,75 @@ async def test_home_gate_refuses_while_loading(
         await pilot.press("t")
         await pilot.pause()
         assert isinstance(pilot.app.screen, TypeScreen)
+
+
+def test_boot_tui_preload_passes_session(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    settings = _settings(tmp_path)
+    object.__setattr__(settings, "tui_preload", True)
+    session = _fake_session(settings)
+    seen: dict[str, object] = {}
+
+    monkeypatch.setattr(
+        "intentifier.tui.app.load_runtime_session",
+        lambda s=None: session,
+    )
+
+    class FakeApp:
+        def __init__(self, *, preload: bool = False, session: RuntimeSession | None = None):
+            seen["preload"] = preload
+            seen["session"] = session
+
+        def run(self) -> None:
+            seen["ran"] = True
+
+    monkeypatch.setattr("intentifier.tui.app.IntentifierApp", FakeApp)
+    boot_tui(settings)
+    assert seen["ran"] is True
+    assert seen["session"] is session
+    assert seen["preload"] is False
+
+
+def test_boot_tui_preload_off_skips_load(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    settings = _settings(tmp_path)
+    object.__setattr__(settings, "tui_preload", False)
+    calls: list[object] = []
+
+    def boom(_settings=None):
+        calls.append(1)
+        raise AssertionError("load_runtime_session should not run")
+
+    monkeypatch.setattr("intentifier.tui.app.load_runtime_session", boom)
+
+    class FakeApp:
+        def __init__(self, *, preload: bool = False, session: RuntimeSession | None = None):
+            assert session is None
+            assert preload is False
+
+        def run(self) -> None:
+            calls.append("ran")
+
+    monkeypatch.setattr("intentifier.tui.app.IntentifierApp", FakeApp)
+    boot_tui(settings)
+    assert calls == ["ran"]
+
+
+def test_boot_tui_load_failure_exits(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    settings = _settings(tmp_path)
+    object.__setattr__(settings, "tui_preload", True)
+
+    monkeypatch.setattr(
+        "intentifier.tui.app.load_runtime_session",
+        lambda s=None: (_ for _ in ()).throw(ValueError("artifacts missing")),
+    )
+
+    class FakeApp:
+        def __init__(self, **_kwargs):
+            raise AssertionError("IntentifierApp should not start")
+
+        def run(self) -> None:
+            raise AssertionError("run should not be called")
+
+    monkeypatch.setattr("intentifier.tui.app.IntentifierApp", FakeApp)
+    with pytest.raises(SystemExit) as excinfo:
+        boot_tui(settings)
+    assert excinfo.value.code == 1
