@@ -50,6 +50,7 @@ def test_append_run_writes_header_then_row(tmp_path: Path) -> None:
     assert "missing_required" in TSV_COLUMNS
     assert "extract_confidence" in TSV_COLUMNS
     assert "route" in TSV_COLUMNS
+    assert "tool_action" in TSV_COLUMNS
     assert TSV_COLUMNS.index("correct") < TSV_COLUMNS.index("embed_ms")
     assert TSV_COLUMNS.index("embed_ms") < TSV_COLUMNS.index("classify_ms")
     assert TSV_COLUMNS.index("classify_ms") < TSV_COLUMNS.index("total_ms")
@@ -57,6 +58,7 @@ def test_append_run_writes_header_then_row(tmp_path: Path) -> None:
     assert TSV_COLUMNS.index("args_json") < TSV_COLUMNS.index("missing_required")
     assert TSV_COLUMNS.index("missing_required") < TSV_COLUMNS.index("extract_confidence")
     assert TSV_COLUMNS.index("extract_confidence") < TSV_COLUMNS.index("route")
+    assert TSV_COLUMNS.index("route") < TSV_COLUMNS.index("tool_action")
     cols = lines[1].split("\t")
     assert len(cols) == len(TSV_COLUMNS)
     by_name = dict(zip(TSV_COLUMNS, cols, strict=True))
@@ -77,6 +79,7 @@ def test_append_run_writes_header_then_row(tmp_path: Path) -> None:
     assert by_name["missing_required"] == ""
     assert by_name["extract_confidence"] == ""
     assert by_name["route"] == ""
+    assert by_name["tool_action"] == ""
 
 
 def test_append_run_second_row_no_duplicate_header(tmp_path: Path) -> None:
@@ -130,6 +133,7 @@ def test_append_run_second_row_no_duplicate_header(tmp_path: Path) -> None:
     assert by_name["missing_required"] == ""
     assert by_name["extract_confidence"] == ""
     assert by_name["route"] == ""
+    assert by_name["tool_action"] == ""
 
 
 def test_append_run_args_columns(tmp_path: Path) -> None:
@@ -153,6 +157,7 @@ def test_append_run_args_columns(tmp_path: Path) -> None:
         missing_required="",
         extract_confidence="0.96",
         route="direct",
+        tool_action="navigation.distance",
         timestamp="t",
     )
     cols = path.read_text(encoding="utf-8").splitlines()[1].split("\t")
@@ -161,3 +166,4 @@ def test_append_run_args_columns(tmp_path: Path) -> None:
     assert by_name["missing_required"] == ""
     assert by_name["extract_confidence"] == "0.96"
     assert by_name["route"] == "direct"
+    assert by_name["tool_action"] == "navigation.distance"

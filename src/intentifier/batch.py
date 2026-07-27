@@ -17,6 +17,7 @@ from intentifier.embedders.factory import build_embedder
 from intentifier.logging_tsv import append_run
 from intentifier.pipeline import args_result_for_prediction, format_args_for_tsv
 from intentifier.route import choose_route, extract_confidence
+from intentifier.tools import build_tool_port, invoke_for_route
 
 SUMMARY_COLUMNS = ("intent_id", "count", "correct_count", "accuracy")
 SUMMARY_HEADER = "\t".join(SUMMARY_COLUMNS)
@@ -177,6 +178,7 @@ def run_batch(
     n = len(sentence_list)
     probes: list[BatchProbeResult] = []
     runs_path: Path | None = None
+    tool_port = build_tool_port(settings)
     for i, text in enumerate(sentence_list, start=1):
         prediction = classify(
             text,
@@ -198,6 +200,7 @@ def run_batch(
             intent_margin_min=settings.route_intent_margin_min,
             capability_margin_min=settings.route_capability_margin_min,
         )
+        _tool_result, tool_action = invoke_for_route(route, args_result, tool_port)
         runs_path = append_run(
             settings.results_dir,
             embedder=settings.embedder,
@@ -220,6 +223,7 @@ def run_batch(
             missing_required=missing_required,
             extract_confidence=f"{confidence}",
             route=route,
+            tool_action=tool_action,
         )
         probes.append(
             BatchProbeResult(

@@ -84,6 +84,7 @@ def test_classify_and_log_appends_tsv(tmp_path: Path, monkeypatch: pytest.Monkey
     assert "missing_required" in header
     assert "extract_confidence" in header
     assert "route" in header
+    assert "tool_action" in header
     assert header.index("correct") < header.index("embed_ms")
     assert header.index("total_ms") < header.index("args_json")
     assert header.index("missing_required") < header.index("extract_confidence")
@@ -99,6 +100,7 @@ def test_classify_and_log_appends_tsv(tmp_path: Path, monkeypatch: pytest.Monkey
     assert by_name["missing_required"] == ""
     assert by_name["route"] == "direct"
     assert float(by_name["extract_confidence"]) >= 0.75
+    assert by_name["tool_action"] == "navigation.distance"
 
 
 def test_classify_and_extract_slice_intent(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -138,3 +140,4 @@ def test_classify_and_extract_non_slice_extracts(
     assert by_name["args_json"] == "{}"
     assert by_name["missing_required"] == "query"
     assert by_name["route"] == "llm"
+    assert by_name["tool_action"] == ""

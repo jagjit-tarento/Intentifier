@@ -53,6 +53,7 @@ def test_hf_allows_empty_api_key(tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     assert settings.route_confidence_tau == 0.75
     assert settings.route_intent_margin_min == 0.05
     assert settings.route_capability_margin_min == 0.05
+    assert settings.tool_port == "fake"
 
 
 def test_tui_preload_defaults_on(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -86,6 +87,14 @@ def test_route_thresholds_override(tmp_path: Path, monkeypatch: pytest.MonkeyPat
     assert settings.route_confidence_tau == 0.8
     assert settings.route_intent_margin_min == 0.1
     assert settings.route_capability_margin_min == 0.2
+
+
+def test_bad_tool_port_rejected(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("TOOL_PORT", raising=False)
+    body = HF_ENV + "TOOL_PORT=cara_http\n"
+    env = _write_env(tmp_path / ".env", body)
+    with pytest.raises(ConfigError, match="Invalid TOOL_PORT"):
+        Settings.load(env)
 
 
 def test_openai_compat_requires_api_key(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

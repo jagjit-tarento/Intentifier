@@ -1,4 +1,4 @@
-"""classify_and_route fixtures (INIT-007 W3)."""
+"""classify_and_route + ToolPort fixtures (INIT-007 W3/W4)."""
 
 from __future__ import annotations
 
@@ -11,6 +11,7 @@ from intentifier.classify import Prediction
 from intentifier.config import Settings
 from intentifier.pipeline import classify_and_route
 from intentifier.route import ROUTE_DIRECT, ROUTE_LLM
+from intentifier.tools import FakeToolPort
 
 
 def _settings(tmp_path: Path) -> Settings:
@@ -66,13 +67,20 @@ def test_classify_and_route_high_direct(tmp_path: Path, monkeypatch: pytest.Monk
         "intentifier.pipeline.classify",
         lambda text, **kwargs: _prediction(),
     )
-    decision = classify_and_route("How far is Mysore?", settings)
+    fake = FakeToolPort()
+    decision = classify_and_route("How far is Mysore?", settings, tool_port=fake)
     assert decision.prediction.intent_id == "distance"
     assert decision.args_result.missing_required == ()
     assert decision.args_result.rule_strength >= 0.9
     assert decision.extract_confidence >= 0.75
     assert decision.route == ROUTE_DIRECT
-    assert decision.tool_result is None
+    assert fake.call_count == 1
+    assert fake.calls[0][0] == "navigation.distance"
+    assert decision.tool_result == {
+        "ok": True,
+        "cara_action": "navigation.distance",
+        "args": {"destination": "Mysore"},
+    }
     assert decision.response_text == ""
     assert decision.llm_used is False
 
@@ -83,9 +91,12 @@ def test_classify_and_route_incomplete_llm(tmp_path: Path, monkeypatch: pytest.M
         "intentifier.pipeline.classify",
         lambda text, **kwargs: _prediction(intent_id="music_play", capability_id="media"),
     )
-    decision = classify_and_route("Play a song", settings)
+    fake = FakeToolPort()
+    decision = classify_and_route("Play a song", settings, tool_port=fake)
     assert decision.args_result.missing_required == ("query",)
     assert decision.route == ROUTE_LLM
+    assert fake.call_count == 0
+    assert decision.tool_result is None
 
 
 def test_classify_and_route_low_llm(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -108,7 +119,10 @@ def test_classify_and_route_low_llm(tmp_path: Path, monkeypatch: pytest.MonkeyPa
         )
 
     monkeypatch.setattr("intentifier.pipeline.extract_args", _weak_extract)
-    decision = classify_and_route("How far is Mysore?", settings)
+    fake = FakeToolPort()
+    decision = classify_and_route("How far is Mysore?", settings, tool_port=fake)
     assert decision.args_result.missing_required == ()
     assert decision.extract_confidence < 0.75
     assert decision.route == ROUTE_LLM
+    assert fake.call_count == 0
+    assert decision.tool_result is None

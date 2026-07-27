@@ -1,4 +1,4 @@
-"""Shared classify + extract + route + TSV log helpers (no Rich / Typer UI)."""
+"""Shared classify + extract + route + tool + TSV log helpers (no Rich / Typer UI)."""
 
 from __future__ import annotations
 
@@ -11,6 +11,7 @@ from intentifier.classify import Prediction, classify
 from intentifier.config import Settings
 from intentifier.logging_tsv import append_run
 from intentifier.route import RouteDecision, choose_route, extract_confidence
+from intentifier.tools import ToolPort, build_tool_port, invoke_for_route
 
 
 def resolve_path(path: Path) -> Path:
@@ -75,8 +76,9 @@ def classify_and_route(
     intents_path: Path | None = None,
     embedder=None,
     bundle: ArtifactBundle | None = None,
+    tool_port: ToolPort | None = None,
 ) -> RouteDecision:
-    """Classify, extract, score confidence, and choose route (INIT-007 W3)."""
+    """Classify, extract, score, route, and invoke ToolPort when direct (INIT-007 W4)."""
     prediction, args_result = classify_and_extract(
         text,
         settings,
@@ -94,12 +96,14 @@ def classify_and_route(
         intent_margin_min=settings.route_intent_margin_min,
         capability_margin_min=settings.route_capability_margin_min,
     )
+    port = tool_port if tool_port is not None else build_tool_port(settings)
+    tool_result, _tool_action = invoke_for_route(route, args_result, port)
     return RouteDecision(
         prediction=prediction,
         args_result=args_result,
         extract_confidence=confidence,
         route=route,
-        tool_result=None,
+        tool_result=tool_result,
         response_text="",
         llm_used=False,
     )
@@ -114,8 +118,9 @@ def classify_and_log(
     intents_path: Path | None = None,
     embedder=None,
     bundle: ArtifactBundle | None = None,
+    tool_port: ToolPort | None = None,
 ) -> tuple[Prediction, ArgsResult]:
-    """Classify probe, extract args, score route, append results/runs.tsv."""
+    """Classify probe, extract args, score route, invoke tool if direct, append TSV."""
     decision = classify_and_route(
         text,
         settings,
@@ -123,10 +128,12 @@ def classify_and_log(
         intents_path=intents_path,
         embedder=embedder,
         bundle=bundle,
+        tool_port=tool_port,
     )
     prediction = decision.prediction
     args_result = decision.args_result
     args_json, missing_required = format_args_for_tsv(args_result)
+    tool_action = args_result.cara_action if decision.tool_result is not None else ""
     append_run(
         settings.results_dir,
         embedder=settings.embedder,
@@ -149,5 +156,6 @@ def classify_and_log(
         missing_required=missing_required,
         extract_confidence=f"{decision.extract_confidence}",
         route=decision.route,
+        tool_action=tool_action,
     )
     return prediction, args_result

@@ -1,10 +1,10 @@
 ---
-goal: INIT-INTENTIFIER-007 — W3 confidence + route (executable)
+goal: INIT-INTENTIFIER-007 — W4 ToolPort direct path (executable)
 initiative: INIT-INTENTIFIER-007
 status: Active
 date_created: 2026-07-27
 updated: 2026-07-27
-active_wave: W4
+active_wave: W5
 source_spec: docs/specification/product/INIT-INTENTIFIER-007.md
 feasibility_report: docs/specification/reports/Feasibility-Report-INIT-INTENTIFIER-007.md
 adr: docs/specification/adr/ADR-006-confidence-gated-tool-path.md
@@ -12,48 +12,47 @@ adr: docs/specification/adr/ADR-006-confidence-gated-tool-path.md
 
 # Implementation plan — INIT-INTENTIFIER-007
 
-**Product lock (W3):** Engineered confidence scorer + `RouteDecision` + `classify_and_route`; TSV `extract_confidence` / `route`. Incomplete never `direct`. Feasibility **Q1A** / **Q2A**: populate score+route fields only; single-candidate top_k → max margin. **No** ToolPort / LlmPort / TUI route UI. **S3 Met.**
+**Product lock (W4):** `ToolPort` + `FakeToolPort`; invoke only when `route=direct`; fill `RouteDecision.tool_result`; TSV `tool_action`. Feasibility **Q1A** / **Q2A**: fire inside `classify_and_route`; add `tool_action` only (`llm_used` / `response_text` deferred to W5). **No** LlmPort / templates / TUI route UI. **S4 Met.**
 
-**Active slice:** **W4** next — W3 **Done** on this branch.
+**Active slice:** **W5** next — W4 **Done** on this branch.
 
 | Prior wave | Tip (approx) | Status |
 |------------|--------------|--------|
 | W0 | `453e440` | **Done** |
 | W1 | `0714e10` | **Done** |
-| W2 | `9e7e243` | **Done** — extract + `rule_strength` |
-| W3 | (this branch) | **Done** — confidence + route |
-| W4–W6 | — | Planned |
+| W2 | `9e7e243` | **Done** |
+| W3 | `d1b8e54` | **Done** — scorer + route TSV |
+| W4 | (this branch) | **Done** — ToolPort direct path |
+| W5–W6 | — | Planned |
 
-### W3 locked decisions (from feasibility + defaults)
+### W4 locked decisions (from feasibility + defaults)
 
 | Topic | Decision |
 |-------|----------|
-| Branch | `feature/INIT-INTENTIFIER-007-w3-route` from `9e7e243` |
-| RouteDecision fill (Q1) | **A** — set `prediction`, `args_result`, `extract_confidence`, `route`; `tool_result=None`, `response_text=""`, `llm_used=False` |
-| `ask` | **Not emitted in W3** — incomplete → `route=llm` (ask deferred to W5 after LlmPort) |
-| Single top_k (Q2) | **A** — missing runner-up → margin treated as max (`norm_margin=1.0`; floor satisfied) |
-| Formula | Spec L70–81; `norm_margin` soft cap **0.20** distance → 1.0; weights 0.40 / 0.20 / 0.40 |
-| Thresholds | `ROUTE_CONFIDENCE_TAU=0.75`, `ROUTE_INTENT_MARGIN_MIN=0.05`, `ROUTE_CAPABILITY_MARGIN_MIN=0.05` on Settings / `.env.example` |
-| Module layout | New `intentifier.route` package (`types.py`, `score.py`, `pipeline` hook) — Defer Q1 locked to package |
-| Logging return | Keep `classify_and_log` → `(Prediction, ArgsResult)` for TUI compatibility; internally call route and write §5e cols. Add `classify_and_route` → `RouteDecision` for library/tests (Defer Q2) |
-| TSV §5e W3 | Add **only** `extract_confidence`, `route` (defer `llm_used` / `tool_action` / `response_text` to W4–W5) |
-| Verify | No required new verify; optional smoke skip; `make check && make test`; optional `VERIFY_HF=0 verify_all` |
-| Out of W3 | ToolPort, LlmPort, TUI confidence/route labels, `ask` path |
+| Branch | `feature/INIT-INTENTIFIER-007-w4-toolport` from `d1b8e54` |
+| Invoke placement (Q1) | **A** — inside `classify_and_route`: if `route=direct`, `ToolPort.invoke(cara_action, args)` → `tool_result`; if `route=llm`, skip invoke (`tool_result=None`) |
+| TSV §5e W4 (Q2) | **A** — add **`tool_action` only** (cara_action when invoked, else `""`); defer `llm_used` / `response_text` cols to W5 |
+| `llm_used` / `response_text` fields | Stay `False` / `""` on `RouteDecision` (placeholders until W5) |
+| FakeToolPort payload (Defer) | `{ "ok": True, "cara_action": <str>, "args": <dict> }` — deterministic for units |
+| Module layout | `intentifier.tools` package (`base.py` Protocol, `fake.py`, `factory.py`) — mirror embedders |
+| Injection | `classify_and_route(..., tool_port=None)` — default `build_tool_port(settings)`; units inject FakeToolPort |
+| Settings | `TOOL_PORT=fake` on Settings / `.env.example`; reject unknown values |
+| Logging return | Keep `classify_and_log` → `(Prediction, ArgsResult)`; write `tool_action` from decision |
+| Batch | Same invoke path (via shared route helper or `classify_and_route`) so TSV cols consistent |
+| Verify | No new verify; live Cara OOS; gate `make check && make test`; optional `VERIFY_HF=0 verify_all` |
+| Out of W4 | LlmPort, `ask`, response templates/phrase, TUI confidence/route/response, Cara HTTP adapter, pipe-delimited Cara formatter |
 
-### Score + route (normative)
+### Direct-path behavior (normative)
 
 ```text
-intent_margin = (d2 - d1) if len(intent_top_k) >= 2 else +inf  # → norm 1.0
-capability_margin = same for capability_top_k
-norm_margin(m) = clamp01(m / 0.20)   # +inf → 1.0
-score = clamp01(0.40*norm(intent_margin) + 0.20*norm(capability_margin) + 0.40*rule_strength)
-
-if missing_required non-empty:
-  route = llm
-elif score >= tau AND intent_margin >= intent_floor AND capability_margin >= cap_floor:
-  route = direct   # floors: treat +inf as satisfying
+decision = score + choose_route(...)   # unchanged W3
+if decision.route == "direct":
+  tool_result = tool_port.invoke(args_result.cara_action, args_result.args)
+  tool_action = args_result.cara_action
 else:
-  route = llm
+  tool_result = None
+  tool_action = ""
+# llm_used stays False; response_text stays ""
 ```
 
 ---
@@ -62,80 +61,81 @@ else:
 
 | ID | Source (spec) | Summary | Feasibility ref |
 |----|---------------|---------|-----------------|
-| REQ-W0–W2 | Prior waves | Spec / schemas / extract | Done through `9e7e243` |
-| REQ-W3-01 | S3; L62–84 | Scorer computes `extract_confidence`; incomplete never `direct` | SF1 |
-| REQ-W3-02 | W3; §8b | `RouteDecision` + `classify_and_route` | SF2 |
-| REQ-W3-03 | §5e; §8a | TSV cols + `ROUTE_*` Settings | SF3 |
-| REQ-W3-04 | INIT unit table | FakeEmbedder / injected Prediction fixtures for high/low/incomplete | F4 |
-| REQ-W3-05 | Docs | S3 Met; as-built Done; Plan W3 Done | G1 |
-| REQ-W4+ | W4–W6 | Ports / TUI / close | deferred |
+| REQ-W0–W3 | Prior waves | Spec / schemas / extract / route | Done through `d1b8e54` |
+| REQ-W4-01 | S4; §8c | `ToolPort` Protocol + `FakeToolPort`; call counts | SF1 |
+| REQ-W4-02 | W4; L95; S4 | `route=direct` invokes tool; `route=llm` does not; no LlmPort | SF2 |
+| REQ-W4-03 | §5e; §8a | TSV `tool_action` + `TOOL_PORT` Settings | SF3 |
+| REQ-W4-04 | INIT unit table | FakeToolPort fixtures (high → 1 call; low/incomplete → 0) | F4 |
+| REQ-W4-05 | Docs | S4 Met; as-built Done; Plan → W5; INIT header Status scrub | G1, G4 |
+| REQ-W5+ | W5–W6 | LlmPort / TUI / close | deferred |
 
 ---
 
 ## 2. Implementation phases
 
-### Phase W0–W2 — **Done**
+### Phase W0–W3 — **Done**
 
-W0 Spec; W1 full-bank schemas; W2 extract + `rule_strength` @ `9e7e243`.
+W0 Spec; W1 schemas; W2 extract; W3 confidence + route @ `d1b8e54`.
 
-### Phase W3 — Confidence + route — **Done**
+### Phase W4 — ToolPort direct path — **Done**
 
-**GOAL-W3:** S3 Met — scorer + `RouteDecision` + route TSV; incomplete never `direct`; high/low fixtures pass.
+**GOAL-W4:** S4 Met — high-conf path invokes `ToolPort` without `LlmPort`; FakeToolPort call counts; `tool_action` on TSV.
 
 | Task | Description | Done when | Branch |
 |------|-------------|-----------|--------|
-| TASK-W3-01 | Cut branch from W2 tip | `feature/INIT-INTENTIFIER-007-w3-route` from `9e7e243` | W3 |
-| TASK-W3-02 | `RouteDecision` type + score helpers | Module importable; norm_margin / score / choose_route unit-tested | W3 |
-| TASK-W3-03 | Settings `ROUTE_*` + `.env.example` | Defaults match contracts; config unit | W3 |
-| TASK-W3-04 | `classify_and_route` | Returns filled RouteDecision (Q1A fields) | W3 |
-| TASK-W3-05 | TSV §5e `extract_confidence` + `route` | Header + `append_run` + pipeline/batch log path | W3 |
-| TASK-W3-06 | Route fixtures (incomplete / high / low) | S3 asserts green | W3 |
-| TASK-W3-07 | Docs / trackers | INIT S3 Met; as-built; contracts live; Plan WorkManifest → W4 | W3 |
-| TASK-W3-08 | Gate | `make check && make test`; optional `VERIFY_HF=0 verify_all` | W3 |
+| TASK-W4-01 | Cut branch from W3 tip | `feature/INIT-INTENTIFIER-007-w4-toolport` from `d1b8e54` | W4 |
+| TASK-W4-02 | `ToolPort` + `FakeToolPort` + factory | Protocol importable; fake records calls + returns locked dict | W4 |
+| TASK-W4-03 | Settings `TOOL_PORT` + `.env.example` | Default `fake`; unknown rejected | W4 |
+| TASK-W4-04 | Wire invoke in `classify_and_route` | Direct → `tool_result` set; llm → None; `tool_port=` injectable | W4 |
+| TASK-W4-05 | TSV `tool_action` + pipeline/batch log | Header + cells; empty when no invoke | W4 |
+| TASK-W4-06 | Call-count fixtures | High: 1 invoke; incomplete/low: 0; no LlmPort | W4 |
+| TASK-W4-07 | Docs / trackers | INIT S4 Met + header Status; as-built; contracts §8c live; Plan → W5 | W4 |
+| TASK-W4-08 | Gate | `make check && make test`; optional `VERIFY_HF=0 verify_all` | W4 |
 
-#### Files (W3)
+#### Files (W4)
 
 | ID | Path | Action |
 |----|------|--------|
-| FILE-W3-01 | `src/intentifier/route/__init__.py` | create — exports |
-| FILE-W3-02 | `src/intentifier/route/types.py` | create — `RouteDecision` |
-| FILE-W3-03 | `src/intentifier/route/score.py` | create — margins, norm, score, `choose_route` |
-| FILE-W3-04 | `src/intentifier/pipeline.py` | add `classify_and_route`; log §5e from route when logging |
-| FILE-W3-05 | `src/intentifier/config.py` | `route_confidence_tau`, margin mins |
-| FILE-W3-06 | `.env.example` | document `ROUTE_*` |
-| FILE-W3-07 | `src/intentifier/logging_tsv.py` | columns + `append_run` kwargs |
-| FILE-W3-08 | `src/intentifier/batch.py` | pass new TSV fields if logging args today |
-| FILE-W3-09 | `tests/unit/test_route_score.py` | create — formula + floors + single top_k |
-| FILE-W3-10 | `tests/unit/test_route_pipeline.py` | create — classify_and_route fixtures |
-| FILE-W3-11 | `tests/unit/test_logging_tsv.py` / `test_pipeline.py` / `test_batch_summary.py` | header + cell asserts |
-| FILE-W3-12 | `tests/unit/test_config.py` | ROUTE defaults / override |
-| FILE-W3-13 | INIT / as-built / contracts §5e§8 / README / AGENTS / Plan | S3 Met; W3 Done |
+| FILE-W4-01 | `src/intentifier/tools/__init__.py` | create — exports |
+| FILE-W4-02 | `src/intentifier/tools/base.py` | create — `ToolPort` Protocol |
+| FILE-W4-03 | `src/intentifier/tools/fake.py` | create — `FakeToolPort` (calls list + invoke) |
+| FILE-W4-04 | `src/intentifier/tools/factory.py` | create — `build_tool_port(settings)` |
+| FILE-W4-05 | `src/intentifier/pipeline.py` | invoke on direct; `tool_port=` kwarg; log `tool_action` |
+| FILE-W4-06 | `src/intentifier/batch.py` | pass `tool_action` (via route/invoke helper) |
+| FILE-W4-07 | `src/intentifier/config.py` | `tool_port: str` + allowlist |
+| FILE-W4-08 | `.env.example` | `TOOL_PORT=fake` |
+| FILE-W4-09 | `src/intentifier/logging_tsv.py` | column `tool_action` after `route` |
+| FILE-W4-10 | `tests/unit/test_tool_port.py` | create — fake call counts + payload |
+| FILE-W4-11 | `tests/unit/test_route_pipeline.py` / new invoke tests | direct vs llm call counts |
+| FILE-W4-12 | `tests/unit/test_logging_tsv.py` / `test_pipeline.py` / `test_batch_summary.py` | header + cell |
+| FILE-W4-13 | `tests/unit/test_config.py` | TOOL_PORT default / bad value |
+| FILE-W4-14 | INIT / as-built / contracts §5e§8c / README / AGENTS / profile / Plan | S4 Met; W4 Done |
 
-**Do not touch (W3):** ToolPort, LlmPort, TUI result widgets for route, extract rule modules, classify ranking math.
+**Do not touch (W4):** LlmPort, TUI result widgets for route/response, extract rules, classify ranking, response templates.
 
-#### Tests (W3)
+#### Tests (W4)
 
 | ID | Layer | Command | Proves |
 |----|-------|---------|--------|
-| TEST-W3-U1 | unit | `poetry run pytest tests/unit/test_route_score.py -q` | Formula, incomplete→llm, single top_k |
-| TEST-W3-U2 | unit | `poetry run pytest tests/unit/test_route_pipeline.py -q` | `classify_and_route` high/low |
-| TEST-W3-U3 | unit | `poetry run pytest tests/unit/test_logging_tsv.py tests/unit/test_pipeline.py tests/unit/test_batch_summary.py -q` | §5e columns |
-| TEST-W3-U4 | unit | `make test` | Full regression |
-| TEST-W3-C | check | `make check` | Lint/format |
-| TEST-W3-V | verify (optional) | `VERIFY_HF=0 poetry run python -m tests.verify.verify_all` | Aggregator |
+| TEST-W4-U1 | unit | `poetry run pytest tests/unit/test_tool_port.py -q` | Fake payload + call recording |
+| TEST-W4-U2 | unit | `poetry run pytest tests/unit/test_route_pipeline.py -q` | Direct 1 call; llm/incomplete 0 |
+| TEST-W4-U3 | unit | `poetry run pytest tests/unit/test_logging_tsv.py tests/unit/test_pipeline.py tests/unit/test_batch_summary.py -q` | `tool_action` col |
+| TEST-W4-U4 | unit | `make test` | Full regression |
+| TEST-W4-C | check | `make check` | Lint/format |
+| TEST-W4-V | verify (optional) | `VERIFY_HF=0 poetry run python -m tests.verify.verify_all` | Aggregator |
 
-#### Fixture matrix (TASK-W3-06)
+#### Fixture matrix (TASK-W4-06)
 
 | Case | Setup | Expect |
 |------|--------|--------|
-| Incomplete | `missing_required` non-empty | `route=llm` (ignore high score) |
-| High direct | complete; large margins; `rule_strength≥0.9`; score≥τ | `route=direct` |
-| Low llm | complete; tiny margins or weak strength; score&lt;τ | `route=llm` |
-| Single top_k | `top_k` length 1; complete; strong | `route=direct` if score/floors ok |
+| High direct | complete + strong margins → `route=direct` | `FakeToolPort` called **1×** with `(cara_action, args)`; `tool_result` non-None; TSV `tool_action` = cara_action |
+| Incomplete llm | `missing_required` non-empty | **0** invokes; `tool_result is None`; `tool_action` empty |
+| Low llm | complete but score &lt; τ | **0** invokes |
+| No LlmPort | any case | No `LlmPort` module/import required for W4 Done |
 
-### Phase W4–W6 — **Stub**
+### Phase W5–W6 — **Stub**
 
-ToolPort → LlmPort+TUI → close.
+LlmPort + response + TUI → close-out.
 
 ---
 
@@ -143,10 +143,10 @@ ToolPort → LlmPort+TUI → close.
 
 | ID | Dependency | Blocks |
 |----|------------|--------|
-| DEP-01 | W2 tip `9e7e243` (`rule_strength`) | W3 — **satisfied** |
+| DEP-01 | W3 tip `d1b8e54` (`classify_and_route`, route enum) | W4 — **satisfied** |
 | DEP-02 | Feasibility Q1A/Q2A locked | Scope |
-| DEP-03 | TASK-W3-02/03 before TSV wire | Consistent thresholds |
-| DEP-04 | W3 Done | W4 ToolPort uses `route=direct` |
+| DEP-03 | TASK-W4-02/03 before pipeline wire | Injectable port + settings |
+| DEP-04 | W4 Done | W5 LlmPort uses `route=llm` then maybe ToolPort |
 
 ---
 
@@ -154,20 +154,21 @@ ToolPort → LlmPort+TUI → close.
 
 | ID | Risk | Mitigation |
 |----|------|------------|
-| RISK-01 | Scope creep to ports | Explicit OOS; Q1A placeholders only |
-| RISK-02 | Stale `runs.tsv` headers | Upgrade note in contracts; recreate file |
-| RISK-03 | TUI/batch callers miss new `append_run` kwargs | Default empty route cols; update all call sites |
-| RISK-04 | Float formatting inconsistency | Serialize confidence like distances (`f"{x}"`) |
+| RISK-01 | Scope creep to LlmPort/TUI/templates | Explicit OOS; Q1A/Q2A |
+| RISK-02 | Side-effect invoke surprises TUI | Document; keep log return shape; FakeToolPort default is in-process only |
+| RISK-03 | Stale `runs.tsv` headers | Contracts upgrade note; recreate file |
+| RISK-04 | Batch skips invoke → empty `tool_action` | Share helper used by pipeline + batch |
 
 ---
 
-## 5. Out of scope (W3)
+## 5. Out of scope (W4)
 
-- `ToolPort` / `FakeToolPort` invoke (W4)
-- `LlmPort` / `ask` / response phrasing / TUI route labels (W5)
-- Changing extract rules or `rule_strength` bands
-- Changing classify / hierarchy / centroids
-- Requiring live HF for Done
+- `LlmPort` / `FakeLlmPort` / `ask` / phrase / templates (W5)
+- TUI confidence / route / response widgets (W5)
+- Live `cara_http` ToolPort adapter
+- Pipe-delimited Cara formatter (deferred)
+- Changing route formula or extract `rule_strength`
+- Requiring live HF/Cara for Done
 
 ---
 
@@ -178,7 +179,7 @@ initiative: INIT-INTENTIFIER-007
 delivery_model: waves
 codebase: Intentifier
 status: active
-active_wave: W4
+active_wave: W5
 waves:
   - id: W0
     tip: "453e440"
@@ -190,18 +191,17 @@ waves:
     tip: "9e7e243"
     status: done
   - id: W3
-    title: "[W3] Confidence + route"
-    branch: feature/INIT-INTENTIFIER-007-w3-route
+    tip: "d1b8e54"
     status: done
-    depends_on: [W2]
-    base: "9e7e243"
   - id: W4
     title: "[W4] ToolPort direct path"
-    status: next
+    branch: feature/INIT-INTENTIFIER-007-w4-toolport
+    status: done
     depends_on: [W3]
+    base: "d1b8e54"
   - id: W5
     title: "[W5] LlmPort + response + TUI"
-    status: planned
+    status: next
     depends_on: [W4]
   - id: W6
     title: "[W6] Close-out / ground-spec"
@@ -215,16 +215,16 @@ waves:
 
 | Check | Status |
 |-------|--------|
-| P1 Every wave/section ≥1 REQ | PASS — REQ-W0–W2, REQ-W3-01…05, REQ-W4+ |
-| P2 Every REQ ≥1 TASK | PASS — TASK-W3-01…08 |
-| P3 Every TASK has FILE or docs | PASS — FILE-W3-01…13 |
+| P1 Every wave/section ≥1 REQ | PASS — REQ-W0–W3, REQ-W4-01…05, REQ-W5+ |
+| P2 Every REQ ≥1 TASK | PASS — TASK-W4-01…08 |
+| P3 Every TASK has FILE or docs | PASS — FILE-W4-01…14 |
 | P4 Every TASK has done when | PASS |
-| P5 Test TASKs name module + command | PASS — TEST-W3-U1…V |
-| P6 No scope beyond Spec W3/S3 | PASS — ports/TUI OOS |
+| P5 Test TASKs name module + command | PASS — TEST-W4-U1…V |
+| P6 No scope beyond Spec W4/S4 | PASS — LlmPort/TUI OOS |
 | P7 Feasibility blockers addressed | PASS — Q1A/Q2A locked; SF1–SF4 tasked |
 | P8 Wave order / deps | PASS |
-| P9 As-built / README in same PR | PASS — TASK-W3-07 |
-| P10 Fresh agent can execute W3 | PASS — formula + fixture matrix |
+| P9 As-built / README in same PR | PASS — TASK-W4-07 |
+| P10 Fresh agent can execute W4 | PASS — invoke rules + fixture matrix |
 
 ---
 
@@ -232,6 +232,6 @@ waves:
 
 | Ver | Date | Notes |
 |-----|------|-------|
-| 0.1–0.5 | 2026-07-27 | W0–W2 Done |
-| 0.6 | 2026-07-27 | **W3 executable plan** — scorer + RouteDecision + TSV; Q1A/Q2A locked |
-| 0.7 | 2026-07-27 | **W3 Done** — S3 Met; active_wave → W4 |
+| 0.1–0.7 | 2026-07-27 | W0–W3 Done |
+| 0.8 | 2026-07-27 | **W4 executable plan** — ToolPort + direct invoke + `tool_action`; Q1A/Q2A locked |
+| 0.9 | 2026-07-27 | **W4 Done** — S4 Met; active_wave → W5 |

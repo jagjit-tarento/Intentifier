@@ -10,6 +10,7 @@ from dotenv import dotenv_values
 
 ALLOWED_EMBEDDERS = frozenset({"hf", "openai_compat"})
 ALLOWED_COMPARISON_METHODS = frozenset({"cosine_distance"})
+ALLOWED_TOOL_PORTS = frozenset({"fake"})
 
 
 class ConfigError(ValueError):
@@ -32,6 +33,7 @@ class Settings:
     route_confidence_tau: float
     route_intent_margin_min: float
     route_capability_margin_min: float
+    tool_port: str
     env_path: Path
 
     @classmethod
@@ -69,6 +71,12 @@ class Settings:
         tui_preload_raw = merged.get("TUI_PRELOAD", "1").strip()
         tui_preload = tui_preload_raw not in {"0", "false", "False", "no", "NO"}
 
+        tool_port = merged.get("TOOL_PORT", "fake").strip() or "fake"
+        if tool_port not in ALLOWED_TOOL_PORTS:
+            raise ConfigError(
+                f"Invalid TOOL_PORT={tool_port!r}; allowed: {sorted(ALLOWED_TOOL_PORTS)}"
+            )
+
         return cls(
             embedder=embedder,
             embedding_model=_require(merged, "EMBEDDING_MODEL").strip(),
@@ -84,6 +92,7 @@ class Settings:
             route_confidence_tau=_float_env(merged, "ROUTE_CONFIDENCE_TAU", 0.75),
             route_intent_margin_min=_float_env(merged, "ROUTE_INTENT_MARGIN_MIN", 0.05),
             route_capability_margin_min=_float_env(merged, "ROUTE_CAPABILITY_MARGIN_MIN", 0.05),
+            tool_port=tool_port,
             env_path=path,
         )
 
@@ -104,6 +113,7 @@ _ENV_KEYS = frozenset(
         "ROUTE_CONFIDENCE_TAU",
         "ROUTE_INTENT_MARGIN_MIN",
         "ROUTE_CAPABILITY_MARGIN_MIN",
+        "TOOL_PORT",
     }
 )
 
