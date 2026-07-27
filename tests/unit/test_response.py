@@ -1,0 +1,23 @@
+"""Response template helpers (INIT-007 W5)."""
+
+from __future__ import annotations
+
+from intentifier.response import format_ask_message, format_direct_response, format_phrase
+
+
+def test_format_direct_response() -> None:
+    assert (
+        format_direct_response("navigation.distance", {"destination": "Mysore"})
+        == 'Invoked navigation.distance with {"destination":"Mysore"}'
+    )
+
+
+def test_format_ask_message() -> None:
+    assert format_ask_message(("query", "artist")) == "Missing required: query;artist"
+
+
+def test_format_phrase() -> None:
+    assert (
+        format_phrase("media.play", {"query": "jazz"}, {"ok": True})
+        == 'Completed media.play with {"query":"jazz"}'
+    )

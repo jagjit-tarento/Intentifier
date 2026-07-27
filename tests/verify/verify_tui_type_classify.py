@@ -122,6 +122,16 @@ def main() -> int:
                     missing_label = str(screen.query_one("#result-missing").render())
                     if "missing_required:" not in missing_label:
                         raise AssertionError(f"missing result missing_required: {missing_label!r}")
+                    if "extract_confidence:" not in str(
+                        screen.query_one("#result-confidence").render()
+                    ):
+                        raise AssertionError("missing result confidence")
+                    if "route:" not in str(screen.query_one("#result-route").render()):
+                        raise AssertionError("missing result route")
+                    if "outcome:" not in str(screen.query_one("#result-outcome").render()):
+                        raise AssertionError("missing result outcome")
+                    if "response:" not in str(screen.query_one("#result-response").render()):
+                        raise AssertionError("missing result response")
 
             prev_cwd = Path.cwd()
             try:
@@ -144,7 +154,15 @@ def main() -> int:
             if "predicted_capability" not in rows[0]:
                 print(f"FAIL: missing predicted_capability in header: {rows[0]!r}", file=sys.stderr)
                 return 1
-            for col in ("embed_ms", "classify_ms", "total_ms", "args_json", "missing_required"):
+            for col in (
+                "embed_ms",
+                "classify_ms",
+                "total_ms",
+                "args_json",
+                "missing_required",
+                "llm_used",
+                "response_text",
+            ):
                 if col not in rows[0]:
                     print(f"FAIL: missing {col} in header: {rows[0]!r}", file=sys.stderr)
                     return 1

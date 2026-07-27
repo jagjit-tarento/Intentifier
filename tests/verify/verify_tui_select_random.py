@@ -121,6 +121,10 @@ def main() -> int:
                         raise AssertionError("missing select args")
                     if "missing_required:" not in str(select.query_one("#result-missing").render()):
                         raise AssertionError("missing select missing_required")
+                    if "route:" not in str(select.query_one("#result-route").render()):
+                        raise AssertionError("missing select route")
+                    if "response:" not in str(select.query_one("#result-response").render()):
+                        raise AssertionError("missing select response")
 
                     await pilot.press("escape")
                     await pilot.pause()
@@ -150,6 +154,10 @@ def main() -> int:
                         random_screen.query_one("#result-missing").render()
                     ):
                         raise AssertionError("missing random missing_required")
+                    if "route:" not in str(random_screen.query_one("#result-route").render()):
+                        raise AssertionError("missing random route")
+                    if "response:" not in str(random_screen.query_one("#result-response").render()):
+                        raise AssertionError("missing random response")
 
             prev_cwd = Path.cwd()
             try:

@@ -1,0 +1,45 @@
+"""In-repo FakeLlmPort for Done (INIT-007 W5)."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+from intentifier.args.types import ArgsResult
+from intentifier.classify import Prediction
+from intentifier.llm.types import RepairDecision
+from intentifier.response import format_ask_message, format_phrase
+
+
+@dataclass
+class FakeLlmPort:
+    """Q1A: incomplete → ask; complete → ready with same args (no invented fills)."""
+
+    repair_calls: list[tuple[str, str]] = field(default_factory=list)
+    phrase_calls: list[tuple[str, dict[str, str]]] = field(default_factory=list)
+
+    def repair_or_decide(
+        self,
+        text: str,
+        prediction: Prediction,
+        args_result: ArgsResult,
+    ) -> RepairDecision:
+        self.repair_calls.append((text, prediction.intent_id))
+        if args_result.missing_required:
+            return RepairDecision(
+                args_result=args_result,
+                ready=False,
+                ask_message=format_ask_message(args_result.missing_required),
+            )
+        return RepairDecision(args_result=args_result, ready=True, ask_message=None)
+
+    def phrase(self, cara_action: str, args: dict[str, str], tool_result: dict) -> str:
+        self.phrase_calls.append((cara_action, dict(args)))
+        return format_phrase(cara_action, args, tool_result)
+
+    @property
+    def repair_call_count(self) -> int:
+        return len(self.repair_calls)
+
+    @property
+    def phrase_call_count(self) -> int:
+        return len(self.phrase_calls)

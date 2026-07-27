@@ -247,6 +247,8 @@ def test_run_batch_writes_runs_and_summary(tmp_path: Path) -> None:
     assert "extract_confidence" in header
     assert "route" in header
     assert "tool_action" in header
+    assert "llm_used" in header
+    assert "response_text" in header
     assert header.index("correct") < header.index("embed_ms")
     assert header.index("total_ms") < header.index("args_json")
     by_rows = [dict(zip(header, line.split("\t"), strict=True)) for line in runs[1:]]
@@ -254,15 +256,20 @@ def test_run_batch_writes_runs_and_summary(tmp_path: Path) -> None:
     assert distance_row["args_json"] == '{"destination":"Mysore"}'
     assert distance_row["route"] in {"direct", "llm"}
     assert distance_row["extract_confidence"] != ""
+    assert distance_row["llm_used"] in {"true", "false"}
     if distance_row["route"] == "direct":
         assert distance_row["tool_action"] == "navigation.distance"
+        assert distance_row["llm_used"] == "false"
     else:
-        assert distance_row["tool_action"] == ""
+        assert distance_row["tool_action"] == "navigation.distance"
+        assert distance_row["llm_used"] == "true"
     music_row = next(r for r in by_rows if r["predicted_intent"] == "music_play")
     assert music_row["args_json"] == "{}"
     assert music_row["missing_required"] == "query"
-    assert music_row["route"] == "llm"
+    assert music_row["route"] == "ask"
     assert music_row["tool_action"] == ""
+    assert music_row["llm_used"] == "true"
+    assert music_row["response_text"] == "Missing required: query"
     summary = result.summary_path.read_text(encoding="utf-8").splitlines()
     assert summary[0].startswith("intent_id")
     assert any(line.startswith(OVERALL_ID) for line in summary[1:])

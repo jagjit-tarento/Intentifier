@@ -35,7 +35,7 @@
 | Extract coverage (no non-slice skip; expanded gold) | **Done** | INIT-007 W2 |
 | Confidence scorer + RouteDecision + route TSV | **Done** | INIT-007 W3 |
 | ToolPort + FakeToolPort high-conf invoke | **Done** | INIT-007 W4 |
-| LlmPort fallback + response + TUI route/reply | **Planned** | INIT-007 W5 |
+| LlmPort fallback + response + TUI route/reply | **Done** | INIT-007 W5 |
 | Confidence-gated tool workflow (INIT-007 close) | **Planned** | INIT-007 W6 |
 
 ## Verification matrix
@@ -66,12 +66,13 @@
 | Arg extract (full bank + rule_strength) | yes | n/a | INIT-007 W2; gold + strength units; no HF |
 | Confidence / route + TSV §5e | yes | n/a (optional header) | INIT-007 W3; `test_route_score` / `test_route_pipeline`; no cosine re-assert |
 | ToolPort direct invoke | yes | n/a | INIT-007 W4; FakeToolPort call counts; live Cara OOS |
+| LlmPort + response + TUI route/reply | yes | yes | INIT-007 W5; FakeLlmPort; Pilot labels; live Type/Select PASS (`VERIFY_HF=1`); live LLM OOS |
 | classify→extract + TSV args cols | yes | skip-or-pass | INIT-006 W3/W4; units + live header asserts |
 | TUI args + missing display | yes | skip-or-pass | INIT-006 W4; Pilot + type/select/random label prefixes |
 
 ## Testing harness
 
-Domain: [`INIT-INTENTIFIER-001`](../product/INIT-INTENTIFIER-001.md). Surface: [`INIT-INTENTIFIER-002`](../product/INIT-INTENTIFIER-002.md) (**Done** on `main`). Hierarchy: [`INIT-INTENTIFIER-003`](../product/INIT-INTENTIFIER-003.md) (**Done**). Latency: [`INIT-INTENTIFIER-004`](../product/INIT-INTENTIFIER-004.md) (**Done**). Runtime session: [`INIT-INTENTIFIER-005`](../product/INIT-INTENTIFIER-005.md) (**Done**). Arg extract: [`INIT-INTENTIFIER-006`](../product/INIT-INTENTIFIER-006.md) (**Done**). Confidence-gated tool path: [`INIT-INTENTIFIER-007`](../product/INIT-INTENTIFIER-007.md) (**Accepted** — W0–W4 Done; W5–W6 Planned). Feature map: [`tests/README.md`](../../../tests/README.md).
+Domain: [`INIT-INTENTIFIER-001`](../product/INIT-INTENTIFIER-001.md). Surface: [`INIT-INTENTIFIER-002`](../product/INIT-INTENTIFIER-002.md) (**Done** on `main`). Hierarchy: [`INIT-INTENTIFIER-003`](../product/INIT-INTENTIFIER-003.md) (**Done**). Latency: [`INIT-INTENTIFIER-004`](../product/INIT-INTENTIFIER-004.md) (**Done**). Runtime session: [`INIT-INTENTIFIER-005`](../product/INIT-INTENTIFIER-005.md) (**Done**). Arg extract: [`INIT-INTENTIFIER-006`](../product/INIT-INTENTIFIER-006.md) (**Done**). Confidence-gated tool path: [`INIT-INTENTIFIER-007`](../product/INIT-INTENTIFIER-007.md) (**Accepted** — W0–W5 Done; W6 Planned). Feature map: [`tests/README.md`](../../../tests/README.md).
 
 | Item | Value |
 |------|-------|
@@ -80,14 +81,15 @@ Domain: [`INIT-INTENTIFIER-001`](../product/INIT-INTENTIFIER-001.md). Surface: [
 | Live verify | `poetry run python -m tests.verify.verify_all` — no CliRunner; TUI Pilot + domain library |
 | Overlap policy | Domain units: FakeEmbedder / gold / summary math; TUI: Pilot + mocked domain; no cosine/summary-formula re-assert in TUI verify |
 | Classify | `intentifier.classify.classify` — capability then intent; top-k=3 each; mismatch refuse; `embed_ms` / `classify_ms` / `total_ms`; optional `bundle=` (INIT-005 W1) |
-| Shared pipeline | `intentifier.pipeline.classify_and_log` → `(Prediction, ArgsResult)`; `classify_and_extract`; `classify_and_route` → `RouteDecision` (INIT-007 W3) |
+| Shared pipeline | `intentifier.pipeline.classify_and_log` / `classify_and_route` → `RouteDecision` (INIT-007 W5) |
 | Arg schema load | **Done** (INIT-007 W1) — full-bank `data/arg_schemas.yaml` (63); parity vs intents; empty args + `number` |
 | Arg extract | **Done** (INIT-007 W2) — all schema ids extract; zero-arg + default weak; `rule_strength`; gold expanded |
 | Args TSV | **Done** (INIT-006 W3) — `args_json` / `missing_required` on `runs.tsv`; non-slice skip **removed** INIT-007 W2 |
 | Route score + TSV | **Done** (INIT-007 W3) — `intentifier.route`; `extract_confidence` / `route` on `runs.tsv`; `ROUTE_*` settings |
 | ToolPort | **Done** (INIT-007 W4) — `intentifier.tools`; FakeToolPort; invoke on `direct`; TSV `tool_action`; `TOOL_PORT` |
+| LlmPort + response | **Done** (INIT-007 W5) — `intentifier.llm`; FakeLlmPort; ask/llm→tool; templates; TSV `llm_used` / `response_text`; TUI widgets |
 | TUI args display | **Done** (W4) — `#result-args` / `#result-missing` on Type/Select/Random |
-| Full-bank schemas / route / ports | Schemas **Done** W1; extract **Done** W2; route **Done** W3; ToolPort **Done** W4; LlmPort **Planned** W5 |
+| Full-bank schemas / route / ports | Schemas **Done** W1; extract **Done** W2; route **Done** W3; ToolPort **Done** W4; LlmPort **Done** W5 |
 | Batch | `run_batch` + optional `on_progress`; optional gold; `summary_<run_id>.tsv` |
 | Probe helpers | `intentifier.probes.pick_by_index` / `pick_random` |
 | Entrypoint | `intentifier` → Textual `IntentifierApp(preload=True)` |

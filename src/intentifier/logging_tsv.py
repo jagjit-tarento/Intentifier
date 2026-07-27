@@ -28,6 +28,8 @@ TSV_COLUMNS = (
     "extract_confidence",
     "route",
     "tool_action",
+    "llm_used",
+    "response_text",
 )
 
 HEADER = "\t".join(TSV_COLUMNS)
@@ -77,6 +79,8 @@ def append_run(
     extract_confidence: str = "",
     route: str = "",
     tool_action: str = "",
+    llm_used: str = "",
+    response_text: str = "",
     timestamp: str | None = None,
 ) -> Path:
     """Create results_dir if needed; write header if missing; append one row."""
@@ -119,6 +123,8 @@ def append_run(
             escape_field(extract_confidence),
             escape_field(route),
             escape_field(tool_action),
+            escape_field(llm_used),
+            escape_field(response_text),
         ]
     )
 

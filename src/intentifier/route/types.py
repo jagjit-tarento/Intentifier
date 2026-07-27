@@ -13,7 +13,7 @@ class RouteDecision:
     prediction: Prediction
     args_result: ArgsResult
     extract_confidence: float
-    route: str  # direct | llm | ask (ask deferred to W5)
+    route: str  # direct | llm | ask
     tool_result: dict | None = None
     response_text: str = ""
     llm_used: bool = False

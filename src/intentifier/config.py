@@ -11,6 +11,7 @@ from dotenv import dotenv_values
 ALLOWED_EMBEDDERS = frozenset({"hf", "openai_compat"})
 ALLOWED_COMPARISON_METHODS = frozenset({"cosine_distance"})
 ALLOWED_TOOL_PORTS = frozenset({"fake"})
+ALLOWED_LLM_PORTS = frozenset({"fake"})
 
 
 class ConfigError(ValueError):
@@ -34,6 +35,7 @@ class Settings:
     route_intent_margin_min: float
     route_capability_margin_min: float
     tool_port: str
+    llm_port: str
     env_path: Path
 
     @classmethod
@@ -77,6 +79,12 @@ class Settings:
                 f"Invalid TOOL_PORT={tool_port!r}; allowed: {sorted(ALLOWED_TOOL_PORTS)}"
             )
 
+        llm_port = merged.get("LLM_PORT", "fake").strip() or "fake"
+        if llm_port not in ALLOWED_LLM_PORTS:
+            raise ConfigError(
+                f"Invalid LLM_PORT={llm_port!r}; allowed: {sorted(ALLOWED_LLM_PORTS)}"
+            )
+
         return cls(
             embedder=embedder,
             embedding_model=_require(merged, "EMBEDDING_MODEL").strip(),
@@ -93,6 +101,7 @@ class Settings:
             route_intent_margin_min=_float_env(merged, "ROUTE_INTENT_MARGIN_MIN", 0.05),
             route_capability_margin_min=_float_env(merged, "ROUTE_CAPABILITY_MARGIN_MIN", 0.05),
             tool_port=tool_port,
+            llm_port=llm_port,
             env_path=path,
         )
 
@@ -114,6 +123,7 @@ _ENV_KEYS = frozenset(
         "ROUTE_INTENT_MARGIN_MIN",
         "ROUTE_CAPABILITY_MARGIN_MIN",
         "TOOL_PORT",
+        "LLM_PORT",
     }
 )
 

@@ -13,6 +13,7 @@ MARGIN_SOFT_CAP = 0.20
 
 ROUTE_DIRECT = "direct"
 ROUTE_LLM = "llm"
+ROUTE_ASK = "ask"
 
 
 def margin_from_top_k(top_k: Sequence[tuple[str, float]]) -> float:

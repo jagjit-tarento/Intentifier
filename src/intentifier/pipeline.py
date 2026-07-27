@@ -1,4 +1,4 @@
-"""Shared classify + extract + route + tool + TSV log helpers (no Rich / Typer UI)."""
+"""Shared classify + extract + route + tool/llm + TSV log helpers."""
 
 from __future__ import annotations
 
@@ -9,9 +9,18 @@ from intentifier.args import ArgsResult, extract_args
 from intentifier.artifacts import ArtifactBundle
 from intentifier.classify import Prediction, classify
 from intentifier.config import Settings
+from intentifier.llm import LlmPort, build_llm_port
 from intentifier.logging_tsv import append_run
-from intentifier.route import RouteDecision, choose_route, extract_confidence
-from intentifier.tools import ToolPort, build_tool_port, invoke_for_route
+from intentifier.response import format_direct_response
+from intentifier.route import (
+    ROUTE_ASK,
+    ROUTE_DIRECT,
+    ROUTE_LLM,
+    RouteDecision,
+    choose_route,
+    extract_confidence,
+)
+from intentifier.tools import ToolPort, build_tool_port
 
 
 def resolve_path(path: Path) -> Path:
@@ -77,8 +86,9 @@ def classify_and_route(
     embedder=None,
     bundle: ArtifactBundle | None = None,
     tool_port: ToolPort | None = None,
+    llm_port: LlmPort | None = None,
 ) -> RouteDecision:
-    """Classify, extract, score, route, and invoke ToolPort when direct (INIT-007 W4)."""
+    """Classify, extract, score, route, and invoke ToolPort / LlmPort (INIT-007 W5)."""
     prediction, args_result = classify_and_extract(
         text,
         settings,
@@ -88,7 +98,7 @@ def classify_and_route(
         bundle=bundle,
     )
     confidence = extract_confidence(prediction, args_result)
-    route = choose_route(
+    initial_route = choose_route(
         prediction,
         args_result,
         confidence=confidence,
@@ -96,16 +106,44 @@ def classify_and_route(
         intent_margin_min=settings.route_intent_margin_min,
         capability_margin_min=settings.route_capability_margin_min,
     )
-    port = tool_port if tool_port is not None else build_tool_port(settings)
-    tool_result, _tool_action = invoke_for_route(route, args_result, port)
+    tools = tool_port if tool_port is not None else build_tool_port(settings)
+    llms = llm_port if llm_port is not None else build_llm_port(settings)
+
+    if initial_route == ROUTE_DIRECT:
+        tool_result = tools.invoke(args_result.cara_action, dict(args_result.args))
+        return RouteDecision(
+            prediction=prediction,
+            args_result=args_result,
+            extract_confidence=confidence,
+            route=ROUTE_DIRECT,
+            tool_result=tool_result,
+            response_text=format_direct_response(args_result.cara_action, args_result.args),
+            llm_used=False,
+        )
+
+    # initial_route == llm
+    repair = llms.repair_or_decide(text, prediction, args_result)
+    if not repair.ready:
+        return RouteDecision(
+            prediction=prediction,
+            args_result=repair.args_result,
+            extract_confidence=confidence,
+            route=ROUTE_ASK,
+            tool_result=None,
+            response_text=repair.ask_message or "",
+            llm_used=True,
+        )
+
+    args_result = repair.args_result
+    tool_result = tools.invoke(args_result.cara_action, dict(args_result.args))
     return RouteDecision(
         prediction=prediction,
         args_result=args_result,
         extract_confidence=confidence,
-        route=route,
+        route=ROUTE_LLM,
         tool_result=tool_result,
-        response_text="",
-        llm_used=False,
+        response_text=llms.phrase(args_result.cara_action, dict(args_result.args), tool_result),
+        llm_used=True,
     )
 
 
@@ -119,8 +157,9 @@ def classify_and_log(
     embedder=None,
     bundle: ArtifactBundle | None = None,
     tool_port: ToolPort | None = None,
-) -> tuple[Prediction, ArgsResult]:
-    """Classify probe, extract args, score route, invoke tool if direct, append TSV."""
+    llm_port: LlmPort | None = None,
+) -> RouteDecision:
+    """Classify/route/invoke and append results/runs.tsv; return RouteDecision."""
     decision = classify_and_route(
         text,
         settings,
@@ -129,6 +168,7 @@ def classify_and_log(
         embedder=embedder,
         bundle=bundle,
         tool_port=tool_port,
+        llm_port=llm_port,
     )
     prediction = decision.prediction
     args_result = decision.args_result
@@ -157,5 +197,7 @@ def classify_and_log(
         extract_confidence=f"{decision.extract_confidence}",
         route=decision.route,
         tool_action=tool_action,
+        llm_used="true" if decision.llm_used else "false",
+        response_text=decision.response_text,
     )
-    return prediction, args_result
+    return decision

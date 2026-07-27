@@ -3,7 +3,7 @@
 | Field | Value |
 |-------|-------|
 | **Initiative** | `INIT-INTENTIFIER-007` |
-| **Status** | **Accepted** — W0–W4 Done; W5–W6 Planned |
+| **Status** | **Accepted** — W0–W5 Done; W6 Planned |
 | **delivery_model** | `waves` |
 | **Depends on** | [`INIT-INTENTIFIER-006`](INIT-INTENTIFIER-006.md) (**Done** — arg schemas + extract + missing-required slice) |
 | **Board** | One issue per wave after Spec acceptance |
@@ -112,7 +112,7 @@ One PR per wave. Branch: `feature/INIT-INTENTIFIER-007-w<N>-<slug>`.
 | **W2** | — | Extract vs expanded gold | **Done (this wave)** — shared default + zero-arg; gold expanded; non-slice skip removed; `rule_strength` |
 | **W3** | optional smoke | FakeEmbedder route fixtures | **Done (this wave)** — scorer + `RouteDecision` + `classify_and_route`; TSV `extract_confidence` / `route` |
 | **W4** | — | FakeToolPort call counts | **Done (this wave)** — `ToolPort` + fake; high-conf invoke; TSV `tool_action` |
-| **W5** | skip-or-pass Type | FakeLlmPort + Pilot | Planned — `LlmPort` + fake; low-conf path; templates/phrase; TUI confidence/route/response |
+| **W5** | skip-or-pass Type | FakeLlmPort + Pilot | **Done** — `LlmPort` + fake; low-conf path; templates/phrase; TUI confidence/route/response |
 | **W6** | Close-out | optional polish | Planned — as-built **Done**; S1–S7 Met; `/ground-spec`; Active INIT → none |
 
 ### Unit vs verify ownership
@@ -137,8 +137,8 @@ One PR per wave. Branch: `feature/INIT-INTENTIFIER-007-w<N>-<slug>`.
 | S2 | Extract works for all intents (zero-arg empty; gold suite passes) | **Met** — default weak + zero-arg; gold ≥75 rows; skip removed |
 | S3 | Confidence + route: incomplete never `direct`; high/low fixtures assert route | **Met** — `intentifier.route`; `classify_and_route`; TSV §5e; incomplete→llm |
 | S4 | High-conf path invokes `ToolPort` without `LlmPort` | **Met** — `FakeToolPort`; `classify_and_route` invoke on `direct` only; TSV `tool_action` |
-| S5 | Low-conf path uses `LlmPort` before tool (or `ask`) | **Planned W5** |
-| S6 | TUI Type/Select/Random show confidence, route, outcome, response | **Planned W5** |
+| S5 | Low-conf path uses `LlmPort` before tool (or `ask`) | **Met** — `FakeLlmPort`; incomplete→`ask`; complete low-conf→tool+phrase; `llm_used` |
+| S6 | TUI Type/Select/Random show confidence, route, outcome, response | **Met** — widgets + `format_route_display`; Pilot label asserts |
 | S7 | `make check && make test && verify_all` green; as-built marks INIT-007 Done | **Planned W6** |
 
 ### Ground-spec (W6)
@@ -188,3 +188,4 @@ Spec ↔ as-built ↔ `tests/README.md` aligned for S1–S7. Live Cara/LLM not r
 | 0.3 | 2026-07-27 | **W2 Done** — extract all schemas; `rule_strength`; skip removed; gold expanded; S2 Met |
 | 0.4 | 2026-07-27 | **W3 Done** — scorer + `RouteDecision` + `classify_and_route`; TSV §5e; S3 Met |
 | 0.5 | 2026-07-27 | **W4 Done** — ToolPort + FakeToolPort; direct invoke; TSV `tool_action`; S4 Met |
+| 0.6 | 2026-07-27 | **W5 Done** — LlmPort + FakeLlmPort; ask/llm paths; response templates; TUI route/reply; S5–S6 Met |

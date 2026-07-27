@@ -9,15 +9,15 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from intentifier.artifacts import ArtifactBundle
-from intentifier.classify import Prediction, classify
+from intentifier.classify import Prediction
 from intentifier.config import Settings
 from intentifier.data.gold import GoldMap
 from intentifier.data.intents import IntentBank
 from intentifier.embedders.factory import build_embedder
+from intentifier.llm import build_llm_port
 from intentifier.logging_tsv import append_run
-from intentifier.pipeline import args_result_for_prediction, format_args_for_tsv
-from intentifier.route import choose_route, extract_confidence
-from intentifier.tools import build_tool_port, invoke_for_route
+from intentifier.pipeline import classify_and_route, format_args_for_tsv
+from intentifier.tools import build_tool_port
 
 SUMMARY_COLUMNS = ("intent_id", "count", "correct_count", "accuracy")
 SUMMARY_HEADER = "\t".join(SUMMARY_COLUMNS)
@@ -179,28 +179,23 @@ def run_batch(
     probes: list[BatchProbeResult] = []
     runs_path: Path | None = None
     tool_port = build_tool_port(settings)
+    llm_port = build_llm_port(settings)
     for i, text in enumerate(sentence_list, start=1):
-        prediction = classify(
+        decision = classify_and_route(
             text,
-            settings=settings,
+            settings,
             artifacts_dir=art_dir,
             intents_path=intents,
             embedder=active,
             bundle=bundle,
+            tool_port=tool_port,
+            llm_port=llm_port,
         )
+        prediction = decision.prediction
         gold_intent, correct = resolve_gold_and_correct(text, prediction.intent_id, gold_map)
-        args_result = args_result_for_prediction(text, prediction.intent_id)
+        args_result = decision.args_result
         args_json, missing_required = format_args_for_tsv(args_result)
-        confidence = extract_confidence(prediction, args_result)
-        route = choose_route(
-            prediction,
-            args_result,
-            confidence=confidence,
-            tau=settings.route_confidence_tau,
-            intent_margin_min=settings.route_intent_margin_min,
-            capability_margin_min=settings.route_capability_margin_min,
-        )
-        _tool_result, tool_action = invoke_for_route(route, args_result, tool_port)
+        tool_action = args_result.cara_action if decision.tool_result is not None else ""
         runs_path = append_run(
             settings.results_dir,
             embedder=settings.embedder,
@@ -221,9 +216,11 @@ def run_batch(
             total_ms=prediction.total_ms,
             args_json=args_json,
             missing_required=missing_required,
-            extract_confidence=f"{confidence}",
-            route=route,
+            extract_confidence=f"{decision.extract_confidence}",
+            route=decision.route,
             tool_action=tool_action,
+            llm_used="true" if decision.llm_used else "false",
+            response_text=decision.response_text,
         )
         probes.append(
             BatchProbeResult(

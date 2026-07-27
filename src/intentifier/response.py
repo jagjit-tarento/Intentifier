@@ -1,0 +1,24 @@
+"""User-facing response helpers (INIT-007 W5)."""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Sequence
+
+
+def format_direct_response(cara_action: str, args: dict[str, str]) -> str:
+    """Deterministic template for route=direct (no LlmPort)."""
+    args_json = json.dumps(args, separators=(",", ":"), sort_keys=True)
+    return f"Invoked {cara_action} with {args_json}"
+
+
+def format_ask_message(missing_required: Sequence[str]) -> str:
+    names = ";".join(missing_required)
+    return f"Missing required: {names}"
+
+
+def format_phrase(cara_action: str, args: dict[str, str], tool_result: dict) -> str:
+    """Deterministic FakeLlmPort.phrase after tool on llm-ready path."""
+    _ = tool_result
+    args_json = json.dumps(args, separators=(",", ":"), sort_keys=True)
+    return f"Completed {cara_action} with {args_json}"

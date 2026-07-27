@@ -11,6 +11,7 @@ import pytest
 from intentifier.args import ArgsResult
 from intentifier.classify import ClassifyError, Prediction
 from intentifier.config import Settings
+from intentifier.route import RouteDecision
 from intentifier.runtime import RuntimeSession
 from intentifier.tui.app import IntentifierApp
 from intentifier.tui.screens.home import HomeScreen
@@ -29,6 +30,31 @@ EMPTY_ARGS = ArgsResult(
     args={},
     missing_required=(),
 )
+
+
+_UNSET = object()
+
+
+def _decision(
+    prediction: Prediction,
+    args_result: ArgsResult,
+    *,
+    route: str = "direct",
+    extract_confidence: float = 0.9,
+    response_text: str = 'Invoked navigation.distance with {"destination":"Mysore"}',
+    llm_used: bool = False,
+    tool_result: dict | None | object = _UNSET,
+) -> RouteDecision:
+    resolved: dict | None = {"ok": True} if tool_result is _UNSET else tool_result  # type: ignore[assignment]
+    return RouteDecision(
+        prediction=prediction,
+        args_result=args_result,
+        extract_confidence=extract_confidence,
+        route=route,
+        tool_result=resolved,
+        response_text=response_text,
+        llm_used=llm_used,
+    )
 
 
 def _settings(tmp_path: Path) -> Settings:
@@ -133,8 +159,13 @@ async def test_type_classify_mocked(tmp_path: Path, monkeypatch: pytest.MonkeyPa
             total_ms=prediction.total_ms,
             args_json='{"destination":"Mysore"}',
             missing_required="",
+            extract_confidence="0.9",
+            route="direct",
+            tool_action="navigation.distance",
+            llm_used="false",
+            response_text='Invoked navigation.distance with {"destination":"Mysore"}',
         )
-        return prediction, SLICE_ARGS
+        return _decision(prediction, SLICE_ARGS)
 
     monkeypatch.setattr(
         "intentifier.tui.screens.type.classify_and_log",
@@ -163,6 +194,12 @@ async def test_type_classify_mocked(tmp_path: Path, monkeypatch: pytest.MonkeyPa
         assert "classify_ms: 0.045 ms" in str(screen.query_one("#result-classify-ms").render())
         assert "args: destination=Mysore" in str(screen.query_one("#result-args").render())
         assert "missing_required: (none)" in str(screen.query_one("#result-missing").render())
+        assert "extract_confidence: 0.9" in str(screen.query_one("#result-confidence").render())
+        assert "route: direct" in str(screen.query_one("#result-route").render())
+        assert "outcome: tool" in str(screen.query_one("#result-outcome").render())
+        assert "response: Invoked navigation.distance" in str(
+            screen.query_one("#result-response").render()
+        )
         assert "distance:0.050000" in str(screen.query_one("#result-top3").render())
         assert "Done" in str(screen.query_one("#type-status").render())
 
@@ -195,7 +232,15 @@ async def test_type_classify_shows_empty_args(
     )
 
     def fake_classify_and_log(text, input_mode, settings, **kwargs):
-        return prediction, EMPTY_ARGS
+        return _decision(
+            prediction,
+            EMPTY_ARGS,
+            route="ask",
+            extract_confidence=0.4,
+            response_text="Missing required: query",
+            llm_used=True,
+            tool_result=None,
+        )
 
     monkeypatch.setattr(
         "intentifier.tui.screens.type.classify_and_log",
@@ -215,6 +260,8 @@ async def test_type_classify_shows_empty_args(
         await pilot.pause()
         assert "args: (none)" in str(screen.query_one("#result-args").render())
         assert "missing_required: (none)" in str(screen.query_one("#result-missing").render())
+        assert "route: ask" in str(screen.query_one("#result-route").render())
+        assert "outcome: ask" in str(screen.query_one("#result-outcome").render())
         assert "Done" in str(screen.query_one("#type-status").render())
 
 
@@ -243,7 +290,7 @@ async def test_type_classify_passes_session_kwargs(
         seen["bundle"] = kwargs.get("bundle")
         seen["artifacts_dir"] = kwargs.get("artifacts_dir")
         seen["intents_path"] = kwargs.get("intents_path")
-        return prediction, SLICE_ARGS
+        return _decision(prediction, SLICE_ARGS)
 
     monkeypatch.setattr(
         "intentifier.tui.screens.type.classify_and_log",

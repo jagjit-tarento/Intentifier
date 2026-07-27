@@ -1,4 +1,4 @@
-"""Random-from-bank classify screen (INIT-INTENTIFIER-002 W3)."""
+"""Random-from-bank classify screen (INIT-INTENTIFIER-002 W3 / INIT-007 W5)."""
 
 from __future__ import annotations
 
@@ -9,14 +9,15 @@ from textual.containers import Vertical
 from textual.screen import Screen
 from textual.widgets import Button, Footer, Header, Input, Static
 
-from intentifier.args import ArgsResult
-from intentifier.classify import ClassifyError, Prediction
+from intentifier.classify import ClassifyError
 from intentifier.config import ConfigError, Settings
 from intentifier.data.sentences import SentenceBank, SentenceDataError
 from intentifier.pipeline import classify_and_log, resolve_path
 from intentifier.probes import ProbeError, pick_random
+from intentifier.route import RouteDecision
 from intentifier.tui.format_args import format_args_display
 from intentifier.tui.format_latency import format_latency_ms
+from intentifier.tui.format_route import format_route_display
 
 
 class RandomScreen(Screen[None]):
@@ -48,6 +49,10 @@ class RandomScreen(Screen[None]):
             yield Static("", id="result-classify-ms")
             yield Static("", id="result-args")
             yield Static("", id="result-missing")
+            yield Static("", id="result-confidence")
+            yield Static("", id="result-route")
+            yield Static("", id="result-outcome")
+            yield Static("", id="result-response")
             yield Static("", id="result-top3")
         yield Footer()
 
@@ -128,7 +133,7 @@ class RandomScreen(Screen[None]):
             assert isinstance(app, IntentifierApp)
             session = app.session
             if session is not None:
-                prediction, args_result = classify_and_log(
+                decision = classify_and_log(
                     text,
                     "random",
                     session.settings,
@@ -138,13 +143,15 @@ class RandomScreen(Screen[None]):
                     intents_path=session.intents_path,
                 )
             else:
-                prediction, args_result = classify_and_log(text, "random", Settings.load())
+                decision = classify_and_log(text, "random", Settings.load())
         except (ClassifyError, ConfigError, OSError, ValueError) as exc:
             self.app.call_from_thread(self._show_error, str(exc))
             return
-        self.app.call_from_thread(self._show_prediction, prediction, args_result)
+        self.app.call_from_thread(self._show_prediction, decision)
 
-    def _show_prediction(self, prediction: Prediction, args_result: ArgsResult) -> None:
+    def _show_prediction(self, decision: RouteDecision) -> None:
+        prediction = decision.prediction
+        args_result = decision.args_result
         self.query_one("#result-capability", Static).update(
             f"predicted_capability: {prediction.capability_id}"
         )
@@ -162,6 +169,11 @@ class RandomScreen(Screen[None]):
         args_line, missing_line = format_args_display(args_result)
         self.query_one("#result-args", Static).update(args_line)
         self.query_one("#result-missing", Static).update(missing_line)
+        conf_line, route_line, outcome_line, response_line = format_route_display(decision)
+        self.query_one("#result-confidence", Static).update(conf_line)
+        self.query_one("#result-route", Static).update(route_line)
+        self.query_one("#result-outcome", Static).update(outcome_line)
+        self.query_one("#result-response", Static).update(response_line)
         top3 = "; ".join(f"{iid}:{dist:.6f}" for iid, dist in prediction.top_k)
         self.query_one("#result-top3", Static).update(f"top3: {top3}")
         self.query_one("#random-status", Static).update("Done")

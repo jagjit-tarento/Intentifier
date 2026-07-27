@@ -12,6 +12,7 @@ from intentifier.args import ArgsResult
 from intentifier.classify import Prediction
 from intentifier.config import Settings
 from intentifier.logging_tsv import append_run
+from intentifier.route import RouteDecision
 from intentifier.runtime import RuntimeSession
 from intentifier.tui.app import IntentifierApp
 from intentifier.tui.screens.home import HomeScreen
@@ -24,6 +25,18 @@ SLICE_ARGS = ArgsResult(
     args={"destination": "Mysore"},
     missing_required=(),
 )
+
+
+def _decision(prediction: Prediction, args_result: ArgsResult = SLICE_ARGS) -> RouteDecision:
+    return RouteDecision(
+        prediction=prediction,
+        args_result=args_result,
+        extract_confidence=0.9,
+        route="direct",
+        tool_result={"ok": True},
+        response_text='Invoked navigation.distance with {"destination":"Mysore"}',
+        llm_used=False,
+    )
 
 
 def _settings(tmp_path: Path, sentences: str) -> Settings:
@@ -94,8 +107,13 @@ def _fake_classify(prediction: Prediction, expected_mode: str):
             total_ms=prediction.total_ms,
             args_json='{"destination":"Mysore"}',
             missing_required="",
+            extract_confidence="0.9",
+            route="direct",
+            tool_action="navigation.distance",
+            llm_used="false",
+            response_text='Invoked navigation.distance with {"destination":"Mysore"}',
         )
-        return prediction, SLICE_ARGS
+        return _decision(prediction, SLICE_ARGS)
 
     return fake
 
@@ -165,6 +183,9 @@ async def test_select_classify_mocked(tmp_path: Path, monkeypatch: pytest.Monkey
         assert "classify_ms: 0.045 ms" in str(screen.query_one("#result-classify-ms").render())
         assert "args: destination=Mysore" in str(screen.query_one("#result-args").render())
         assert "missing_required: (none)" in str(screen.query_one("#result-missing").render())
+        assert "extract_confidence: 0.9" in str(screen.query_one("#result-confidence").render())
+        assert "route: direct" in str(screen.query_one("#result-route").render())
+        assert "outcome: tool" in str(screen.query_one("#result-outcome").render())
         rows = (tmp_path / "results" / "runs.tsv").read_text(encoding="utf-8").splitlines()
         assert len(rows) == 2
         assert "\tselect\t" in rows[1]
@@ -187,7 +208,7 @@ async def test_select_classify_passes_session_kwargs(
     def fake(text, input_mode, settings_arg, **kwargs):
         seen["embedder"] = kwargs.get("embedder")
         seen["bundle"] = kwargs.get("bundle")
-        return PREDICTION, SLICE_ARGS
+        return _decision(PREDICTION)
 
     monkeypatch.setattr("intentifier.tui.screens.select.classify_and_log", fake)
 
@@ -241,6 +262,8 @@ async def test_random_classify_mocked(tmp_path: Path, monkeypatch: pytest.Monkey
         assert "classify_ms: 0.045 ms" in str(screen.query_one("#result-classify-ms").render())
         assert "args: destination=Mysore" in str(screen.query_one("#result-args").render())
         assert "missing_required: (none)" in str(screen.query_one("#result-missing").render())
+        assert "route: direct" in str(screen.query_one("#result-route").render())
+        assert "outcome: tool" in str(screen.query_one("#result-outcome").render())
         rows = (tmp_path / "results" / "runs.tsv").read_text(encoding="utf-8").splitlines()
         assert len(rows) == 2
         assert "\trandom\t" in rows[1]
@@ -262,7 +285,7 @@ async def test_random_classify_passes_session_kwargs(
     def fake(text, input_mode, settings_arg, **kwargs):
         seen["embedder"] = kwargs.get("embedder")
         seen["bundle"] = kwargs.get("bundle")
-        return PREDICTION, SLICE_ARGS
+        return _decision(PREDICTION)
 
     monkeypatch.setattr("intentifier.tui.screens.random.classify_and_log", fake)
 

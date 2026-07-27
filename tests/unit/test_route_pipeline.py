@@ -1,4 +1,4 @@
-"""classify_and_route + ToolPort fixtures (INIT-007 W3/W4)."""
+"""classify_and_route + ToolPort / LlmPort fixtures (INIT-007 W3–W5)."""
 
 from __future__ import annotations
 
@@ -9,8 +9,10 @@ import pytest
 from intentifier.args.types import ArgsResult
 from intentifier.classify import Prediction
 from intentifier.config import Settings
+from intentifier.llm import FakeLlmPort
 from intentifier.pipeline import classify_and_route
-from intentifier.route import ROUTE_DIRECT, ROUTE_LLM
+from intentifier.response import format_direct_response, format_phrase
+from intentifier.route import ROUTE_ASK, ROUTE_DIRECT, ROUTE_LLM
 from intentifier.tools import FakeToolPort
 
 
@@ -67,39 +69,51 @@ def test_classify_and_route_high_direct(tmp_path: Path, monkeypatch: pytest.Monk
         "intentifier.pipeline.classify",
         lambda text, **kwargs: _prediction(),
     )
-    fake = FakeToolPort()
-    decision = classify_and_route("How far is Mysore?", settings, tool_port=fake)
+    fake_tool = FakeToolPort()
+    fake_llm = FakeLlmPort()
+    decision = classify_and_route(
+        "How far is Mysore?", settings, tool_port=fake_tool, llm_port=fake_llm
+    )
     assert decision.prediction.intent_id == "distance"
     assert decision.args_result.missing_required == ()
     assert decision.args_result.rule_strength >= 0.9
     assert decision.extract_confidence >= 0.75
     assert decision.route == ROUTE_DIRECT
-    assert fake.call_count == 1
-    assert fake.calls[0][0] == "navigation.distance"
+    assert fake_tool.call_count == 1
+    assert fake_llm.repair_call_count == 0
+    assert fake_tool.calls[0][0] == "navigation.distance"
     assert decision.tool_result == {
         "ok": True,
         "cara_action": "navigation.distance",
         "args": {"destination": "Mysore"},
     }
-    assert decision.response_text == ""
+    assert decision.response_text == format_direct_response(
+        "navigation.distance", {"destination": "Mysore"}
+    )
     assert decision.llm_used is False
 
 
-def test_classify_and_route_incomplete_llm(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_classify_and_route_incomplete_ask(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     settings = _settings(tmp_path)
     monkeypatch.setattr(
         "intentifier.pipeline.classify",
         lambda text, **kwargs: _prediction(intent_id="music_play", capability_id="media"),
     )
-    fake = FakeToolPort()
-    decision = classify_and_route("Play a song", settings, tool_port=fake)
+    fake_tool = FakeToolPort()
+    fake_llm = FakeLlmPort()
+    decision = classify_and_route("Play a song", settings, tool_port=fake_tool, llm_port=fake_llm)
     assert decision.args_result.missing_required == ("query",)
-    assert decision.route == ROUTE_LLM
-    assert fake.call_count == 0
+    assert decision.route == ROUTE_ASK
+    assert fake_tool.call_count == 0
+    assert fake_llm.repair_call_count == 1
     assert decision.tool_result is None
+    assert decision.llm_used is True
+    assert decision.response_text == "Missing required: query"
 
 
-def test_classify_and_route_low_llm(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_classify_and_route_low_llm_then_tool(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     settings = _settings(tmp_path)
     monkeypatch.setattr(
         "intentifier.pipeline.classify",
@@ -119,10 +133,20 @@ def test_classify_and_route_low_llm(tmp_path: Path, monkeypatch: pytest.MonkeyPa
         )
 
     monkeypatch.setattr("intentifier.pipeline.extract_args", _weak_extract)
-    fake = FakeToolPort()
-    decision = classify_and_route("How far is Mysore?", settings, tool_port=fake)
+    fake_tool = FakeToolPort()
+    fake_llm = FakeLlmPort()
+    decision = classify_and_route(
+        "How far is Mysore?", settings, tool_port=fake_tool, llm_port=fake_llm
+    )
     assert decision.args_result.missing_required == ()
     assert decision.extract_confidence < 0.75
     assert decision.route == ROUTE_LLM
-    assert fake.call_count == 0
-    assert decision.tool_result is None
+    assert fake_llm.repair_call_count == 1
+    assert fake_tool.call_count == 1
+    assert decision.tool_result is not None
+    assert decision.llm_used is True
+    assert decision.response_text == format_phrase(
+        "navigation.distance",
+        {"destination": "Mysore"},
+        decision.tool_result,
+    )

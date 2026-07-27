@@ -1,48 +1,51 @@
-# Feasibility report — INIT-INTENTIFIER-007 (W4)
+# Feasibility report — INIT-INTENTIFIER-007 (W5)
 
 | Field | Value |
 |-------|-------|
 | Initiative | INIT-INTENTIFIER-007 |
-| Spec | [docs/specification/product/INIT-INTENTIFIER-007.md](../product/INIT-INTENTIFIER-007.md) (wave **W4**) |
+| Spec | [docs/specification/product/INIT-INTENTIFIER-007.md](../product/INIT-INTENTIFIER-007.md) (wave **W5**) |
 | Repo | Intentifier |
 | Date | 2026-07-27 |
-| Branch | `feature/INIT-INTENTIFIER-007-w3-route` @ `d1b8e54` (W4 not cut yet) |
-| Review scope | **W4 only** — `ToolPort` + `FakeToolPort`; high-conf (`route=direct`) invoke; TSV tool fields; **S4 Met**. **Not** LlmPort, templates/phrase, TUI confidence/route/response, `ask` (W5) |
-| Canon | INIT W4 L114; S4 L139; pipeline target L95; contracts §5e (`tool_action`) + §8a `TOOL_PORT` + §8c; ADR-006 §5–§7; [Implementation-Plan](Implementation-Plan-INIT-INTENTIFIER-007.md) Phase W4 **executable** (v0.8) |
-| Prior | W3 Done — scorer + `RouteDecision` + `classify_and_route` (placeholders: `tool_result=None`, `llm_used=False`); TSV ends at `extract_confidence` / `route` |
+| Branch | `feature/INIT-INTENTIFIER-007-w4-toolport` @ `3476a09` (W5 not cut yet) |
+| Review scope | **W5 only** — `LlmPort` + `FakeLlmPort`; low-conf / incomplete path (`repair_or_decide` → tool or `ask`); response templates / `phrase`; TUI Type/Select/Random show confidence, route, outcome, response; TSV `llm_used` / `response_text`; **S5 + S6 Met**. **Not** INIT close-out / ground-spec (W6) |
+| Canon | INIT W5 L115; S5–S6 L140–141; pipeline L96–99; contracts §5e (`llm_used`, `response_text`) + §8a `LLM_PORT` + §8c; ADR-006 §3–§5; [Implementation-Plan](Implementation-Plan-INIT-INTENTIFIER-007.md) Phase W5 **executable** (v1.0) |
+| Prior | W4 Done — ToolPort + FakeToolPort; invoke on `direct`; TSV `tool_action`; `response_text=""` / `llm_used=False` placeholders |
 
 ## Summary
 
-**W4 is buildable** on W3’s `classify_and_route` + `RouteDecision` and existing `ArgsResult.cara_action` / `args`. No `ToolPort` protocol, fake, `TOOL_PORT` setting, or `tool_action` TSV column exists yet — `classify_and_route` always returns `tool_result=None`. Spec scopes W4 to **FakeToolPort call counts + high-conf invoke + TSV tool fields**; live Cara is **entire Done bar** out; LlmPort/TUI/response remain W5. Implementation-Plan Phase W4 is **executable** (v0.8) with Q1A/Q2A locked. **0 Critical.** Blocking PM questions **answered by plan defaults** (1A, 2A).
+**W5 is buildable** on W4’s `classify_and_route` + ToolPort and existing Type/Select/Random Pilot patterns, but it is the **largest remaining product wave**: new LlmPort protocol + fake policy, post-route branching (`llm` → repair → tool or `ask`), response text, TSV cols, and TUI widgets. No `LlmPort`, `LLM_PORT`, response templates, or TUI confidence/route/response labels exist yet. Implementation-Plan Phase W5 is **executable** (v1.0) with Q1A/Q2A/Q3A locked. **0 Critical.** Blocking PM questions **answered by plan defaults** (1A, 2A, 3A).
 
-**Findings:** 11 total (0 Critical, 4 Should fix, 2 Verify, 5 Gap)
+**Findings:** 13 total (0 Critical, 5 Should fix, 2 Verify, 6 Gap)
 
 ## Baseline snapshot (F1)
 
 | Area | Current state | Evidence |
 |------|---------------|----------|
-| Unit tests | 206 collected | `pytest --collect-only` @ `d1b8e54` |
-| Route | Live — score + route enum; no tool invoke | `intentifier.route`; `pipeline.classify_and_route` |
-| ToolPort | **Absent** | no `tools/` / `ports/`; no `TOOL_PORT` in `config.py` / `.env.example` |
-| TSV | Ends at `extract_confidence`, `route` | `logging_tsv.TSV_COLUMNS` |
-| Protocol pattern | Exists for embedders / compare | `embedders/base.py`, `compare/base.py` (`typing.Protocol`) |
-| As-built | ToolPort **Planned** INIT-007 W4 | `implementation-status.md` |
-| Plan W4 | Executable TASK/FILE/TEST | Implementation-Plan Phase W4 |
-| Active wave | W4 next | Plan `active_wave: W4` |
-| Verify | No ToolPort verify required | INIT L114, L125 |
+| Unit tests | 209 collected | `pytest --collect-only` @ `3476a09` |
+| Route + ToolPort | Live — score, `direct` invoke, TSV through `tool_action` | `intentifier.route`, `tools/`, `pipeline.classify_and_route` |
+| LlmPort | **Absent** | no `llm/` package; no `LLM_PORT` in Settings / `.env.example` |
+| Response | Always empty | `RouteDecision.response_text=""`; `llm_used=False` |
+| TSV | Ends at `tool_action` | `logging_tsv.TSV_COLUMNS` |
+| TUI | Args + missing + timings only | `tui/screens/{type,select,random}.py` — no `#result-confidence` / route / response |
+| TUI call shape | `classify_and_log` → `(Prediction, ArgsResult)` | `type.py` L78–92 |
+| As-built | LlmPort + TUI route/reply **Planned** W5 | `implementation-status.md` L38 |
+| Plan W5 | Executable TASK/FILE/TEST | Implementation-Plan Phase W5 |
+| Verify | W5: skip-or-pass Type; live LLM OOS | INIT L115, L126 |
 
-## Traceability matrix (W4)
+## Traceability matrix (W5)
 
 | Spec ref / wave | Spec claim | Code / docs evidence | Unit | Verify | Status |
 |-----------------|------------|----------------------|------|--------|--------|
-| S4 / W4 L114 | `ToolPort` + fake; high-conf invoke; TSV tool fields | Nothing implemented | FakeToolPort call counts planned | — (live Cara OOS) | **gap** |
-| Pipeline L95 | `direct → ToolPort.invoke(cara_action, args)` | `classify_and_route` sets `tool_result=None` always | must assert invoke once on direct | — | **gap** |
-| contracts §8c | `ToolPort.invoke(...) -> dict` | — | Protocol + FakeToolPort | — | **gap** |
-| contracts §8a | `TOOL_PORT=fake` | Settings absent | config unit | — | **gap** |
-| contracts §5e | `tool_action` W4; `llm_used` W4–W5; `response_text` W5 | TSV lacks tool cols | logging units | optional header later | **gap** |
-| S4 “without LlmPort” | Direct path never calls LLM | No LlmPort yet — satisfied if W4 does not add it | assert no LlmPort import/call | — | **aligned** if scoped |
-| W5 | LlmPort + response + TUI | Out of W4 | — | — | **aligned** |
-| ADR-006 §7 | May invoke via ToolPort when `route=direct` | Supersedes ADR-005 execute OOS | — | — | **aligned** |
+| S5 / W5 L115 | LlmPort + fake; low-conf path; templates/phrase | Nothing | FakeLlmPort call counts / outcomes | skip-or-pass Type | **gap** |
+| Pipeline L96–97 | `llm` → repair → tool or `ask` | `classify_and_route` stops after score+direct invoke | must assert branch | — | **gap** |
+| Pipeline L98 | `response = template \| phrase` | `response_text=""` always | template + phrase units | — | **gap** |
+| S6 | TUI Type/Select/Random show confidence, route, outcome, response | Screens lack widgets | Pilot label asserts | skip-or-pass Type | **gap** |
+| contracts §8c | `repair_or_decide` / `phrase` | — | Protocol + FakeLlmPort | — | **gap** |
+| contracts §8a | `LLM_PORT=fake` | Settings absent | config unit | — | **gap** |
+| contracts §5e | `llm_used`, `response_text` W5 | TSV lacks cols | logging units | optional header | **gap** |
+| ADR-006 §3 | Incomplete → llm may become `ask` | `choose_route` never emits `ask` today | route after LlmPort | — | **gap** |
+| W6 | Close-out / ground-spec | Out of W5 | — | — | **aligned** |
+| Live LLM | Entire Done bar OOS | INIT L126 | — | SKIP | **aligned** |
 
 ## Findings by severity
 
@@ -50,100 +53,110 @@
 
 | ID | Check | Finding | Evidence |
 |----|-------|---------|----------|
-| — | — | None if W4 stays ToolPort + fake + TSV tool fields (no LlmPort/TUI/response) | INIT W4 vs W5 |
+| — | — | None if FakeLlmPort + templates satisfy Done and live LLM stays env-gated OOS | INIT OOS / L126 |
 
 ### Should fix
 
 | ID | Check | Finding | Evidence |
 |----|-------|---------|----------|
-| SF1 | F2 | **Add `ToolPort` Protocol + `FakeToolPort`** (mirror embedder Protocol pattern). `invoke(cara_action, args) -> dict`. Default fake returns a deterministic dict (e.g. `{ok: true, cara_action, args}`) and records call count. | INIT §8c; ADR-006 §5; `embedders/base.py` |
-| SF2 | F2 | **Invoke on `route=direct` only** inside orchestration (`classify_and_route` or thin helper). Fill `RouteDecision.tool_result`; leave `llm_used=False`; do **not** invoke when `route=llm`. | INIT L95, S4; `pipeline.py` L97–105 |
-| SF3 | F2 / F10 | **Extend `runs.tsv` §5e** with at least `tool_action` (cara_action when invoked, else empty). Decide `llm_used` column now vs W5 (PM Q2). Recreate stale `runs.tsv`. | contracts §5e; `logging_tsv.py` |
-| SF4 | F4 / F11 | **Expand Implementation-Plan Phase W4** (TASK/FILE/TEST) before coding — **done** in plan v0.8. | Implementation-Plan Phase W4 |
+| SF1 | F2 | **Add `LlmPort` Protocol + `FakeLlmPort` + factory** (`repair_or_decide`, `phrase`). Settings `LLM_PORT=fake`. Mirror `tools/` / embedders. | contracts §8c; INIT W5 |
+| SF2 | F2 | **Extend `classify_and_route` for `route=llm`:** call LlmPort; if ready → ToolPort + template/phrase; if ask → set `route=ask`, `response_text=ask_message`, no tool; set `llm_used=True` when LlmPort called. Direct path: keep ToolPort; add response (PM Q2). | INIT L96–98; ADR-006 §3 |
+| SF3 | F2 | **TSV §5e** add `llm_used`, `response_text` after `tool_action`; wire pipeline + batch; recreate stale `runs.tsv`. | contracts §5e |
+| SF4 | F2 | **TUI Type/Select/Random** add Static widgets + labels for confidence, route, outcome (tool/ask), response; feed from `RouteDecision` (PM Q3). | INIT S6; screens lack ids |
+| SF5 | F4 / F11 | **Expand Implementation-Plan Phase W5** (TASK/FILE/TEST) before coding — **done** in plan v1.0. Covers S5+S6 in one wave per Spec. | Implementation-Plan Phase W5 |
 
 ### Verify
 
 | ID | Check | Finding | Evidence |
 |----|-------|---------|----------|
-| V1 | F3 / F8 | Spec verify focus “—”; live Cara **entire Done bar**. Gate = `make check && make test`; optional `VERIFY_HF=0 verify_all`. No new verify script required. | INIT L114, L125 |
-| V2 | F7 | Overlap OK: units assert FakeToolPort call counts / `tool_result`; verify must not re-assert route formula or require live Cara. | INIT overlap L128 |
+| V1 | F3 / F8 | Spec: skip-or-pass Type (Pilot); live LLM **entire Done bar**. Gate = `make check && make test` + optional `VERIFY_HF=0 verify_all`; Type verify may assert new label prefixes when HF path runs. | INIT L115, L126 |
+| V2 | F7 | Overlap OK: FakeLlmPort call counts / repair outcomes in unit; verify only TUI label presence (not LLM text quality or cosine). | INIT overlap L128 |
 
 ### Gap
 
 | ID | Check | Finding | Evidence |
 |----|-------|---------|----------|
-| G1 | F5 | As-built ToolPort row **Planned** until Done + S4 Met in W4 PR. | as-built L37 |
-| G2 | F10 | **FakeToolPort payload shape** unspecified beyond `dict` — lock a minimal fake contract for units (keys / echo args). | contracts §8c |
-| G3 | F10 | Spec pipeline also shows `response = template(tool_result)` after tool — that is **W5** (S6 / LlmPort.phrase). W4 should leave `response_text=""` unless PM wants a trivial stub template. | INIT L98 vs W5 L115 |
-| G4 | F6 | INIT header Status still “W0–W2 Done; W3–W6 Planned” while wave table marks W3 Done — docs drift (fix in W4 docs pass or small scrub). | INIT L6 vs L113 |
-| G5 | F9 | As-built deferred note: “Pipe-delimited Cara formatter … May land with ToolPort formatter in W4” — optional; live Cara HTTP still OOS. Confirm defer. | as-built L120; INIT OOS |
+| G1 | F5 | As-built LlmPort/TUI row **Planned** until S5–S6 Met in W5 PR. | as-built L38 |
+| G2 | F10 | **FakeLlmPort decide policy unspecified** — when incomplete vs low-conf complete, when `ready` vs `ask`, whether repaired args are invented. | §8c `RepairDecision`; PM Q1 |
+| G3 | F10 | **Direct-path response** — Spec wants templates “when possible”; W4 left `response_text` empty. Need lock. | INIT L52, L98; PM Q2 |
+| G4 | F10 | **TUI still consumes `(Prediction, ArgsResult)`** — S6 needs confidence/route/response; return-shape change or dual call required. | `type.py` L78–92; PM Q3 |
+| G5 | F6 | Feature map / AGENTS already say W0–W4 Done; W5 Planned — aligned until W5 lands. | `tests/README.md`; `AGENTS.md` |
+| G6 | F11 | W5 bundles library + TUI + TSV — higher effort than W3/W4; keep FakeLlmPort deterministic to avoid flaky Pilot. | INIT W5 row |
 
-## Impact surface (W4)
+## Impact surface (W5)
 
 | Area | Likely files/modules | Test touch |
 |------|----------------------|------------|
-| Port protocol | `intentifier/tools/` or `ports/tool.py` (`ToolPort`, `FakeToolPort`, factory) | `test_tool_port.py` call counts |
-| Settings | `config.py` + `.env.example` `TOOL_PORT` | `test_config.py` |
-| Orchestration | `pipeline.classify_and_route` (inject `tool_port=`) | `test_route_pipeline.py` / new `test_tool_invoke.py` |
-| TSV | `logging_tsv.py` + `pipeline` / `batch` callers | `test_logging_tsv.py`, pipeline/batch |
-| Docs | INIT S4 Met; as-built Done; contracts §8c live W4; Plan W4 Done → W5 | — |
-| Leave alone | LlmPort, TUI confidence widgets, extract/classify math, response phrasing | W5 |
+| LlmPort | `intentifier/llm/` (`base`, `fake`, `factory`, `types.RepairDecision`) | `test_llm_port.py` |
+| Response | template helper (e.g. `response.py`) + `phrase` | template units |
+| Orchestration | `pipeline.classify_and_route` (`llm_port=` inject); maybe batch | `test_route_pipeline.py` llm/ask paths |
+| Config | `LLM_PORT` + `.env.example` | `test_config.py` |
+| TSV | `logging_tsv.py` + pipeline/batch | logging / pipeline / batch units |
+| TUI | `screens/type.py`, `select.py`, `random.py`; maybe `format_route.py` | Pilot units + verify Type |
+| Docs | INIT S5–S6 Met; as-built; contracts §5e§8 live; Plan → W6 | — |
+| Leave alone | Classify ranking; extract `rule_strength` bands; live Cara/LLM HTTP | OOS / prior waves |
 
 ## Risks & assumptions
 
 | ID | Risk / assumption | Mitigation |
 |----|-------------------|------------|
-| A1 | Scope creep into LlmPort / TUI / templates in W4 | Lock W4 = ToolPort + TSV tool fields only (PM Q1–Q2) |
-| A2 | Invoking tool from `classify_and_log` surprises TUI callers (side effect) | Document; keep return `(Prediction, ArgsResult)` until W5; inject FakeToolPort in units |
-| A3 | Old `runs.tsv` header mismatch after `tool_action` | Upgrade note; recreate file |
-| A4 | Batch path also needs invoke for consistent TSV | Wire same helper in `batch.py` or route through `classify_and_route` |
+| A1 | FakeLlmPort “too smart” invents args → flaky gold | Deterministic policy (PM Q1); no network |
+| A2 | Changing `classify_and_log` return type breaks TUI/tests | Explicit migration in same PR (PM Q3) |
+| A3 | Scope creep into multi-turn ask-merge | INIT OOS — single-shot `ask` only |
+| A4 | Stale `runs.tsv` after new cols | Upgrade note; recreate |
+| A5 | Wave too large | Still one Spec wave; plan TASKs ordered: ports → orchestrate → TSV → TUI → docs |
 
 ## Recommended spec / plan edits
 
-- Expand Implementation-Plan Phase W4 with TASK/FILE/TEST (SF1–SF3).
-- Clarify INIT W4 footnote: invoke only when `route=direct`; `route=llm` leaves `tool_result=None` until W5.
-- Fix INIT header Status → W0–W3 Done; W4–W6 Planned (G4).
-- Optionally lock FakeToolPort return dict shape in contracts §8c.
-- Mark as-built “pipe-delimited Cara formatter” explicitly **Deferred** past W4 unless PM wants it (G5).
+- Expand Implementation-Plan Phase W5 with TASK/FILE/TEST covering S5 and S6 (SF5).
+- Lock FakeLlmPort behavior in contracts §8c footnote (PM Q1).
+- Clarify direct-path template string format (PM Q2).
+- Note `classify_and_log` / TUI may return or consume `RouteDecision` in W5 (PM Q3).
+- Footnote: `route=ask` emitted only after LlmPort (not from scorer alone).
 
 ## PM questions
 
 ### Blocking
 
-1. **Where does ToolPort fire in W4?**
-   - **(A)** Inside `classify_and_route`: if `route=direct`, call `ToolPort.invoke` and set `tool_result` — **recommended** (matches S4 + §8b)
-   - **(B)** Separate `execute_route(decision) -> RouteDecision` called from log/batch only (route API stays score-only)
-   - **(C)** Require TUI to call ToolPort (reject — TUI tool UX is W5)
+1. **FakeLlmPort `repair_or_decide` policy for Done:**
+   - **(A)** Incomplete (`missing_required` non-empty) → `ready=False`, fixed `ask_message` (list missing names); complete-but-`route=llm` → `ready=True`, same `args_result` (no invented fills) → then ToolPort + response — **recommended**
+   - **(B)** Incomplete → ask; complete low-conf → `ready=False` ask as well (never tool on llm path)
+   - **(C)** Incomplete → invent/fill missing args to `ready=True` (reject for Fake — too magical / flaky)
 
-2. **Which §5e columns land in W4?**
-   - **(A)** `tool_action` only; defer `llm_used` / `response_text` to W5 — **recommended** (matches contracts wave tags for response; `llm_used` unused until LlmPort)
-   - **(B)** Also add `llm_used` column now (always `false` until W5)
-   - **(C)** Also stub `response_text` empty column in W4
+2. **Response text on `route=direct`:**
+   - **(A)** Deterministic template from `tool_result` / cara_action+args (e.g. `Invoked {cara_action} with {args_json}`) — **recommended**
+   - **(B)** Leave empty on direct; only fill on llm/ask / phrase paths
+   - **(C)** Always call `LlmPort.phrase` even on direct (reject — contradicts S4 “without LlmPort”)
+
+3. **How does TUI get confidence / route / response?**
+   - **(A)** Change `classify_and_log` to return `RouteDecision` and update Type/Select/Random (+ units) — **recommended**
+   - **(B)** Keep log return as `(Prediction, ArgsResult)`; screens call `classify_and_route` separately (double classify risk unless shared)
+   - **(C)** Return `(Prediction, ArgsResult, RouteDecision)` triple
 
 ### Defer
 
-1. FakeToolPort default payload shape (`{ok, cara_action, args}` vs empty `{}`)?
-2. Keep `classify_and_log` return `(Prediction, ArgsResult)` in W4, or switch to `RouteDecision`?
-3. Pipe-delimited Cara formatter — include in W4 or leave deferred (as-built L120)?
-4. Inject `tool_port=` kwarg on pipeline (testability) vs Settings factory only?
+1. Exact template / ask_message string format (lock constants in W5 plan)?
+2. Batch TUI: log new cols only (Spec: “Batch may log cols without rich UI”) — confirm no Batch widgets?
+3. Optional live Type verify asserts label prefixes only — required or skip-or-pass as today?
+4. Package name `intentifier.llm` vs `intentifier.ports.llm`?
 
 ## Check summary
 
 | Check | Status | Findings |
 |-------|--------|----------|
-| F1 Baseline snapshot | PASS | 206 units; route live; no ToolPort |
-| F2 Spec → service map | FAIL→actionable | SF1–SF3 ToolPort / invoke / TSV |
-| F3 Spec → verify map | PASS | No new verify (V1) |
-| F4 Spec → unit map | PASS (plan) | Plan v0.8 fixtures; implement in W4 |
-| F5 As-built drift | PASS (expected) | Planned until W4 Done (G1) |
-| F6 Docs drift | PASS (plan) | Header Status scrub tasked in W4 docs |
-| F7 Overlap risk | PASS | Call counts unit-only (V2) |
-| F8 CI vs live boundary | PASS | Local make gate; Cara OOS |
-| F9 Cross-service touch | SKIPPED | N/A peer services; Cara formatter deferred |
-| F10 Assumptions | PASS (locked) | Plan Q1A + Q2A |
-| F11 Effort drivers | PASS | Modest — Protocol + fake + wire + TSV + settings |
-| F12 PM questions | PASS | Blocking locked in plan; Defer locked (payload + inject) |
+| F1 Baseline snapshot | PASS | 209 units; ToolPort live; no LlmPort/TUI route UI |
+| F2 Spec → service map | FAIL→actionable | SF1–SF4 LlmPort / orchestrate / TSV / TUI |
+| F3 Spec → verify map | PASS | skip-or-pass Type; live LLM OOS (V1) |
+| F4 Spec → unit map | PASS (plan) | Plan v1.0 fixtures; implement in W5 |
+| F5 As-built drift | PASS (expected) | Planned until W5 Done (G1) |
+| F6 Docs drift | PASS | Trackers already W5 next (G5) |
+| F7 Overlap risk | PASS | Call counts unit; labels verify (V2) |
+| F8 CI vs live boundary | PASS | Local make gate; LLM OOS |
+| F9 Cross-service touch | SKIPPED | N/A peer services |
+| F10 Assumptions | PASS (locked) | Plan Q1A + Q2A + Q3A |
+| F11 Effort drivers | PASS | Larger wave — ports + orchestrate + TSV + TUI (G6) |
+| F12 PM questions | PASS | Blocking locked in plan; Defer locked (strings + Batch log-only) |
 
 ## Verdict
 
-**Proceed.** Plan v0.8 locks **Q1A** / **Q2A**. Cut `feature/INIT-INTENTIFIER-007-w4-toolport` from `d1b8e54`; implement ToolPort + FakeToolPort + direct-path invoke + `tool_action` TSV without LlmPort/TUI/response.
+**Proceed.** Plan v1.0 locks **Q1A** / **Q2A** / **Q3A**. Cut `feature/INIT-INTENTIFIER-007-w5-llm-tui` from `3476a09`; implement FakeLlmPort + llm/ask branch + response + TSV cols + TUI labels without live LLM or multi-turn dialogue.

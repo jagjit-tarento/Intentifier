@@ -2,6 +2,7 @@
 
 from intentifier.route.score import (
     MARGIN_SOFT_CAP,
+    ROUTE_ASK,
     ROUTE_DIRECT,
     ROUTE_LLM,
     choose_route,
@@ -13,6 +14,7 @@ from intentifier.route.types import RouteDecision
 
 __all__ = [
     "MARGIN_SOFT_CAP",
+    "ROUTE_ASK",
     "ROUTE_DIRECT",
     "ROUTE_LLM",
     "RouteDecision",
