@@ -8,12 +8,27 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
+from intentifier.args import ArgsResult
 from intentifier.classify import ClassifyError, Prediction
 from intentifier.config import Settings
 from intentifier.runtime import RuntimeSession
 from intentifier.tui.app import IntentifierApp
 from intentifier.tui.screens.home import HomeScreen
 from intentifier.tui.screens.type import TypeScreen
+
+SLICE_ARGS = ArgsResult(
+    intent_id="distance",
+    cara_action="navigation.distance",
+    args={"destination": "Mysore"},
+    missing_required=(),
+)
+
+EMPTY_ARGS = ArgsResult(
+    intent_id="music_play",
+    cara_action="",
+    args={},
+    missing_required=(),
+)
 
 
 def _settings(tmp_path: Path) -> Settings:
@@ -116,8 +131,10 @@ async def test_type_classify_mocked(tmp_path: Path, monkeypatch: pytest.MonkeyPa
             embed_ms=prediction.embed_ms,
             classify_ms=prediction.classify_ms,
             total_ms=prediction.total_ms,
+            args_json='{"destination":"Mysore"}',
+            missing_required="",
         )
-        return prediction
+        return prediction, SLICE_ARGS
 
     monkeypatch.setattr(
         "intentifier.tui.screens.type.classify_and_log",
@@ -144,6 +161,8 @@ async def test_type_classify_mocked(tmp_path: Path, monkeypatch: pytest.MonkeyPa
         assert "0.050000" in str(screen.query_one("#result-distance").render())
         assert "embed_ms: 12.3 ms" in str(screen.query_one("#result-embed-ms").render())
         assert "classify_ms: 0.045 ms" in str(screen.query_one("#result-classify-ms").render())
+        assert "args: destination=Mysore" in str(screen.query_one("#result-args").render())
+        assert "missing_required: (none)" in str(screen.query_one("#result-missing").render())
         assert "distance:0.050000" in str(screen.query_one("#result-top3").render())
         assert "Done" in str(screen.query_one("#type-status").render())
 
@@ -152,6 +171,51 @@ async def test_type_classify_mocked(tmp_path: Path, monkeypatch: pytest.MonkeyPa
         assert "\ttype\t" in rows[1]
         assert "predicted_capability" in rows[0]
         assert "\tnavigation\t" in rows[1]
+
+
+async def test_type_classify_shows_empty_args(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    settings = _settings(tmp_path)
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(
+        "intentifier.tui.screens.type.Settings.load",
+        lambda env_path=None: settings,
+    )
+    prediction = Prediction(
+        capability_id="media",
+        capability_distance=0.1,
+        capability_top_k=[("media", 0.1)],
+        intent_id="music_play",
+        distance=0.2,
+        top_k=[("music_play", 0.2)],
+        embed_ms=1.0,
+        classify_ms=0.1,
+        total_ms=1.1,
+    )
+
+    def fake_classify_and_log(text, input_mode, settings, **kwargs):
+        return prediction, EMPTY_ARGS
+
+    monkeypatch.setattr(
+        "intentifier.tui.screens.type.classify_and_log",
+        fake_classify_and_log,
+    )
+
+    app = IntentifierApp()
+    async with app.run_test() as pilot:
+        await pilot.pause()
+        await pilot.press("t")
+        await pilot.pause()
+        screen = pilot.app.screen
+        assert isinstance(screen, TypeScreen)
+        screen.query_one("#probe-input").value = "Play a song"
+        await pilot.click("#btn-classify")
+        await pilot.app.workers.wait_for_complete()
+        await pilot.pause()
+        assert "args: (none)" in str(screen.query_one("#result-args").render())
+        assert "missing_required: (none)" in str(screen.query_one("#result-missing").render())
+        assert "Done" in str(screen.query_one("#type-status").render())
 
 
 async def test_type_classify_passes_session_kwargs(
@@ -179,7 +243,7 @@ async def test_type_classify_passes_session_kwargs(
         seen["bundle"] = kwargs.get("bundle")
         seen["artifacts_dir"] = kwargs.get("artifacts_dir")
         seen["intents_path"] = kwargs.get("intents_path")
-        return prediction
+        return prediction, SLICE_ARGS
 
     monkeypatch.setattr(
         "intentifier.tui.screens.type.classify_and_log",

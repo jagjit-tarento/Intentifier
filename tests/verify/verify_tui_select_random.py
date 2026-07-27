@@ -117,6 +117,10 @@ def main() -> int:
                         raise AssertionError("missing select embed_ms")
                     if "classify_ms:" not in str(select.query_one("#result-classify-ms").render()):
                         raise AssertionError("missing select classify_ms")
+                    if "args:" not in str(select.query_one("#result-args").render()):
+                        raise AssertionError("missing select args")
+                    if "missing_required:" not in str(select.query_one("#result-missing").render()):
+                        raise AssertionError("missing select missing_required")
 
                     await pilot.press("escape")
                     await pilot.pause()
@@ -140,6 +144,12 @@ def main() -> int:
                         random_screen.query_one("#result-classify-ms").render()
                     ):
                         raise AssertionError("missing random classify_ms")
+                    if "args:" not in str(random_screen.query_one("#result-args").render()):
+                        raise AssertionError("missing random args")
+                    if "missing_required:" not in str(
+                        random_screen.query_one("#result-missing").render()
+                    ):
+                        raise AssertionError("missing random missing_required")
 
             prev_cwd = Path.cwd()
             try:
@@ -159,7 +169,7 @@ def main() -> int:
             if "predicted_capability" not in rows[0]:
                 print(f"FAIL: missing predicted_capability in header: {rows[0]!r}", file=sys.stderr)
                 return 1
-            for col in ("embed_ms", "classify_ms", "total_ms"):
+            for col in ("embed_ms", "classify_ms", "total_ms", "args_json", "missing_required"):
                 if col not in rows[0]:
                     print(f"FAIL: missing {col} in header: {rows[0]!r}", file=sys.stderr)
                     return 1

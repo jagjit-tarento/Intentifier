@@ -102,7 +102,7 @@ def main() -> int:
                     file=sys.stderr,
                 )
                 return 1
-            for col in ("embed_ms", "classify_ms", "total_ms"):
+            for col in ("embed_ms", "classify_ms", "total_ms", "args_json", "missing_required"):
                 if col not in run_lines[0]:
                     print(f"FAIL: missing {col} in header: {run_lines[0]!r}", file=sys.stderr)
                     return 1

@@ -116,6 +116,12 @@ def main() -> int:
                     classify_ms = str(screen.query_one("#result-classify-ms").render())
                     if "classify_ms:" not in classify_ms:
                         raise AssertionError(f"missing result classify_ms: {classify_ms!r}")
+                    args_label = str(screen.query_one("#result-args").render())
+                    if "args:" not in args_label:
+                        raise AssertionError(f"missing result args: {args_label!r}")
+                    missing_label = str(screen.query_one("#result-missing").render())
+                    if "missing_required:" not in missing_label:
+                        raise AssertionError(f"missing result missing_required: {missing_label!r}")
 
             prev_cwd = Path.cwd()
             try:
@@ -138,7 +144,7 @@ def main() -> int:
             if "predicted_capability" not in rows[0]:
                 print(f"FAIL: missing predicted_capability in header: {rows[0]!r}", file=sys.stderr)
                 return 1
-            for col in ("embed_ms", "classify_ms", "total_ms"):
+            for col in ("embed_ms", "classify_ms", "total_ms", "args_json", "missing_required"):
                 if col not in rows[0]:
                     print(f"FAIL: missing {col} in header: {rows[0]!r}", file=sys.stderr)
                     return 1
@@ -156,7 +162,7 @@ def main() -> int:
             else:
                 os.environ[key] = value
 
-    print("PASS verify_tui_type_classify input_mode=type capability+intent+timing")
+    print("PASS verify_tui_type_classify input_mode=type capability+intent+timing+args")
     return 0
 
 

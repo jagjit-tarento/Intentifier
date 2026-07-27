@@ -61,9 +61,11 @@ def test_classify_and_log_appends_tsv(tmp_path: Path, monkeypatch: pytest.Monkey
         lambda text, **kwargs: prediction,
     )
 
-    out = classify_and_log(text, "type", settings)
+    out, args_out = classify_and_log(text, "type", settings)
     assert out.intent_id == "distance"
     assert out.capability_id == "navigation"
+    assert args_out.args == {"destination": "Mysore"}
+    assert args_out.missing_required == ()
     rows = (tmp_path / "results" / "runs.tsv").read_text(encoding="utf-8").splitlines()
     assert len(rows) == 2
     assert "\ttype\t" in rows[1]
@@ -122,8 +124,10 @@ def test_classify_and_extract_non_slice_skips(
     assert args_result.args == {}
     assert args_result.missing_required == ()
 
-    out = classify_and_log("Play a song", "type", settings)
+    out, args_out = classify_and_log("Play a song", "type", settings)
     assert out.intent_id == "music_play"
+    assert args_out.args == {}
+    assert args_out.missing_required == ()
     rows = (tmp_path / "results" / "runs.tsv").read_text(encoding="utf-8").splitlines()
     by_name = dict(zip(rows[0].split("\t"), rows[1].split("\t"), strict=True))
     assert by_name["args_json"] == "{}"

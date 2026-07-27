@@ -8,6 +8,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
+from intentifier.args import ArgsResult
 from intentifier.classify import Prediction
 from intentifier.config import Settings
 from intentifier.logging_tsv import append_run
@@ -16,6 +17,13 @@ from intentifier.tui.app import IntentifierApp
 from intentifier.tui.screens.home import HomeScreen
 from intentifier.tui.screens.random import RandomScreen
 from intentifier.tui.screens.select import SelectScreen
+
+SLICE_ARGS = ArgsResult(
+    intent_id="distance",
+    cara_action="navigation.distance",
+    args={"destination": "Mysore"},
+    missing_required=(),
+)
 
 
 def _settings(tmp_path: Path, sentences: str) -> Settings:
@@ -84,8 +92,10 @@ def _fake_classify(prediction: Prediction, expected_mode: str):
             embed_ms=prediction.embed_ms,
             classify_ms=prediction.classify_ms,
             total_ms=prediction.total_ms,
+            args_json='{"destination":"Mysore"}',
+            missing_required="",
         )
-        return prediction
+        return prediction, SLICE_ARGS
 
     return fake
 
@@ -153,6 +163,8 @@ async def test_select_classify_mocked(tmp_path: Path, monkeypatch: pytest.Monkey
         assert "distance" in str(screen.query_one("#result-intent").render())
         assert "embed_ms: 12.3 ms" in str(screen.query_one("#result-embed-ms").render())
         assert "classify_ms: 0.045 ms" in str(screen.query_one("#result-classify-ms").render())
+        assert "args: destination=Mysore" in str(screen.query_one("#result-args").render())
+        assert "missing_required: (none)" in str(screen.query_one("#result-missing").render())
         rows = (tmp_path / "results" / "runs.tsv").read_text(encoding="utf-8").splitlines()
         assert len(rows) == 2
         assert "\tselect\t" in rows[1]
@@ -175,7 +187,7 @@ async def test_select_classify_passes_session_kwargs(
     def fake(text, input_mode, settings_arg, **kwargs):
         seen["embedder"] = kwargs.get("embedder")
         seen["bundle"] = kwargs.get("bundle")
-        return PREDICTION
+        return PREDICTION, SLICE_ARGS
 
     monkeypatch.setattr("intentifier.tui.screens.select.classify_and_log", fake)
 
@@ -227,6 +239,8 @@ async def test_random_classify_mocked(tmp_path: Path, monkeypatch: pytest.Monkey
         assert "navigation" in str(screen.query_one("#result-capability").render())
         assert "embed_ms: 12.3 ms" in str(screen.query_one("#result-embed-ms").render())
         assert "classify_ms: 0.045 ms" in str(screen.query_one("#result-classify-ms").render())
+        assert "args: destination=Mysore" in str(screen.query_one("#result-args").render())
+        assert "missing_required: (none)" in str(screen.query_one("#result-missing").render())
         rows = (tmp_path / "results" / "runs.tsv").read_text(encoding="utf-8").splitlines()
         assert len(rows) == 2
         assert "\trandom\t" in rows[1]
@@ -248,7 +262,7 @@ async def test_random_classify_passes_session_kwargs(
     def fake(text, input_mode, settings_arg, **kwargs):
         seen["embedder"] = kwargs.get("embedder")
         seen["bundle"] = kwargs.get("bundle")
-        return PREDICTION
+        return PREDICTION, SLICE_ARGS
 
     monkeypatch.setattr("intentifier.tui.screens.random.classify_and_log", fake)
 

@@ -2,7 +2,7 @@
 
 Feature map and verify inventory for Intentifier. Must stay aligned with [as-built](../docs/specification/as-built/implementation-status.md).
 
-**Initiatives:** [INIT-INTENTIFIER-001](../docs/specification/product/INIT-INTENTIFIER-001.md) (domain — **Done**) · [INIT-INTENTIFIER-002](../docs/specification/product/INIT-INTENTIFIER-002.md) (TUI — **Done**) · [INIT-INTENTIFIER-003](../docs/specification/product/INIT-INTENTIFIER-003.md) (capability→intent — **Done**) · [INIT-INTENTIFIER-004](../docs/specification/product/INIT-INTENTIFIER-004.md) (latency — **Done**) · [INIT-INTENTIFIER-005](../docs/specification/product/INIT-INTENTIFIER-005.md) (runtime session — **Done**) · [INIT-INTENTIFIER-006](../docs/specification/product/INIT-INTENTIFIER-006.md) (arg extract — **Accepted**; W2 Done; runtime Planned W3–W5)
+**Initiatives:** [INIT-INTENTIFIER-001](../docs/specification/product/INIT-INTENTIFIER-001.md) (domain — **Done**) · [INIT-INTENTIFIER-002](../docs/specification/product/INIT-INTENTIFIER-002.md) (TUI — **Done**) · [INIT-INTENTIFIER-003](../docs/specification/product/INIT-INTENTIFIER-003.md) (capability→intent — **Done**) · [INIT-INTENTIFIER-004](../docs/specification/product/INIT-INTENTIFIER-004.md) (latency — **Done**) · [INIT-INTENTIFIER-005](../docs/specification/product/INIT-INTENTIFIER-005.md) (runtime session — **Done**) · [INIT-INTENTIFIER-006](../docs/specification/product/INIT-INTENTIFIER-006.md) (arg extract — **Accepted**; W4 Done; close-out Planned W5)
 
 ## Layout
 
@@ -71,8 +71,8 @@ poetry run python -m tests.verify.verify_all
 | Gold → capability | `test_batch_summary.py` (`expected_capability`) | — | none (INIT-003 W5) |
 | Arg schema load (slice) | `test_arg_schema.py` | — | none (INIT-006 W1) |
 | Rule extract vs args gold | `test_extract_args.py` | — | none (INIT-006 W2; no HF) |
-| classify→extract + TSV args cols | `test_pipeline.py`, `test_logging_tsv.py`, `test_batch_summary.py` | Planned optional Type smoke (W4 header) | do not re-assert cosine (INIT-006 W3) |
-| TUI args + missing display | Planned W4 Pilot | Planned skip-or-pass Type | INIT-006 |
+| classify→extract + TSV args cols | `test_pipeline.py`, `test_logging_tsv.py`, `test_batch_summary.py` | `verify_batch_benchmark_tsv`, `verify_tui_type_classify`, `verify_tui_select_random` (header) | `VERIFY_HF=0` SKIP (INIT-006 W3/W4) |
+| TUI args + missing display | `test_format_args.py`, `test_tui_type.py`, `test_tui_select_random.py` | `verify_tui_type_classify`, `verify_tui_select_random` (label prefixes) | `VERIFY_HF=0` SKIP (INIT-006 W4) |
 
 ## Verify inventory
 
@@ -81,9 +81,9 @@ poetry run python -m tests.verify.verify_all
 | `verify_data_load_counts` | INIT-001 W1 | **live** |
 | `verify_precompute_hf_fixture` | INIT-001 W2 | **live** (PASS or SKIP) |
 | `verify_classify_fixture_intent` | INIT-001 W3 / INIT-003 W3 | **live** (PASS or SKIP; asserts capability + intent) |
-| `verify_batch_benchmark_tsv` | INIT-001 W5 / INIT-002 W5 / INIT-003 W4 / INIT-004 W4 | **live** (PASS or SKIP; library `run_batch`; capability + timing header) |
+| `verify_batch_benchmark_tsv` | INIT-001 W5 / INIT-002 W5 / INIT-003 W4 / INIT-004 W4 / INIT-006 W4 | **live** (PASS or SKIP; library `run_batch`; capability + timing + args header) |
 | `verify_tui_app_boots` | INIT-002 W1 | **live** (headless Pilot) |
-| `verify_tui_type_classify` | INIT-002 W2 / INIT-003 W4 / INIT-004 W4 / INIT-005 W4 | **live** (PASS or SKIP; capability + intent + timing; warm session) |
-| `verify_tui_select_random` | INIT-002 W3 / INIT-003 W4 / INIT-004 W4 / INIT-005 W4 | **live** (PASS or SKIP; capability + intent + timing; warm session) |
+| `verify_tui_type_classify` | INIT-002 W2 / INIT-003 W4 / INIT-004 W4 / INIT-005 W4 / INIT-006 W4 | **live** (PASS or SKIP; capability + intent + timing + args labels; warm session) |
+| `verify_tui_select_random` | INIT-002 W3 / INIT-003 W4 / INIT-004 W4 / INIT-005 W4 / INIT-006 W4 | **live** (PASS or SKIP; capability + intent + timing + args labels; warm session) |
 | `verify_tui_batch_summary` | INIT-002 W4 / INIT-005 W4 | **live** (PASS or SKIP; warm session) |
 | `verify_all` aggregator | all | **live** |

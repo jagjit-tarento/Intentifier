@@ -87,7 +87,7 @@ def classify_and_log(
     intents_path: Path | None = None,
     embedder=None,
     bundle: ArtifactBundle | None = None,
-) -> Prediction:
+) -> tuple[Prediction, ArgsResult]:
     """Classify probe, extract args when in slice, append results/runs.tsv."""
     prediction, args_result = classify_and_extract(
         text,
@@ -119,4 +119,4 @@ def classify_and_log(
         args_json=args_json,
         missing_required=missing_required,
     )
-    return prediction
+    return prediction, args_result
