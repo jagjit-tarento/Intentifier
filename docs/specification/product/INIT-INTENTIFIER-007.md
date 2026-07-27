@@ -3,7 +3,7 @@
 | Field | Value |
 |-------|-------|
 | **Initiative** | `INIT-INTENTIFIER-007` |
-| **Status** | **Accepted** — W0 Done (this wave); W1–W6 Planned |
+| **Status** | **Accepted** — W0–W1 Done; W2–W6 Planned |
 | **delivery_model** | `waves` |
 | **Depends on** | [`INIT-INTENTIFIER-006`](INIT-INTENTIFIER-006.md) (**Done** — arg schemas + extract + missing-required slice) |
 | **Board** | One issue per wave after Spec acceptance |
@@ -43,7 +43,7 @@ Without a gated path, the next step is either always-LLM (latency/cost) or britt
 | Ports | **1A** — `ToolPort` + `LlmPort` protocols; in-repo **fakes** for units/verify. Real Cara/LLM HTTP env-gated; **not** required for Done |
 | Schema coverage | **2A** — **Every** leaf intent (63) gets a schema entry this INIT |
 | Zero-arg intents | `args: {}`; extract returns empty filled; never missing; confidence from classify margins + default high rule_strength when no slots needed |
-| Non-slice skip | **Removed** — every predicted intent loads a schema (W1+) |
+| Non-slice skip | **Removed in W2** — W1 promotes full-bank schemas but pipeline still skips extract outside `SLICE_INTENT_IDS` until rules cover the bank |
 | Engine extract | Keep deterministic rules/parsers; expand coverage in W2. LLM fills/repairs **only** on `route=llm` |
 | Confidence | Engineered `[0,1]` from `intent_margin`, `capability_margin`, `rule_strength`; **not** a neural head |
 | Hard gate | `missing_required` non-empty → **never** `route=direct` |
@@ -107,8 +107,8 @@ One PR per wave. Branch: `feature/INIT-INTENTIFIER-007-w<N>-<slug>`.
 
 | Wave | Verify focus | Unit focus | Target |
 |------|--------------|------------|--------|
-| **W0** | Docs gate | none (docs) | **Done (this wave)** — INIT Accepted; ADR-006; contracts §7–§8; draft full-bank schemas; as-built Planned; README / AGENTS / profile Active INIT |
-| **W1** | — | Full-bank schema load + bank id parity | Planned — promote `arg_schemas_v2` → `data/arg_schemas.yaml`; loaders reject missing/extra vs bank |
+| **W0** | Docs gate | none (docs) | **Done** — INIT Accepted; ADR-006; contracts §7–§8; draft full-bank schemas; as-built Planned; README / AGENTS / profile Active INIT |
+| **W1** | — | Full-bank schema load + bank id parity | **Done (this wave)** — promote `arg_schemas_v2` → `data/arg_schemas.yaml`; loaders reject missing/extra vs bank; empty `args` + `number` |
 | **W2** | — | Extract vs expanded gold | Planned — shared parsers + rules; zero-arg `{}`; gold for strong + representative weak/zero; remove non-slice skip |
 | **W3** | optional smoke | FakeEmbedder route fixtures | Planned — scorer + `RouteDecision` + `classify_and_route`; TSV `extract_confidence` / `route` |
 | **W4** | — | FakeToolPort call counts | Planned — `ToolPort` + fake; high-conf invoke; TSV tool fields |
@@ -133,7 +133,7 @@ One PR per wave. Branch: `feature/INIT-INTENTIFIER-007-w<N>-<slug>`.
 
 | ID | Criterion | Status |
 |----|-----------|--------|
-| S1 | Full-bank arg schemas load; every `intents.yaml` leaf has a schema | **Planned W1** |
+| S1 | Full-bank arg schemas load; every `intents.yaml` leaf has a schema | **Met** — `data/arg_schemas.yaml` (63); `load_arg_schemas` parity + empty/`number` |
 | S2 | Extract works for all intents (zero-arg empty; gold suite passes) | **Planned W2** |
 | S3 | Confidence + route: incomplete never `direct`; high/low fixtures assert route | **Planned W3** |
 | S4 | High-conf path invokes `ToolPort` without `LlmPort` | **Planned W4** |
@@ -184,3 +184,4 @@ Spec ↔ as-built ↔ `tests/README.md` aligned for S1–S7. Live Cara/LLM not r
 | Ver | Date | Notes |
 |-----|------|-------|
 | 0.1 | 2026-07-27 | **W0 Accepted** — confidence-gated tool workflow INIT; waves W1–W6 Planned; ADR-006 Accepted; contracts §7–§8; draft full-bank schemas |
+| 0.2 | 2026-07-27 | **W1 Done** — full-bank `arg_schemas.yaml`; loader parity; S1 Met; non-slice skip clarified → W2 |

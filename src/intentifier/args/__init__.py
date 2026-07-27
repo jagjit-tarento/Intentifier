@@ -6,6 +6,7 @@ from intentifier.args.schema import (
     ArgSchemaBank,
     ArgSchemaError,
     IntentArgSchema,
+    assert_arg_schema_parity,
     load_arg_schemas,
 )
 from intentifier.args.types import ArgsResult
@@ -18,6 +19,7 @@ __all__ = [
     "ArgSchemaError",
     "ArgsResult",
     "IntentArgSchema",
+    "assert_arg_schema_parity",
     "extract_args",
     "load_arg_schemas",
 ]

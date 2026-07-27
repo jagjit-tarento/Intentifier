@@ -31,7 +31,7 @@
 | `classify_and_extract` + `runs.tsv` args columns | **Done** | INIT-006 W3 |
 | TUI Type / Select / Random show args + missing | **Done** | INIT-006 W4 |
 | Arg extract slice (schemas + extract + TSV + TUI) | **Done** | INIT-006 W1–W5 |
-| Full-bank arg schemas (all intents.yaml leaves) | **Planned** | INIT-007 W1 |
+| Full-bank arg schemas (all intents.yaml leaves) | **Done** | INIT-007 W1 |
 | Extract coverage (no non-slice skip; expanded gold) | **Planned** | INIT-007 W2 |
 | Confidence scorer + RouteDecision + route TSV | **Planned** | INIT-007 W3 |
 | ToolPort + FakeToolPort high-conf invoke | **Planned** | INIT-007 W4 |
@@ -61,14 +61,15 @@
 | `runs.tsv` embed_ms / classify_ms / total_ms | yes | skip-or-pass | INIT-004 W2/W4; live header asserts in batch + TUI verifies |
 | TUI timing display | yes | skip-or-pass | INIT-004 W3/W4; live label asserts in type/select/random verifies |
 | TUI runtime session preload | yes | skip-or-pass | INIT-005 Done; library + Home + screens + live inject (W1–W4); ground-spec W5 |
-| Arg schema load (slice) | yes | n/a | INIT-006 W1; `test_arg_schema.py` |
+| Arg schema load (slice) | yes | n/a | INIT-006 W1; superseded by full-bank |
+| Arg schema load (full bank) | yes | n/a | INIT-007 W1; `test_arg_schema.py` parity vs `intents.yaml` |
 | Rule extract vs gold | yes | n/a | INIT-006 W2; `test_extract_args.py` (60/60) |
 | classify→extract + TSV args cols | yes | skip-or-pass | INIT-006 W3/W4; units + live header asserts |
 | TUI args + missing display | yes | skip-or-pass | INIT-006 W4; Pilot + type/select/random label prefixes |
 
 ## Testing harness
 
-Domain: [`INIT-INTENTIFIER-001`](../product/INIT-INTENTIFIER-001.md). Surface: [`INIT-INTENTIFIER-002`](../product/INIT-INTENTIFIER-002.md) (**Done** on `main`). Hierarchy: [`INIT-INTENTIFIER-003`](../product/INIT-INTENTIFIER-003.md) (**Done**). Latency: [`INIT-INTENTIFIER-004`](../product/INIT-INTENTIFIER-004.md) (**Done**). Runtime session: [`INIT-INTENTIFIER-005`](../product/INIT-INTENTIFIER-005.md) (**Done**). Arg extract: [`INIT-INTENTIFIER-006`](../product/INIT-INTENTIFIER-006.md) (**Done**). Confidence-gated tool path: [`INIT-INTENTIFIER-007`](../product/INIT-INTENTIFIER-007.md) (**Accepted** — W0 Done; W1–W6 Planned). Feature map: [`tests/README.md`](../../../tests/README.md).
+Domain: [`INIT-INTENTIFIER-001`](../product/INIT-INTENTIFIER-001.md). Surface: [`INIT-INTENTIFIER-002`](../product/INIT-INTENTIFIER-002.md) (**Done** on `main`). Hierarchy: [`INIT-INTENTIFIER-003`](../product/INIT-INTENTIFIER-003.md) (**Done**). Latency: [`INIT-INTENTIFIER-004`](../product/INIT-INTENTIFIER-004.md) (**Done**). Runtime session: [`INIT-INTENTIFIER-005`](../product/INIT-INTENTIFIER-005.md) (**Done**). Arg extract: [`INIT-INTENTIFIER-006`](../product/INIT-INTENTIFIER-006.md) (**Done**). Confidence-gated tool path: [`INIT-INTENTIFIER-007`](../product/INIT-INTENTIFIER-007.md) (**Accepted** — W0–W1 Done; W2–W6 Planned). Feature map: [`tests/README.md`](../../../tests/README.md).
 
 | Item | Value |
 |------|-------|
@@ -78,11 +79,11 @@ Domain: [`INIT-INTENTIFIER-001`](../product/INIT-INTENTIFIER-001.md). Surface: [
 | Overlap policy | Domain units: FakeEmbedder / gold / summary math; TUI: Pilot + mocked domain; no cosine/summary-formula re-assert in TUI verify |
 | Classify | `intentifier.classify.classify` — capability then intent; top-k=3 each; mismatch refuse; `embed_ms` / `classify_ms` / `total_ms`; optional `bundle=` (INIT-005 W1) |
 | Shared pipeline | `intentifier.pipeline.classify_and_log` → `(Prediction, ArgsResult)`; `classify_and_extract` (INIT-006 W3–W4) |
-| Arg schema load | **Done** (W1) — `intentifier.args.load_arg_schemas` / `ArgsResult`; SSOT `data/arg_schemas.yaml` |
+| Arg schema load | **Done** (INIT-007 W1) — full-bank `data/arg_schemas.yaml` (63); parity vs intents; empty args + `number` |
 | Arg extract | **Done** (W2) — `extract_args` + per-intent rules; gold `tests/fixtures/args_gold.tsv` |
 | Args TSV | **Done** (W3) — `args_json` / `missing_required` on `runs.tsv`; non-slice skip (removed INIT-007 W2) |
 | TUI args display | **Done** (W4) — `#result-args` / `#result-missing` on Type/Select/Random |
-| Full-bank schemas / route / ports | **Planned** INIT-007 — draft `arg_schemas_v2.yaml`; promote W1; route W3; ToolPort W4; LlmPort+TUI W5 |
+| Full-bank schemas / route / ports | Schemas **Done** W1; route/ports **Planned** W3–W5 |
 | Batch | `run_batch` + optional `on_progress`; optional gold; `summary_<run_id>.tsv` |
 | Probe helpers | `intentifier.probes.pick_by_index` / `pick_random` |
 | Entrypoint | `intentifier` → Textual `IntentifierApp(preload=True)` |

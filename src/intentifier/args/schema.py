@@ -1,19 +1,24 @@
-"""Arg schema SSOT loading and validation (INIT-INTENTIFIER-006 W1)."""
+"""Arg schema SSOT loading and validation (INIT-007 W1 full-bank)."""
 
 from __future__ import annotations
 
 import re
+from collections.abc import Collection
 from dataclasses import dataclass
 from pathlib import Path
 
 import yaml
 
+from intentifier.data.intents import IntentBank
+
 ID_RE = re.compile(r"^[a-z][a-z0-9_]*$")
 ARG_NAME_RE = ID_RE
 
 DEFAULT_ARG_SCHEMAS_PATH = Path("data/arg_schemas.yaml")
+DEFAULT_INTENTS_PATH = Path("data/intents.yaml")
+# Pipeline extract gating (INIT-006 slice) — keep through INIT-007 W1.
 SLICE_INTENT_IDS = frozenset({"navigate_direct", "distance", "set_reminder"})
-ALLOWED_ARG_TYPES = frozenset({"place", "text", "enum", "clock_or_datetime", "duration"})
+ALLOWED_ARG_TYPES = frozenset({"place", "text", "enum", "clock_or_datetime", "duration", "number"})
 
 
 class ArgSchemaError(ValueError):
@@ -50,7 +55,39 @@ class ArgSchemaBank:
         return schema
 
 
-def load_arg_schemas(path: Path | None = None) -> ArgSchemaBank:
+def assert_arg_schema_parity(
+    schema_ids: Collection[str],
+    intent_ids: Collection[str],
+) -> None:
+    """Raise if schema intent keys are not exactly the intent bank leaf set."""
+    schema_set = {str(x) for x in schema_ids}
+    intent_set = {str(x) for x in intent_ids}
+    if schema_set == intent_set:
+        return
+    missing = sorted(intent_set - schema_set)
+    extra = sorted(schema_set - intent_set)
+    parts: list[str] = []
+    if missing:
+        parts.append(f"missing={missing}")
+    if extra:
+        parts.append(f"extra={extra}")
+    raise ArgSchemaError(
+        "arg schema intent ids must exactly match intent bank; " + "; ".join(parts)
+    )
+
+
+def load_arg_schemas(
+    path: Path | None = None,
+    *,
+    intents_path: Path | None = None,
+    intent_ids: Collection[str] | None = None,
+) -> ArgSchemaBank:
+    """Load and validate arg schemas.
+
+    Bank parity: schema intent keys must equal ``intent_ids`` when provided,
+    otherwise the leaf ids from ``IntentBank`` at ``intents_path`` (default
+    ``data/intents.yaml``).
+    """
     path = Path(path) if path is not None else DEFAULT_ARG_SCHEMAS_PATH
     if not path.is_file():
         raise ArgSchemaError(f"Arg schemas file not found: {path}")
@@ -72,10 +109,14 @@ def load_arg_schemas(path: Path | None = None) -> ArgSchemaBank:
         raise ArgSchemaError("intents must be a non-empty mapping")
 
     keys = {str(k) for k in intents_raw}
-    if keys != SLICE_INTENT_IDS:
-        raise ArgSchemaError(
-            f"intents must be exactly {sorted(SLICE_INTENT_IDS)}; got {sorted(keys)}"
-        )
+    if intent_ids is not None:
+        expected = {str(x) for x in intent_ids}
+    else:
+        bank_path = Path(intents_path) if intents_path is not None else DEFAULT_INTENTS_PATH
+        if not bank_path.is_file():
+            raise ArgSchemaError(f"Intents file not found for parity: {bank_path}")
+        expected = set(IntentBank.load(bank_path).intent_ids)
+    assert_arg_schema_parity(keys, expected)
 
     intents: dict[str, IntentArgSchema] = {}
     for intent_id, body in intents_raw.items():
@@ -90,8 +131,10 @@ def load_arg_schemas(path: Path | None = None) -> ArgSchemaBank:
             raise ArgSchemaError(f"Intent {intent_id!r} needs a non-empty cara_action")
 
         args_raw = body.get("args")
-        if not isinstance(args_raw, dict) or not args_raw:
-            raise ArgSchemaError(f"Intent {intent_id!r} needs a non-empty args mapping")
+        if args_raw is None:
+            args_raw = {}
+        if not isinstance(args_raw, dict):
+            raise ArgSchemaError(f"Intent {intent_id!r} args must be a mapping")
 
         args: dict[str, ArgDef] = {}
         for arg_name, arg_body in args_raw.items():
