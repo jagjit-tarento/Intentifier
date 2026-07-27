@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| **Status** | Accepted |
+| **Status** | Accepted — extract frame remains; **execute OOS (§5) superseded** for gated path by [ADR-006](ADR-006-confidence-gated-tool-path.md) (INIT-007) |
 | **Date** | 2026-07-27 |
 | **Initiative** | INIT-INTENTIFIER-006 |
 | **Deciders** | Intentifier eng (Spec PR) |
@@ -51,5 +51,6 @@ Intentifier classifies probes with a hard **capability → intent** hierarchy (A
 ## Related
 
 - Initiative: [INIT-INTENTIFIER-006](../product/INIT-INTENTIFIER-006.md)
+- Follow-on: [ADR-006](ADR-006-confidence-gated-tool-path.md) (INIT-007 — confidence-gated `ToolPort` / `LlmPort`)
 - Contracts: [03-data-contracts §7](../product/03-data-contracts.md)
 - Prior: [ADR-004](ADR-004-capability-intent-hierarchy.md), [ADR-002](ADR-002-centroid-cosine.md)

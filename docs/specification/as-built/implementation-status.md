@@ -31,6 +31,12 @@
 | `classify_and_extract` + `runs.tsv` args columns | **Done** | INIT-006 W3 |
 | TUI Type / Select / Random show args + missing | **Done** | INIT-006 W4 |
 | Arg extract slice (schemas + extract + TSV + TUI) | **Done** | INIT-006 W1–W5 |
+| Full-bank arg schemas (all intents.yaml leaves) | **Planned** | INIT-007 W1 |
+| Extract coverage (no non-slice skip; expanded gold) | **Planned** | INIT-007 W2 |
+| Confidence scorer + RouteDecision + route TSV | **Planned** | INIT-007 W3 |
+| ToolPort + FakeToolPort high-conf invoke | **Planned** | INIT-007 W4 |
+| LlmPort fallback + response + TUI route/reply | **Planned** | INIT-007 W5 |
+| Confidence-gated tool workflow (INIT-007 close) | **Planned** | INIT-007 W6 |
 
 ## Verification matrix
 
@@ -62,7 +68,7 @@
 
 ## Testing harness
 
-Domain: [`INIT-INTENTIFIER-001`](../product/INIT-INTENTIFIER-001.md). Surface: [`INIT-INTENTIFIER-002`](../product/INIT-INTENTIFIER-002.md) (**Done** on `main`). Hierarchy: [`INIT-INTENTIFIER-003`](../product/INIT-INTENTIFIER-003.md) (**Done**). Latency: [`INIT-INTENTIFIER-004`](../product/INIT-INTENTIFIER-004.md) (**Done**). Runtime session: [`INIT-INTENTIFIER-005`](../product/INIT-INTENTIFIER-005.md) (**Done**). Arg extract: [`INIT-INTENTIFIER-006`](../product/INIT-INTENTIFIER-006.md) (**Done**). Feature map: [`tests/README.md`](../../../tests/README.md).
+Domain: [`INIT-INTENTIFIER-001`](../product/INIT-INTENTIFIER-001.md). Surface: [`INIT-INTENTIFIER-002`](../product/INIT-INTENTIFIER-002.md) (**Done** on `main`). Hierarchy: [`INIT-INTENTIFIER-003`](../product/INIT-INTENTIFIER-003.md) (**Done**). Latency: [`INIT-INTENTIFIER-004`](../product/INIT-INTENTIFIER-004.md) (**Done**). Runtime session: [`INIT-INTENTIFIER-005`](../product/INIT-INTENTIFIER-005.md) (**Done**). Arg extract: [`INIT-INTENTIFIER-006`](../product/INIT-INTENTIFIER-006.md) (**Done**). Confidence-gated tool path: [`INIT-INTENTIFIER-007`](../product/INIT-INTENTIFIER-007.md) (**Accepted** — W0 Done; W1–W6 Planned). Feature map: [`tests/README.md`](../../../tests/README.md).
 
 | Item | Value |
 |------|-------|
@@ -74,8 +80,9 @@ Domain: [`INIT-INTENTIFIER-001`](../product/INIT-INTENTIFIER-001.md). Surface: [
 | Shared pipeline | `intentifier.pipeline.classify_and_log` → `(Prediction, ArgsResult)`; `classify_and_extract` (INIT-006 W3–W4) |
 | Arg schema load | **Done** (W1) — `intentifier.args.load_arg_schemas` / `ArgsResult`; SSOT `data/arg_schemas.yaml` |
 | Arg extract | **Done** (W2) — `extract_args` + per-intent rules; gold `tests/fixtures/args_gold.tsv` |
-| Args TSV | **Done** (W3) — `args_json` / `missing_required` on `runs.tsv`; non-slice skip |
+| Args TSV | **Done** (W3) — `args_json` / `missing_required` on `runs.tsv`; non-slice skip (removed INIT-007 W2) |
 | TUI args display | **Done** (W4) — `#result-args` / `#result-missing` on Type/Select/Random |
+| Full-bank schemas / route / ports | **Planned** INIT-007 — draft `arg_schemas_v2.yaml`; promote W1; route W3; ToolPort W4; LlmPort+TUI W5 |
 | Batch | `run_batch` + optional `on_progress`; optional gold; `summary_<run_id>.tsv` |
 | Probe helpers | `intentifier.probes.pick_by_index` / `pick_random` |
 | Entrypoint | `intentifier` → Textual `IntentifierApp(preload=True)` |
@@ -103,8 +110,9 @@ Domain: [`INIT-INTENTIFIER-001`](../product/INIT-INTENTIFIER-001.md). Surface: [
 | Separate timing log file / OTel | Out of INIT-004 — timings live on `runs.tsv` only |
 | Absolute latency SLOs in CI | Out of INIT-004 |
 | Hot-reload embedder without TUI restart | Out of INIT-005 v1 — change `.env`, re-precompute, restart |
-| Live Cara tool execute / HTTP adapter | Out of INIT-006 — extract frame first |
-| LLM slot-fill (Option D) | Deferred past INIT-006 — hard free-text slots later |
-| Arg schemas for full intent bank | Out of INIT-006 — three-intent slice only |
-| Ask-for-missing → merge → re-check dialogue | Out of INIT-006 — post-slice UX |
-| Pipe-delimited Cara formatter that invokes tools | Deferred until extract + missing-required solid |
+| Live Cara tool execute / HTTP adapter | Optional behind `TOOL_PORT`; **not** required for INIT-007 Done (FakeToolPort) |
+| LLM slot-fill / repair | Via `LlmPort` on low-conf path (INIT-007 W5); FakeLlmPort for Done |
+| Arg schemas for full intent bank | **In scope** INIT-007 W1 (was OOS INIT-006) |
+| Ask-for-missing → merge → re-check dialogue | Still out of INIT-007 — single-shot `ask` only |
+| Pipe-delimited Cara formatter that invokes tools | May land with ToolPort formatter in W4; live Cara HTTP still optional |
+| Live Cara/LLM required for Done | Out of INIT-007 — fakes satisfy S7 |

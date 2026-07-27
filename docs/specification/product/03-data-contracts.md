@@ -1,8 +1,8 @@
 # 03 — Data contracts
 
-Canonical schemas for Intentifier. **Runtime (INIT-INTENTIFIER-003 W1+):** schema **version 2** only (`capabilities → intents`). Flat v1 banks are **rejected**. **Classify (W3+):** hard hierarchy — capability then intent. **Logging (W4+):** `runs.tsv` and Type/Select/Random TUI expose capability + intent. **Latency (INIT-INTENTIFIER-004):** `embed_ms` / `classify_ms` / `total_ms` on `Prediction` (**live** W1+) and `runs.tsv` (**live** W2+; contracts §5c). **Arg extract (INIT-INTENTIFIER-006):** per-intent arg schemas + `ArgsResult` (**live** W1–W2; contracts §7); `runs.tsv` `args_json` / `missing_required` (**live** W3+; §5d); TUI Type/Select/Random args + missing (**live** W4+).
+Canonical schemas for Intentifier. **Runtime (INIT-INTENTIFIER-003 W1+):** schema **version 2** only (`capabilities → intents`). Flat v1 banks are **rejected**. **Classify (W3+):** hard hierarchy — capability then intent. **Logging (W4+):** `runs.tsv` and Type/Select/Random TUI expose capability + intent. **Latency (INIT-INTENTIFIER-004):** `embed_ms` / `classify_ms` / `total_ms` on `Prediction` (**live** W1+) and `runs.tsv` (**live** W2+; contracts §5c). **Arg extract (INIT-INTENTIFIER-006):** per-intent arg schemas + `ArgsResult` (**live** W1–W2; contracts §7); `runs.tsv` `args_json` / `missing_required` (**live** W3+; §5d); TUI Type/Select/Random args + missing (**live** W4+). **Confidence-gated tool path (INIT-INTENTIFIER-007):** full-bank schemas (**Planned** W1; contracts §7); `RouteDecision` + ports (**Planned** W3–W5; §8); `runs.tsv` route cols (**Planned** W3+; §5e).
 
-Draft references: [`drafts/intents-v2-capabilities.yaml`](drafts/intents-v2-capabilities.yaml) (promoted in INIT-003 W1); [`drafts/arg_schemas_v1.yaml`](drafts/arg_schemas_v1.yaml) + [`drafts/args_gold_v1.tsv`](drafts/args_gold_v1.tsv) (promoted in INIT-006 W1–W2).
+Draft references: [`drafts/intents-v2-capabilities.yaml`](drafts/intents-v2-capabilities.yaml) (promoted in INIT-003 W1); [`drafts/arg_schemas_v1.yaml`](drafts/arg_schemas_v1.yaml) + [`drafts/args_gold_v1.tsv`](drafts/args_gold_v1.tsv) (promoted in INIT-006 W1–W2); [`drafts/arg_schemas_v2.yaml`](drafts/arg_schemas_v2.yaml) (full bank — promote in INIT-007 W1).
 
 ---
 
@@ -233,6 +233,22 @@ Column order: **after** `total_ms` (end of row). Sibling to `Prediction` — ext
 
 See [`INIT-INTENTIFIER-006`](INIT-INTENTIFIER-006.md).
 
+### 5e. INIT-007 additions (route / tool / LLM) — **Planned** (W3+)
+
+| Column | Description | Wave |
+|--------|-------------|------|
+| `extract_confidence` | Engineered confidence `[0,1]` as decimal string | W3 |
+| `route` | `direct` \| `llm` \| `ask` | W3 |
+| `llm_used` | `true` / `false` | W4–W5 |
+| `tool_action` | `cara_action` invoked (empty if no tool) | W4 |
+| `response_text` | User-facing response (escape tabs/newlines) | W5 |
+
+Column order: **after** `missing_required` (end of row).
+
+**Upgrade note:** delete or rename existing `results/runs.tsv` so the new header is written.
+
+See [`INIT-INTENTIFIER-007`](INIT-INTENTIFIER-007.md) and §8.
+
 ---
 
 ## 6. Centroid computation (normative)
@@ -259,9 +275,9 @@ then L2-normalize \(\bar{e}_c\). Equivalent to the mean of all child example emb
 
 ---
 
-## 7. Arg schemas + ArgsResult (INIT-006) — schema load **live** (W1+); extract **live** (W2+); TSV **live** (W3+); TUI **live** (W4+)
+## 7. Arg schemas + ArgsResult (INIT-006 live; INIT-007 full-bank **Planned** W1+)
 
-Path: `data/arg_schemas.yaml` (override later via env if needed). Canon draft: [`drafts/arg_schemas_v1.yaml`](drafts/arg_schemas_v1.yaml). Library: `intentifier.args.load_arg_schemas` / `extract_args` / `ArgsResult`. Gold: `tests/fixtures/args_gold.tsv`.
+Path: `data/arg_schemas.yaml` (override later via env if needed). Canon drafts: [`drafts/arg_schemas_v1.yaml`](drafts/arg_schemas_v1.yaml) (slice — promoted INIT-006); [`drafts/arg_schemas_v2.yaml`](drafts/arg_schemas_v2.yaml) (full bank — promote INIT-007 **W1**). Library: `intentifier.args.load_arg_schemas` / `extract_args` / `ArgsResult`. Gold: `tests/fixtures/args_gold.tsv` (expand in INIT-007 W2).
 
 Arg schemas are **separate** from `intents.yaml`. Classify still uses the intent bank only; extract loads this SSOT by `intent_id`.
 
@@ -315,9 +331,9 @@ intents:
 |-------|------|----------|-------|
 | `version` | int | yes | `1` for INIT-006 |
 | `intents` | map | yes | Keys = intent ids (must exist in bank when used) |
-| `intents.<id>.cara_action` | string | yes | Cara `capability.action` map string — **not** executed in INIT-006 |
-| `intents.<id>.args` | map | yes | Arg definitions |
-| `…args.<name>.type` | string | yes | `place` \| `text` \| `enum` \| `clock_or_datetime` \| `duration` |
+| `intents.<id>.cara_action` | string | yes | Cara `capability.action` map string — invoked via `ToolPort` when routed (INIT-007) |
+| `intents.<id>.args` | map | yes | Arg definitions (may be empty `{}` for zero-arg intents) |
+| `…args.<name>.type` | string | yes | `place` \| `text` \| `enum` \| `clock_or_datetime` \| `duration` \| `number` |
 | `…args.<name>.required` | bool | yes | Schema-level required (XOR handled in `constraints`) |
 | `…args.<name>.omit` | bool | no | When true, extractor must not fill this arg |
 | `…args.<name>.values` | string[] | for `enum` | Allowed values |
@@ -325,7 +341,7 @@ intents:
 
 **XOR rule:** For `xor: [a, b]`, completeness requires exactly one of `a`/`b` filled. If neither or both → both names appear in `missing_required`; conflicting filled values are dropped.
 
-**INIT-006 slice:** only `navigate_direct`, `distance`, `set_reminder` are required in the SSOT. Other bank intents may be absent until a later INIT.
+**INIT-006 slice (historical):** only `navigate_direct`, `distance`, `set_reminder` were required. **INIT-007 W1+:** SSOT **must** include every leaf intent id from `intents.yaml` (exact set parity — loaders reject missing or unknown ids).
 
 ### 7b. ArgsResult (library)
 
@@ -338,12 +354,13 @@ Sibling to `Prediction` — extract does **not** mutate centroid fields.
 | `args` | `dict[str, str]` | Filled slots only (string values in v1) |
 | `missing_required` | `list[str]` | Required gaps + unresolved XOR members |
 | `unused_spans` | `list[str]` | Optional; may be empty in v1 |
+| `rule_strength` | float | **Planned** INIT-007 W2–W3 — extractor confidence contribution `[0,1]` (default `1.0` for zero-arg) |
 
-API: `extract_args(text: str, intent_id: str, schema: …) -> ArgsResult`. Orchestration (**live** W3+): `classify_and_extract` → `(Prediction, ArgsResult)`; non-slice predicted intents skip extract (`args={}`, empty missing). `classify_and_log` → `(Prediction, ArgsResult)` and writes §5d columns. TUI (**live** W4+): Type/Select/Random show `#result-args` / `#result-missing`.
+API: `extract_args(text: str, intent_id: str, schema: …) -> ArgsResult`. Orchestration (**live** INIT-006 W3+): `classify_and_extract` → `(Prediction, ArgsResult)`; INIT-006 non-slice skip removed in INIT-007 **W2**. `classify_and_log` evolves to write §5d + §5e columns with `RouteDecision` (INIT-007 W3+). TUI (**live** INIT-006 W4+): args/missing; INIT-007 **W5** adds confidence/route/response.
 
 ### 7c. Args gold fixture
 
-Draft: [`drafts/args_gold_v1.tsv`](drafts/args_gold_v1.tsv). Promote to `tests/fixtures/args_gold.tsv` in W1.
+Draft: [`drafts/args_gold_v1.tsv`](drafts/args_gold_v1.tsv) (slice — promoted INIT-006). Expand in INIT-007 **W2** for zero-arg + representative weak intents.
 
 ```text
 utterance<TAB>intent_id<TAB>args_json<TAB>missing_required
@@ -358,4 +375,43 @@ Remind me to drink water	set_reminder	{"task":"drink water"}	time;delay
 | `args_json` | Expected filled args as JSON object |
 | `missing_required` | `;`-joined expected missing names (empty if complete) |
 
-~20 rows per slice intent. S2: **all** rows must pass unit extract.
+INIT-006: ~20 rows per slice intent. INIT-007 S2: expanded gold must all pass unit extract.
+
+---
+
+## 8. RouteDecision + ports (INIT-007) — **Planned** (W3–W5)
+
+### 8a. Env / thresholds
+
+| Variable | Default | Notes |
+|----------|---------|-------|
+| `ROUTE_CONFIDENCE_TAU` | `0.75` | Min score for `direct` when complete |
+| `ROUTE_INTENT_MARGIN_MIN` | `0.05` | Min intent top-1 vs top-2 distance gap for `direct` |
+| `ROUTE_CAPABILITY_MARGIN_MIN` | `0.05` | Min capability margin for `direct` |
+| `TOOL_PORT` | `fake` | `fake` \| later `cara_http` (env-gated; not required for Done) |
+| `LLM_PORT` | `fake` | `fake` \| later `openai_compat` (env-gated; not required for Done) |
+
+### 8b. RouteDecision (library)
+
+| Field | Type | Notes |
+|-------|------|-------|
+| `prediction` | `Prediction` | Unchanged classify result |
+| `args_result` | `ArgsResult` | After extract (and optional LLM repair) |
+| `extract_confidence` | `float` | Engineered `[0,1]` |
+| `route` | `str` | `direct` \| `llm` \| `ask` |
+| `tool_result` | `dict \| None` | Structured tool payload when invoked |
+| `response_text` | `str` | User-facing string |
+| `llm_used` | `bool` | True if `LlmPort` was called for decide and/or phrase |
+
+API (**Planned** W3+): `classify_and_route(...) -> RouteDecision`. Logging writes §5d + §5e.
+
+### 8c. ToolPort / LlmPort
+
+```text
+ToolPort.invoke(cara_action: str, args: dict[str, str]) -> dict
+LlmPort.repair_or_decide(text, prediction, args_result) -> RepairDecision
+  # RepairDecision: updated args_result, ready: bool, ask_message: str | None
+LlmPort.phrase(cara_action, args, tool_result) -> str
+```
+
+**FakeToolPort / FakeLlmPort** are the Done implementations. Live adapters are optional and must not be required by `make test` / `verify_all` default gate.

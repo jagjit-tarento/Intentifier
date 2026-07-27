@@ -1,0 +1,433 @@
+# Arg schema SSOT draft v2 (INIT-INTENTIFIER-007).
+# Canon: docs/specification/product/INIT-INTENTIFIER-007.md + 03-data-contracts.md §7.
+# Full bank: every leaf intent in data/intents.yaml.
+# Promote to data/arg_schemas.yaml in W1.
+# Notes: INIT-006 slice schemas preserved for navigate_direct / distance / set_reminder.
+# Zero-arg intents use args: {}. cara_action strings are Intentifier maps (align to Cara in W4 if needed).
+#
+
+version: 1
+intents:
+  navigate_direct:
+    cara_action: navigation.navigate
+    args:
+      destination:
+        type: place
+        required: true
+      origin:
+        type: place
+        required: false
+        omit: true
+    constraints: []
+  navigate_with_stops:
+    cara_action: navigation.navigate_with_stops
+    args:
+      destination:
+        type: place
+        required: true
+      stops:
+        type: text
+        required: true
+    constraints: []
+  navigate_from_candidate:
+    cara_action: navigation.navigate_from_candidate
+    args:
+      candidate:
+        type: text
+        required: true
+    constraints: []
+  distance:
+    cara_action: navigation.distance
+    args:
+      destination:
+        type: place
+        required: true
+      origin:
+        type: place
+        required: false
+      mode:
+        type: enum
+        required: false
+        values:
+          - drive
+          - walk
+          - cycle
+          - transit
+    constraints: []
+  traffic:
+    cara_action: navigation.traffic
+    args:
+      destination:
+        type: place
+        required: false
+      origin:
+        type: place
+        required: false
+    constraints: []
+  transit_directions:
+    cara_action: navigation.transit
+    args:
+      destination:
+        type: place
+        required: true
+      origin:
+        type: place
+        required: false
+    constraints: []
+  places_search_type:
+    cara_action: places.search_type
+    args:
+      place_type:
+        type: text
+        required: true
+      near:
+        type: place
+        required: false
+    constraints: []
+  places_search_text:
+    cara_action: places.search_text
+    args:
+      query:
+        type: text
+        required: true
+      near:
+        type: place
+        required: false
+    constraints: []
+  on_route_places:
+    cara_action: places.on_route
+    args:
+      place_type:
+        type: text
+        required: true
+    constraints: []
+  music_play:
+    cara_action: media.play
+    args:
+      query:
+        type: text
+        required: true
+    constraints: []
+  play_favorite_song:
+    cara_action: media.play_favorite
+    args: {}
+    constraints: []
+  play_podcast:
+    cara_action: media.play_podcast
+    args:
+      query:
+        type: text
+        required: true
+    constraints: []
+  suggest_podcast:
+    cara_action: media.suggest_podcast
+    args:
+      topic:
+        type: text
+        required: false
+    constraints: []
+  pause_media:
+    cara_action: media.pause_media
+    args: {}
+    constraints: []
+  resume_media:
+    cara_action: media.resume_media
+    args: {}
+    constraints: []
+  next_track:
+    cara_action: media.next_track
+    args: {}
+    constraints: []
+  set_volume:
+    cara_action: media.set_volume
+    args:
+      level:
+        type: number
+        required: true
+    constraints: []
+  list_reminders:
+    cara_action: reminders.list_reminders
+    args: {}
+    constraints: []
+  set_reminder:
+    cara_action: reminders.set
+    args:
+      task:
+        type: text
+        required: true
+      time:
+        type: clock_or_datetime
+        required: false
+      delay:
+        type: duration
+        required: false
+    constraints:
+      - xor:
+          - time
+          - delay
+  cancel_reminder:
+    cara_action: reminders.cancel
+    args:
+      task:
+        type: text
+        required: false
+    constraints: []
+  location_reminder:
+    cara_action: reminders.location
+    args:
+      task:
+        type: text
+        required: true
+      place:
+        type: place
+        required: true
+    constraints: []
+  make_call:
+    cara_action: communication.call
+    args:
+      contact:
+        type: text
+        required: true
+    constraints: []
+  sos:
+    cara_action: communication.sos
+    args: {}
+    constraints: []
+  current_weather:
+    cara_action: weather.current
+    args:
+      location:
+        type: place
+        required: false
+    constraints: []
+  future_weather:
+    cara_action: weather.future
+    args:
+      location:
+        type: place
+        required: false
+      when:
+        type: clock_or_datetime
+        required: false
+    constraints: []
+  past_weather:
+    cara_action: weather.past
+    args:
+      location:
+        type: place
+        required: false
+      when:
+        type: clock_or_datetime
+        required: false
+    constraints: []
+  rain_forecast:
+    cara_action: weather.rain
+    args:
+      location:
+        type: place
+        required: false
+    constraints: []
+  uv_index:
+    cara_action: weather.uv
+    args:
+      location:
+        type: place
+        required: false
+    constraints: []
+  weather_alerts:
+    cara_action: weather.alerts
+    args:
+      location:
+        type: place
+        required: false
+    constraints: []
+  user_location:
+    cara_action: location.user_location
+    args: {}
+    constraints: []
+  save_location:
+    cara_action: location.save
+    args:
+      name:
+        type: text
+        required: true
+      place:
+        type: place
+        required: false
+    constraints: []
+  read_profile:
+    cara_action: profile.read_profile
+    args: {}
+    constraints: []
+  save_preferences:
+    cara_action: profile.save_preferences
+    args:
+      preference:
+        type: text
+        required: true
+    constraints: []
+  save_relationship:
+    cara_action: profile.save_relationship
+    args:
+      name:
+        type: text
+        required: true
+      relationship:
+        type: text
+        required: true
+    constraints: []
+  save_name:
+    cara_action: profile.save_name
+    args:
+      name:
+        type: text
+        required: true
+    constraints: []
+  save_language:
+    cara_action: profile.save_language
+    args:
+      language:
+        type: text
+        required: true
+    constraints: []
+  data_transparency:
+    cara_action: profile.data_transparency
+    args: {}
+    constraints: []
+  delete_user_data:
+    cara_action: profile.delete_user_data
+    args: {}
+    constraints: []
+  flight_status:
+    cara_action: travel.flight_status
+    args:
+      flight:
+        type: text
+        required: true
+    constraints: []
+  flight_search:
+    cara_action: travel.flight_search
+    args:
+      origin:
+        type: place
+        required: false
+      destination:
+        type: place
+        required: true
+      when:
+        type: clock_or_datetime
+        required: false
+    constraints: []
+  vehicle_status:
+    cara_action: vehicle_control.vehicle_status
+    args: {}
+    constraints: []
+  vehicle_command:
+    cara_action: vehicle.command
+    args:
+      command:
+        type: text
+        required: true
+    constraints: []
+  lock_doors:
+    cara_action: vehicle_control.lock_doors
+    args: {}
+    constraints: []
+  unlock_doors:
+    cara_action: vehicle_control.unlock_doors
+    args: {}
+    constraints: []
+  open_windows:
+    cara_action: vehicle_control.open_windows
+    args: {}
+    constraints: []
+  close_windows:
+    cara_action: vehicle_control.close_windows
+    args: {}
+    constraints: []
+  open_drive_settings:
+    cara_action: vehicle_settings.open_drive_settings
+    args: {}
+    constraints: []
+  open_climate_settings:
+    cara_action: vehicle_settings.open_climate_settings
+    args: {}
+    constraints: []
+  open_display_settings:
+    cara_action: vehicle_settings.open_display_settings
+    args: {}
+    constraints: []
+  open_audio_settings:
+    cara_action: vehicle_settings.open_audio_settings
+    args: {}
+    constraints: []
+  open_general_settings:
+    cara_action: vehicle_settings.open_general_settings
+    args: {}
+    constraints: []
+  set_cabin_temperature:
+    cara_action: climate.set_temperature
+    args:
+      temperature:
+        type: number
+        required: true
+    constraints: []
+  set_fan_speed:
+    cara_action: climate.set_fan
+    args:
+      level:
+        type: number
+        required: true
+    constraints: []
+  defrost_windows:
+    cara_action: climate.defrost_windows
+    args: {}
+    constraints: []
+  toggle_ac:
+    cara_action: climate.toggle_ac
+    args: {}
+    constraints: []
+  locale_time:
+    cara_action: time.locale_time
+    args: {}
+    constraints: []
+  time_in_location:
+    cara_action: time.in_location
+    args:
+      location:
+        type: place
+        required: true
+    constraints: []
+  live_data:
+    cara_action: knowledge.live_data
+    args:
+      query:
+        type: text
+        required: true
+    constraints: []
+  trivia:
+    cara_action: knowledge.trivia
+    args:
+      query:
+        type: text
+        required: true
+    constraints: []
+  user_manual:
+    cara_action: knowledge.user_manual
+    args:
+      query:
+        type: text
+        required: true
+    constraints: []
+  tell_joke:
+    cara_action: entertainment.tell_joke
+    args: {}
+    constraints: []
+  assistant_info:
+    cara_action: assistant.assistant_info
+    args: {}
+    constraints: []
+  out_of_scope:
+    cara_action: unsupported.out_of_scope
+    args: {}
+    constraints: []
