@@ -2,7 +2,7 @@
 
 Feature map and verify inventory for Intentifier. Must stay aligned with [as-built](../docs/specification/as-built/implementation-status.md).
 
-**Initiatives:** [INIT-INTENTIFIER-001](../docs/specification/product/INIT-INTENTIFIER-001.md) (domain — **Done**) · [INIT-INTENTIFIER-002](../docs/specification/product/INIT-INTENTIFIER-002.md) (TUI — **Done**) · [INIT-INTENTIFIER-003](../docs/specification/product/INIT-INTENTIFIER-003.md) (capability→intent — **Done**) · [INIT-INTENTIFIER-004](../docs/specification/product/INIT-INTENTIFIER-004.md) (latency — **Done**) · [INIT-INTENTIFIER-005](../docs/specification/product/INIT-INTENTIFIER-005.md) (runtime session — **Done**) · [INIT-INTENTIFIER-006](../docs/specification/product/INIT-INTENTIFIER-006.md) (arg extract — **Done**) · [INIT-INTENTIFIER-007](../docs/specification/product/INIT-INTENTIFIER-007.md) (confidence-gated tool path — **Accepted**; W0–W2 Done; W3–W6 Planned)
+**Initiatives:** [INIT-INTENTIFIER-001](../docs/specification/product/INIT-INTENTIFIER-001.md) (domain — **Done**) · [INIT-INTENTIFIER-002](../docs/specification/product/INIT-INTENTIFIER-002.md) (TUI — **Done**) · [INIT-INTENTIFIER-003](../docs/specification/product/INIT-INTENTIFIER-003.md) (capability→intent — **Done**) · [INIT-INTENTIFIER-004](../docs/specification/product/INIT-INTENTIFIER-004.md) (latency — **Done**) · [INIT-INTENTIFIER-005](../docs/specification/product/INIT-INTENTIFIER-005.md) (runtime session — **Done**) · [INIT-INTENTIFIER-006](../docs/specification/product/INIT-INTENTIFIER-006.md) (arg extract — **Done**) · [INIT-INTENTIFIER-007](../docs/specification/product/INIT-INTENTIFIER-007.md) (confidence-gated tool path — **Accepted**; W0–W3 Done; W4–W6 Planned)
 
 ## Layout
 
@@ -73,7 +73,8 @@ poetry run python -m tests.verify.verify_all
 | Arg schema load (full bank) | `test_arg_schema.py` | — | none (INIT-007 W1) |
 | Rule extract vs args gold | `test_extract_args.py` | — | none (INIT-006 W2; superseded by full-bank W2) |
 | Extract coverage (full bank + rule_strength) | `test_extract_args.py`, `test_pipeline.py` | — | none (INIT-007 W2) |
-| classify→extract + TSV args cols | `test_pipeline.py`, `test_logging_tsv.py`, `test_batch_summary.py` | `verify_batch_benchmark_tsv`, `verify_tui_type_classify`, `verify_tui_select_random` (header) | `VERIFY_HF=0` SKIP (INIT-006 W3/W4) |
+| Confidence / route | `test_route_score.py`, `test_route_pipeline.py` | — | none (INIT-007 W3) |
+| classify→extract + TSV args/route cols | `test_pipeline.py`, `test_logging_tsv.py`, `test_batch_summary.py` | `verify_batch_benchmark_tsv`, `verify_tui_type_classify`, `verify_tui_select_random` (header) | `VERIFY_HF=0` SKIP (INIT-006 W3/W4; INIT-007 W3) |
 | TUI args + missing display | `test_format_args.py`, `test_tui_type.py`, `test_tui_select_random.py` | `verify_tui_type_classify`, `verify_tui_select_random` (label prefixes) | `VERIFY_HF=0` SKIP (INIT-006 W4) |
 
 ## Verify inventory

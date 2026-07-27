@@ -29,6 +29,9 @@ class Settings:
     results_dir: Path
     verify_hf: bool
     tui_preload: bool
+    route_confidence_tau: float
+    route_intent_margin_min: float
+    route_capability_margin_min: float
     env_path: Path
 
     @classmethod
@@ -78,6 +81,9 @@ class Settings:
             results_dir=Path(merged.get("RESULTS_DIR", "results").strip()),
             verify_hf=verify_hf,
             tui_preload=tui_preload,
+            route_confidence_tau=_float_env(merged, "ROUTE_CONFIDENCE_TAU", 0.75),
+            route_intent_margin_min=_float_env(merged, "ROUTE_INTENT_MARGIN_MIN", 0.05),
+            route_capability_margin_min=_float_env(merged, "ROUTE_CAPABILITY_MARGIN_MIN", 0.05),
             env_path=path,
         )
 
@@ -95,6 +101,9 @@ _ENV_KEYS = frozenset(
         "RESULTS_DIR",
         "VERIFY_HF",
         "TUI_PRELOAD",
+        "ROUTE_CONFIDENCE_TAU",
+        "ROUTE_INTENT_MARGIN_MIN",
+        "ROUTE_CAPABILITY_MARGIN_MIN",
     }
 )
 
@@ -103,3 +112,13 @@ def _require(values: dict[str, str], key: str) -> str:
     if key not in values or values[key] is None or str(values[key]).strip() == "":
         raise ConfigError(f"Missing required config key: {key}")
     return str(values[key])
+
+
+def _float_env(values: dict[str, str], key: str, default: float) -> float:
+    raw = values.get(key)
+    if raw is None or str(raw).strip() == "":
+        return default
+    try:
+        return float(str(raw).strip())
+    except ValueError as exc:
+        raise ConfigError(f"Invalid {key}={raw!r}; expected a float") from exc

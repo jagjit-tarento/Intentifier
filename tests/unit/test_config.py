@@ -50,6 +50,9 @@ def test_hf_allows_empty_api_key(tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     assert settings.openai_api_key == ""
     assert settings.intents_path == Path("data/intents.yaml")
     assert settings.tui_preload is True
+    assert settings.route_confidence_tau == 0.75
+    assert settings.route_intent_margin_min == 0.05
+    assert settings.route_capability_margin_min == 0.05
 
 
 def test_tui_preload_defaults_on(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -63,6 +66,26 @@ def test_tui_preload_off(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Non
     body = HF_ENV + "TUI_PRELOAD=0\n"
     env = _write_env(tmp_path / ".env", body)
     assert Settings.load(env).tui_preload is False
+
+
+def test_route_thresholds_override(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    for key in (
+        "ROUTE_CONFIDENCE_TAU",
+        "ROUTE_INTENT_MARGIN_MIN",
+        "ROUTE_CAPABILITY_MARGIN_MIN",
+    ):
+        monkeypatch.delenv(key, raising=False)
+    body = (
+        HF_ENV
+        + "ROUTE_CONFIDENCE_TAU=0.8\n"
+        + "ROUTE_INTENT_MARGIN_MIN=0.1\n"
+        + "ROUTE_CAPABILITY_MARGIN_MIN=0.2\n"
+    )
+    env = _write_env(tmp_path / ".env", body)
+    settings = Settings.load(env)
+    assert settings.route_confidence_tau == 0.8
+    assert settings.route_intent_margin_min == 0.1
+    assert settings.route_capability_margin_min == 0.2
 
 
 def test_openai_compat_requires_api_key(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

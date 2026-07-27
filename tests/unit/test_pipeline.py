@@ -41,11 +41,11 @@ def _settings(tmp_path: Path) -> Settings:
 def _prediction(*, intent_id: str, capability_id: str = "navigation") -> Prediction:
     return Prediction(
         capability_id=capability_id,
-        capability_distance=0.1,
-        capability_top_k=[(capability_id, 0.1), ("media", 0.4)],
+        capability_distance=0.05,
+        capability_top_k=[(capability_id, 0.05), ("media", 0.25)],
         intent_id=intent_id,
-        distance=0.12,
-        top_k=[(intent_id, 0.12)],
+        distance=0.05,
+        top_k=[(intent_id, 0.05), ("eta", 0.25)],
         embed_ms=0.0,
         classify_ms=0.0,
         total_ms=0.0,
@@ -82,8 +82,11 @@ def test_classify_and_log_appends_tsv(tmp_path: Path, monkeypatch: pytest.Monkey
     assert "total_ms" in header
     assert "args_json" in header
     assert "missing_required" in header
+    assert "extract_confidence" in header
+    assert "route" in header
     assert header.index("correct") < header.index("embed_ms")
     assert header.index("total_ms") < header.index("args_json")
+    assert header.index("missing_required") < header.index("extract_confidence")
     cols = rows[1].split("\t")
     by_name = dict(zip(header, cols, strict=True))
     assert by_name["embed_ms"] == "0.0"
@@ -94,6 +97,8 @@ def test_classify_and_log_appends_tsv(tmp_path: Path, monkeypatch: pytest.Monkey
     assert by_name["missing_required"] == expected_missing
     assert by_name["args_json"] == '{"destination":"Mysore"}'
     assert by_name["missing_required"] == ""
+    assert by_name["route"] == "direct"
+    assert float(by_name["extract_confidence"]) >= 0.75
 
 
 def test_classify_and_extract_slice_intent(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -132,3 +137,4 @@ def test_classify_and_extract_non_slice_extracts(
     by_name = dict(zip(rows[0].split("\t"), rows[1].split("\t"), strict=True))
     assert by_name["args_json"] == "{}"
     assert by_name["missing_required"] == "query"
+    assert by_name["route"] == "llm"

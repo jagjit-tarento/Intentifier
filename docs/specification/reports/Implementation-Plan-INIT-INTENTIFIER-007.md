@@ -1,10 +1,10 @@
 ---
-goal: INIT-INTENTIFIER-007 — W2 extract coverage Done
+goal: INIT-INTENTIFIER-007 — W3 confidence + route (executable)
 initiative: INIT-INTENTIFIER-007
 status: Active
 date_created: 2026-07-27
 updated: 2026-07-27
-active_wave: W3
+active_wave: W4
 source_spec: docs/specification/product/INIT-INTENTIFIER-007.md
 feasibility_report: docs/specification/reports/Feasibility-Report-INIT-INTENTIFIER-007.md
 adr: docs/specification/adr/ADR-006-confidence-gated-tool-path.md
@@ -12,41 +12,49 @@ adr: docs/specification/adr/ADR-006-confidence-gated-tool-path.md
 
 # Implementation plan — INIT-INTENTIFIER-007
 
-**Product lock:** W0–W2 **Done**. W3–W6 **Planned**. Full-bank extract + `rule_strength` live; pipeline skip removed. Next = confidence route (W3).
+**Product lock (W3):** Engineered confidence scorer + `RouteDecision` + `classify_and_route`; TSV `extract_confidence` / `route`. Incomplete never `direct`. Feasibility **Q1A** / **Q2A**: populate score+route fields only; single-candidate top_k → max margin. **No** ToolPort / LlmPort / TUI route UI. **S3 Met.**
 
-**Active slice:** next = **W3** confidence + route.
+**Active slice:** **W4** next — W3 **Done** on this branch.
 
 | Prior wave | Tip (approx) | Status |
 |------------|--------------|--------|
 | W0 | `453e440` | **Done** |
 | W1 | `0714e10` | **Done** |
-| W2 | (this PR tip) | **Done** — extract coverage |
-| W3–W6 | — | **Planned** |
+| W2 | `9e7e243` | **Done** — extract + `rule_strength` |
+| W3 | (this branch) | **Done** — confidence + route |
+| W4–W6 | — | Planned |
 
-### W2 locked decisions (from feasibility + defaults)
+### W3 locked decisions (from feasibility + defaults)
 
 | Topic | Decision |
 |-------|----------|
-| Branch | `feature/INIT-INTENTIFIER-007-w2-extract` from `0714e10` |
-| Missing rules (Q1) | **A** — default weak: partial/empty fill + `missing_required` for unmet required + **low** `rule_strength` (**0.3**); never raise for known schema ids |
-| Zero-arg | `args={}`, `missing_required=()`, `rule_strength=1.0` |
-| Strong rules | Keep `navigate_direct` / `distance` / `set_reminder`; on successful strong fill set `rule_strength=0.9` (incomplete strong still ≤0.5) |
-| Shared parsers | **Light optional** — only if needed for ≥1 weak gold row; not required for all 37 nonempty |
-| Gold bar (Q2) | **A** — keep all 60 slice rows; add **≥10** zero-arg rows (≥1 per capability that has a zero-arg intent, or 10 total); add **≥5** weak nonempty non-slice intents (mix complete and/or missing cases). Optional `rule_strength` **not** in gold TSV (assert in dedicated units) |
-| Pipeline | Always `extract_args`; remove `SLICE_INTENT_IDS` skip / `empty_args_result` skip path |
-| `SLICE_INTENT_IDS` | Keep export if still useful for docs/tests; stop using in pipeline |
-| Unknown intent id | Still `ArgSchemaError` via schema `for_intent` (not in bank) |
-| Verify | No new verify; `make check && make test`; optional `VERIFY_HF=0 verify_all` |
-| Out of W2 | Route scorer, ToolPort, LlmPort, TUI confidence/route, perfect rules for all 37 |
+| Branch | `feature/INIT-INTENTIFIER-007-w3-route` from `9e7e243` |
+| RouteDecision fill (Q1) | **A** — set `prediction`, `args_result`, `extract_confidence`, `route`; `tool_result=None`, `response_text=""`, `llm_used=False` |
+| `ask` | **Not emitted in W3** — incomplete → `route=llm` (ask deferred to W5 after LlmPort) |
+| Single top_k (Q2) | **A** — missing runner-up → margin treated as max (`norm_margin=1.0`; floor satisfied) |
+| Formula | Spec L70–81; `norm_margin` soft cap **0.20** distance → 1.0; weights 0.40 / 0.20 / 0.40 |
+| Thresholds | `ROUTE_CONFIDENCE_TAU=0.75`, `ROUTE_INTENT_MARGIN_MIN=0.05`, `ROUTE_CAPABILITY_MARGIN_MIN=0.05` on Settings / `.env.example` |
+| Module layout | New `intentifier.route` package (`types.py`, `score.py`, `pipeline` hook) — Defer Q1 locked to package |
+| Logging return | Keep `classify_and_log` → `(Prediction, ArgsResult)` for TUI compatibility; internally call route and write §5e cols. Add `classify_and_route` → `RouteDecision` for library/tests (Defer Q2) |
+| TSV §5e W3 | Add **only** `extract_confidence`, `route` (defer `llm_used` / `tool_action` / `response_text` to W4–W5) |
+| Verify | No required new verify; optional smoke skip; `make check && make test`; optional `VERIFY_HF=0 verify_all` |
+| Out of W3 | ToolPort, LlmPort, TUI confidence/route labels, `ask` path |
 
-### `rule_strength` bands (W2)
+### Score + route (normative)
 
-| Band | Value | When |
-|------|-------|------|
-| Zero-arg | `1.0` | Schema `args` empty |
-| Strong complete | `0.9` | Dedicated rule module filled required (and XOR) |
-| Strong incomplete | `0.5` | Dedicated rule but `missing_required` non-empty |
-| Default weak | `0.3` | Fallback path (no dedicated rule) |
+```text
+intent_margin = (d2 - d1) if len(intent_top_k) >= 2 else +inf  # → norm 1.0
+capability_margin = same for capability_top_k
+norm_margin(m) = clamp01(m / 0.20)   # +inf → 1.0
+score = clamp01(0.40*norm(intent_margin) + 0.20*norm(capability_margin) + 0.40*rule_strength)
+
+if missing_required non-empty:
+  route = llm
+elif score >= tau AND intent_margin >= intent_floor AND capability_margin >= cap_floor:
+  route = direct   # floors: treat +inf as satisfying
+else:
+  route = llm
+```
 
 ---
 
@@ -54,88 +62,80 @@ adr: docs/specification/adr/ADR-006-confidence-gated-tool-path.md
 
 | ID | Source (spec) | Summary | Feasibility ref |
 |----|---------------|---------|-----------------|
-| REQ-W0 | INIT W0 | Spec Accepted | Done @ `453e440` |
-| REQ-W1 | INIT W1 / S1 | Full-bank schemas | Done @ `0714e10` |
-| REQ-W2-01 | S2; L45 | Zero-arg extract `{}` + strength 1.0; never missing | SF1 |
-| REQ-W2-02 | S2; Q1A | Default weak extract for schematized intents without rules | SF1 |
-| REQ-W2-03 | contracts §7b | `ArgsResult.rule_strength` populated | SF3 |
-| REQ-W2-04 | L46 | Remove pipeline non-slice skip | SF2 |
-| REQ-W2-05 | §7c; Q2A | Expand gold; all gold rows pass | G3 |
-| REQ-W2-06 | INIT S2; as-built | Docs S2 Met; as-built Done; Plan W2 Done | G1 |
-| REQ-W3+ | INIT W3–W6 | Route / ports / TUI / close | deferred |
+| REQ-W0–W2 | Prior waves | Spec / schemas / extract | Done through `9e7e243` |
+| REQ-W3-01 | S3; L62–84 | Scorer computes `extract_confidence`; incomplete never `direct` | SF1 |
+| REQ-W3-02 | W3; §8b | `RouteDecision` + `classify_and_route` | SF2 |
+| REQ-W3-03 | §5e; §8a | TSV cols + `ROUTE_*` Settings | SF3 |
+| REQ-W3-04 | INIT unit table | FakeEmbedder / injected Prediction fixtures for high/low/incomplete | F4 |
+| REQ-W3-05 | Docs | S3 Met; as-built Done; Plan W3 Done | G1 |
+| REQ-W4+ | W4–W6 | Ports / TUI / close | deferred |
 
 ---
 
 ## 2. Implementation phases
 
-### Phase W0–W1 — **Done**
+### Phase W0–W2 — **Done**
 
-W0 Spec @ `453e440`. W1 full-bank schemas @ `0714e10`.
+W0 Spec; W1 full-bank schemas; W2 extract + `rule_strength` @ `9e7e243`.
 
-### Phase W2 — Extract coverage — **Done**
+### Phase W3 — Confidence + route — **Done**
 
-**GOAL-W2:** S2 Met — extract for all bank intents; skip removed; `rule_strength` live; gold expanded.
+**GOAL-W3:** S3 Met — scorer + `RouteDecision` + route TSV; incomplete never `direct`; high/low fixtures pass.
 
-Executed: TASK-W2-01…08.
+| Task | Description | Done when | Branch |
+|------|-------------|-----------|--------|
+| TASK-W3-01 | Cut branch from W2 tip | `feature/INIT-INTENTIFIER-007-w3-route` from `9e7e243` | W3 |
+| TASK-W3-02 | `RouteDecision` type + score helpers | Module importable; norm_margin / score / choose_route unit-tested | W3 |
+| TASK-W3-03 | Settings `ROUTE_*` + `.env.example` | Defaults match contracts; config unit | W3 |
+| TASK-W3-04 | `classify_and_route` | Returns filled RouteDecision (Q1A fields) | W3 |
+| TASK-W3-05 | TSV §5e `extract_confidence` + `route` | Header + `append_run` + pipeline/batch log path | W3 |
+| TASK-W3-06 | Route fixtures (incomplete / high / low) | S3 asserts green | W3 |
+| TASK-W3-07 | Docs / trackers | INIT S3 Met; as-built; contracts live; Plan WorkManifest → W4 | W3 |
+| TASK-W3-08 | Gate | `make check && make test`; optional `VERIFY_HF=0 verify_all` | W3 |
 
-#### Files (W2)
+#### Files (W3)
 
 | ID | Path | Action |
 |----|------|--------|
-| FILE-W2-01 | `src/intentifier/args/types.py` | add `rule_strength: float = 1.0` (or required field) |
-| FILE-W2-02 | `src/intentifier/args/extract.py` | zero-arg / default weak / set strength; stop raise-on-missing-rule |
-| FILE-W2-03 | `src/intentifier/args/default_extract.py` | create — weak filler (optional shared helpers) |
-| FILE-W2-04 | `src/intentifier/args/__init__.py` | export if needed |
-| FILE-W2-05 | `src/intentifier/pipeline.py` | remove skip; always extract |
-| FILE-W2-06 | `tests/fixtures/args_gold.tsv` | expand per Q2A |
-| FILE-W2-07 | `tests/unit/test_extract_args.py` | gold + strength + default/zero-arg cases; fix unknown-intent test |
-| FILE-W2-08 | `tests/unit/test_pipeline.py` | replace non-slice skip test with extract assertion |
-| FILE-W2-09 | `tests/unit/test_arg_schema.py` / format_args / TUI | only if `ArgsResult` ctor breaks — add `rule_strength` where constructed |
-| FILE-W2-10 | `docs/specification/product/INIT-INTENTIFIER-007.md` | W2 Done; S2 Met; rev |
-| FILE-W2-11 | `docs/specification/as-built/implementation-status.md` | Extract coverage → Done |
-| FILE-W2-12 | `docs/specification/product/03-data-contracts.md` | `rule_strength` **live** W2 |
-| FILE-W2-13 | `tests/README.md` / `AGENTS.md` / Plan | W2 Done; active_wave W3 |
-| FILE-W2-14 | this Implementation-Plan | W2 Done notes after land |
+| FILE-W3-01 | `src/intentifier/route/__init__.py` | create — exports |
+| FILE-W3-02 | `src/intentifier/route/types.py` | create — `RouteDecision` |
+| FILE-W3-03 | `src/intentifier/route/score.py` | create — margins, norm, score, `choose_route` |
+| FILE-W3-04 | `src/intentifier/pipeline.py` | add `classify_and_route`; log §5e from route when logging |
+| FILE-W3-05 | `src/intentifier/config.py` | `route_confidence_tau`, margin mins |
+| FILE-W3-06 | `.env.example` | document `ROUTE_*` |
+| FILE-W3-07 | `src/intentifier/logging_tsv.py` | columns + `append_run` kwargs |
+| FILE-W3-08 | `src/intentifier/batch.py` | pass new TSV fields if logging args today |
+| FILE-W3-09 | `tests/unit/test_route_score.py` | create — formula + floors + single top_k |
+| FILE-W3-10 | `tests/unit/test_route_pipeline.py` | create — classify_and_route fixtures |
+| FILE-W3-11 | `tests/unit/test_logging_tsv.py` / `test_pipeline.py` / `test_batch_summary.py` | header + cell asserts |
+| FILE-W3-12 | `tests/unit/test_config.py` | ROUTE defaults / override |
+| FILE-W3-13 | INIT / as-built / contracts §5e§8 / README / AGENTS / Plan | S3 Met; W3 Done |
 
-**Do not touch (W2):** route/scorer, ports, TUI confidence widgets, classify math, schema YAML (unless gold needs a typo fix).
+**Do not touch (W3):** ToolPort, LlmPort, TUI result widgets for route, extract rule modules, classify ranking math.
 
-#### Tests (W2)
+#### Tests (W3)
 
 | ID | Layer | Command | Proves |
 |----|-------|---------|--------|
-| TEST-W2-U1 | unit | `poetry run pytest tests/unit/test_extract_args.py -q` | S2 gold + strength bands |
-| TEST-W2-U2 | unit | `poetry run pytest tests/unit/test_pipeline.py -q` | Skip removed; non-slice extracts |
-| TEST-W2-U3 | unit | `make test` | Full regression (ArgsResult call sites) |
-| TEST-W2-C | check | `make check` | Lint/format |
-| TEST-W2-V | verify (optional) | `VERIFY_HF=0 poetry run python -m tests.verify.verify_all` | Aggregator green |
+| TEST-W3-U1 | unit | `poetry run pytest tests/unit/test_route_score.py -q` | Formula, incomplete→llm, single top_k |
+| TEST-W3-U2 | unit | `poetry run pytest tests/unit/test_route_pipeline.py -q` | `classify_and_route` high/low |
+| TEST-W3-U3 | unit | `poetry run pytest tests/unit/test_logging_tsv.py tests/unit/test_pipeline.py tests/unit/test_batch_summary.py -q` | §5e columns |
+| TEST-W3-U4 | unit | `make test` | Full regression |
+| TEST-W3-C | check | `make check` | Lint/format |
+| TEST-W3-V | verify (optional) | `VERIFY_HF=0 poetry run python -m tests.verify.verify_all` | Aggregator |
 
-#### Default weak extract (normative for TASK-W2-03)
+#### Fixture matrix (TASK-W3-06)
 
-```text
-extract_args(text, intent_id, schema):
-  intent_schema = resolve(schema)  # raises if unknown id
-  if not intent_schema.args:
-    return ArgsResult(..., args={}, missing=(), rule_strength=1.0)
-  if intent_id in _RULES:
-    filled = _RULES[intent_id](text, intent_schema)
-    # apply omit / XOR / required → missing
-    strength = 0.9 if not missing else 0.5
-    return ArgsResult(..., rule_strength=strength)
-  # default weak:
-  filled = default_fill(text, intent_schema)  # may be {}
-  # same omit/XOR/required completeness
-  return ArgsResult(..., rule_strength=0.3)
-```
+| Case | Setup | Expect |
+|------|--------|--------|
+| Incomplete | `missing_required` non-empty | `route=llm` (ignore high score) |
+| High direct | complete; large margins; `rule_strength≥0.9`; score≥τ | `route=direct` |
+| Low llm | complete; tiny margins or weak strength; score&lt;τ | `route=llm` |
+| Single top_k | `top_k` length 1; complete; strong | `route=direct` if score/floors ok |
 
-#### Gold expansion checklist (TASK-W2-06)
+### Phase W4–W6 — **Stub**
 
-- Keep existing 60 slice rows (all must still pass)
-- Add ≥10 zero-arg utterances → `args_json={}` empty `missing_required`
-- Add ≥5 nonempty non-slice intents (e.g. `on_route_places`, `music_play`, `set_volume`, `make_call`, `current_weather`) covering at least one complete (if default can fill) and one missing-required case
-
-### Phase W3–W6 — **Stub**
-
-Confidence/route → ToolPort → LlmPort/TUI → close. Unchanged from Spec.
+ToolPort → LlmPort+TUI → close.
 
 ---
 
@@ -143,10 +143,10 @@ Confidence/route → ToolPort → LlmPort/TUI → close. Unchanged from Spec.
 
 | ID | Dependency | Blocks |
 |----|------------|--------|
-| DEP-01 | W1 tip `0714e10` (full-bank schemas) | W2 — **satisfied** |
-| DEP-02 | Feasibility Q1A / Q2A locked this plan | Scope |
-| DEP-03 | TASK-W2-02/03 before TASK-W2-05 | Avoid runtime raises after skip removal |
-| DEP-04 | W2 Done | W3 scorer consumes `rule_strength` |
+| DEP-01 | W2 tip `9e7e243` (`rule_strength`) | W3 — **satisfied** |
+| DEP-02 | Feasibility Q1A/Q2A locked | Scope |
+| DEP-03 | TASK-W3-02/03 before TSV wire | Consistent thresholds |
+| DEP-04 | W3 Done | W4 ToolPort uses `route=direct` |
 
 ---
 
@@ -154,21 +154,20 @@ Confidence/route → ToolPort → LlmPort/TUI → close. Unchanged from Spec.
 
 | ID | Risk | Mitigation |
 |----|------|------------|
-| RISK-01 | Skip removed before default extract | Order TASK-W2-03 before W2-05; same PR |
-| RISK-02 | `ArgsResult` ctor breaks many tests | Grep/fix all `ArgsResult(`; default field value eases migration |
-| RISK-03 | Gold bar creep toward 63×N rows | Hard cap Q2A counts |
-| RISK-04 | Default fill too clever / flaky | Prefer empty+missing over brittle heuristics |
+| RISK-01 | Scope creep to ports | Explicit OOS; Q1A placeholders only |
+| RISK-02 | Stale `runs.tsv` headers | Upgrade note in contracts; recreate file |
+| RISK-03 | TUI/batch callers miss new `append_run` kwargs | Default empty route cols; update all call sites |
+| RISK-04 | Float formatting inconsistency | Serialize confidence like distances (`f"{x}"`) |
 
 ---
 
-## 5. Out of scope (W2)
+## 5. Out of scope (W3)
 
-- Hand-written rules for all 37 nonempty intents
-- Confidence scorer / `RouteDecision` / TSV §5e (W3)
-- ToolPort / LlmPort / response / TUI route (W4–W5)
-- Live Cara / production LLM
+- `ToolPort` / `FakeToolPort` invoke (W4)
+- `LlmPort` / `ask` / response phrasing / TUI route labels (W5)
+- Changing extract rules or `rule_strength` bands
 - Changing classify / hierarchy / centroids
-- Changing `data/arg_schemas.yaml` set (unless fixing a W1 typo)
+- Requiring live HF for Done
 
 ---
 
@@ -179,7 +178,7 @@ initiative: INIT-INTENTIFIER-007
 delivery_model: waves
 codebase: Intentifier
 status: active
-active_wave: W3
+active_wave: W4
 waves:
   - id: W0
     tip: "453e440"
@@ -188,18 +187,17 @@ waves:
     tip: "0714e10"
     status: done
   - id: W2
-    title: "[W2] Extract coverage"
-    branch: feature/INIT-INTENTIFIER-007-w2-extract
+    tip: "9e7e243"
     status: done
-    depends_on: [W1]
-    base: "0714e10"
   - id: W3
     title: "[W3] Confidence + route"
-    status: next
+    branch: feature/INIT-INTENTIFIER-007-w3-route
+    status: done
     depends_on: [W2]
+    base: "9e7e243"
   - id: W4
     title: "[W4] ToolPort direct path"
-    status: planned
+    status: next
     depends_on: [W3]
   - id: W5
     title: "[W5] LlmPort + response + TUI"
@@ -217,16 +215,16 @@ waves:
 
 | Check | Status |
 |-------|--------|
-| P1 Every wave/section ≥1 REQ | PASS — REQ-W0/W1/W2-01…06/W3+ |
-| P2 Every REQ ≥1 TASK | PASS — TASK-W2-01…08 |
-| P3 Every TASK has FILE or docs | PASS — FILE-W2-01…14 |
+| P1 Every wave/section ≥1 REQ | PASS — REQ-W0–W2, REQ-W3-01…05, REQ-W4+ |
+| P2 Every REQ ≥1 TASK | PASS — TASK-W3-01…08 |
+| P3 Every TASK has FILE or docs | PASS — FILE-W3-01…13 |
 | P4 Every TASK has done when | PASS |
-| P5 Test TASKs name module + command | PASS — TEST-W2-U1/U2/U3/C/V |
-| P6 No scope beyond Spec W2/S2 | PASS — perfect full-bank rules OOS |
+| P5 Test TASKs name module + command | PASS — TEST-W3-U1…V |
+| P6 No scope beyond Spec W3/S3 | PASS — ports/TUI OOS |
 | P7 Feasibility blockers addressed | PASS — Q1A/Q2A locked; SF1–SF4 tasked |
-| P8 Wave order / deps | PASS — DEP + WorkManifest |
-| P9 As-built / README in same PR | PASS — TASK-W2-07 |
-| P10 Fresh agent can execute W2 | PASS — bands, default algorithm, gold bar |
+| P8 Wave order / deps | PASS |
+| P9 As-built / README in same PR | PASS — TASK-W3-07 |
+| P10 Fresh agent can execute W3 | PASS — formula + fixture matrix |
 
 ---
 
@@ -234,6 +232,6 @@ waves:
 
 | Ver | Date | Notes |
 |-----|------|-------|
-| 0.1–0.3 | 2026-07-27 | W0–W1 Done |
-| 0.4 | 2026-07-27 | **W2 executable plan** — default weak + gold Q2A; skip removal; `rule_strength` bands |
-| 0.5 | 2026-07-27 | **W2 Done** — S2 Met; active_wave W3 |
+| 0.1–0.5 | 2026-07-27 | W0–W2 Done |
+| 0.6 | 2026-07-27 | **W3 executable plan** — scorer + RouteDecision + TSV; Q1A/Q2A locked |
+| 0.7 | 2026-07-27 | **W3 Done** — S3 Met; active_wave → W4 |

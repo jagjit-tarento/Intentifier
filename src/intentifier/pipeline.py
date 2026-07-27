@@ -1,4 +1,4 @@
-"""Shared classify + extract + TSV log helpers (no Rich / Typer UI)."""
+"""Shared classify + extract + route + TSV log helpers (no Rich / Typer UI)."""
 
 from __future__ import annotations
 
@@ -10,6 +10,7 @@ from intentifier.artifacts import ArtifactBundle
 from intentifier.classify import Prediction, classify
 from intentifier.config import Settings
 from intentifier.logging_tsv import append_run
+from intentifier.route import RouteDecision, choose_route, extract_confidence
 
 
 def resolve_path(path: Path) -> Path:
@@ -66,6 +67,44 @@ def classify_and_extract(
     return prediction, args_result
 
 
+def classify_and_route(
+    text: str,
+    settings: Settings,
+    *,
+    artifacts_dir: Path | None = None,
+    intents_path: Path | None = None,
+    embedder=None,
+    bundle: ArtifactBundle | None = None,
+) -> RouteDecision:
+    """Classify, extract, score confidence, and choose route (INIT-007 W3)."""
+    prediction, args_result = classify_and_extract(
+        text,
+        settings,
+        artifacts_dir=artifacts_dir,
+        intents_path=intents_path,
+        embedder=embedder,
+        bundle=bundle,
+    )
+    confidence = extract_confidence(prediction, args_result)
+    route = choose_route(
+        prediction,
+        args_result,
+        confidence=confidence,
+        tau=settings.route_confidence_tau,
+        intent_margin_min=settings.route_intent_margin_min,
+        capability_margin_min=settings.route_capability_margin_min,
+    )
+    return RouteDecision(
+        prediction=prediction,
+        args_result=args_result,
+        extract_confidence=confidence,
+        route=route,
+        tool_result=None,
+        response_text="",
+        llm_used=False,
+    )
+
+
 def classify_and_log(
     text: str,
     input_mode: str,
@@ -76,8 +115,8 @@ def classify_and_log(
     embedder=None,
     bundle: ArtifactBundle | None = None,
 ) -> tuple[Prediction, ArgsResult]:
-    """Classify probe, extract args, append results/runs.tsv."""
-    prediction, args_result = classify_and_extract(
+    """Classify probe, extract args, score route, append results/runs.tsv."""
+    decision = classify_and_route(
         text,
         settings,
         artifacts_dir=artifacts_dir,
@@ -85,6 +124,8 @@ def classify_and_log(
         embedder=embedder,
         bundle=bundle,
     )
+    prediction = decision.prediction
+    args_result = decision.args_result
     args_json, missing_required = format_args_for_tsv(args_result)
     append_run(
         settings.results_dir,
@@ -106,5 +147,7 @@ def classify_and_log(
         total_ms=prediction.total_ms,
         args_json=args_json,
         missing_required=missing_required,
+        extract_confidence=f"{decision.extract_confidence}",
+        route=decision.route,
     )
     return prediction, args_result

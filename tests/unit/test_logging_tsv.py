@@ -48,11 +48,15 @@ def test_append_run_writes_header_then_row(tmp_path: Path) -> None:
     assert "total_ms" in TSV_COLUMNS
     assert "args_json" in TSV_COLUMNS
     assert "missing_required" in TSV_COLUMNS
+    assert "extract_confidence" in TSV_COLUMNS
+    assert "route" in TSV_COLUMNS
     assert TSV_COLUMNS.index("correct") < TSV_COLUMNS.index("embed_ms")
     assert TSV_COLUMNS.index("embed_ms") < TSV_COLUMNS.index("classify_ms")
     assert TSV_COLUMNS.index("classify_ms") < TSV_COLUMNS.index("total_ms")
     assert TSV_COLUMNS.index("total_ms") < TSV_COLUMNS.index("args_json")
     assert TSV_COLUMNS.index("args_json") < TSV_COLUMNS.index("missing_required")
+    assert TSV_COLUMNS.index("missing_required") < TSV_COLUMNS.index("extract_confidence")
+    assert TSV_COLUMNS.index("extract_confidence") < TSV_COLUMNS.index("route")
     cols = lines[1].split("\t")
     assert len(cols) == len(TSV_COLUMNS)
     by_name = dict(zip(TSV_COLUMNS, cols, strict=True))
@@ -71,6 +75,8 @@ def test_append_run_writes_header_then_row(tmp_path: Path) -> None:
     assert by_name["total_ms"] == "1.75"
     assert by_name["args_json"] == "{}"
     assert by_name["missing_required"] == ""
+    assert by_name["extract_confidence"] == ""
+    assert by_name["route"] == ""
 
 
 def test_append_run_second_row_no_duplicate_header(tmp_path: Path) -> None:
@@ -122,6 +128,8 @@ def test_append_run_second_row_no_duplicate_header(tmp_path: Path) -> None:
     assert by_name["total_ms"] == "2.5"
     assert by_name["args_json"] == "{}"
     assert by_name["missing_required"] == ""
+    assert by_name["extract_confidence"] == ""
+    assert by_name["route"] == ""
 
 
 def test_append_run_args_columns(tmp_path: Path) -> None:
@@ -143,9 +151,13 @@ def test_append_run_args_columns(tmp_path: Path) -> None:
         total_ms=0.0,
         args_json='{"destination":"Mysore"}',
         missing_required="",
+        extract_confidence="0.96",
+        route="direct",
         timestamp="t",
     )
     cols = path.read_text(encoding="utf-8").splitlines()[1].split("\t")
     by_name = dict(zip(TSV_COLUMNS, cols, strict=True))
     assert by_name["args_json"] == '{"destination":"Mysore"}'
     assert by_name["missing_required"] == ""
+    assert by_name["extract_confidence"] == "0.96"
+    assert by_name["route"] == "direct"

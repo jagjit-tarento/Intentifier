@@ -110,7 +110,7 @@ One PR per wave. Branch: `feature/INIT-INTENTIFIER-007-w<N>-<slug>`.
 | **W0** | Docs gate | none (docs) | **Done** — INIT Accepted; ADR-006; contracts §7–§8; draft full-bank schemas; as-built Planned; README / AGENTS / profile Active INIT |
 | **W1** | — | Full-bank schema load + bank id parity | **Done (this wave)** — promote `arg_schemas_v2` → `data/arg_schemas.yaml`; loaders reject missing/extra vs bank; empty `args` + `number` |
 | **W2** | — | Extract vs expanded gold | **Done (this wave)** — shared default + zero-arg; gold expanded; non-slice skip removed; `rule_strength` |
-| **W3** | optional smoke | FakeEmbedder route fixtures | Planned — scorer + `RouteDecision` + `classify_and_route`; TSV `extract_confidence` / `route` |
+| **W3** | optional smoke | FakeEmbedder route fixtures | **Done (this wave)** — scorer + `RouteDecision` + `classify_and_route`; TSV `extract_confidence` / `route` |
 | **W4** | — | FakeToolPort call counts | Planned — `ToolPort` + fake; high-conf invoke; TSV tool fields |
 | **W5** | skip-or-pass Type | FakeLlmPort + Pilot | Planned — `LlmPort` + fake; low-conf path; templates/phrase; TUI confidence/route/response |
 | **W6** | Close-out | optional polish | Planned — as-built **Done**; S1–S7 Met; `/ground-spec`; Active INIT → none |
@@ -135,7 +135,7 @@ One PR per wave. Branch: `feature/INIT-INTENTIFIER-007-w<N>-<slug>`.
 |----|-----------|--------|
 | S1 | Full-bank arg schemas load; every `intents.yaml` leaf has a schema | **Met** — `data/arg_schemas.yaml` (63); `load_arg_schemas` parity + empty/`number` |
 | S2 | Extract works for all intents (zero-arg empty; gold suite passes) | **Met** — default weak + zero-arg; gold ≥75 rows; skip removed |
-| S3 | Confidence + route: incomplete never `direct`; high/low fixtures assert route | **Planned W3** |
+| S3 | Confidence + route: incomplete never `direct`; high/low fixtures assert route | **Met** — `intentifier.route`; `classify_and_route`; TSV §5e; incomplete→llm |
 | S4 | High-conf path invokes `ToolPort` without `LlmPort` | **Planned W4** |
 | S5 | Low-conf path uses `LlmPort` before tool (or `ask`) | **Planned W5** |
 | S6 | TUI Type/Select/Random show confidence, route, outcome, response | **Planned W5** |
@@ -186,3 +186,4 @@ Spec ↔ as-built ↔ `tests/README.md` aligned for S1–S7. Live Cara/LLM not r
 | 0.1 | 2026-07-27 | **W0 Accepted** — confidence-gated tool workflow INIT; waves W1–W6 Planned; ADR-006 Accepted; contracts §7–§8; draft full-bank schemas |
 | 0.2 | 2026-07-27 | **W1 Done** — full-bank `arg_schemas.yaml`; loader parity; S1 Met; non-slice skip clarified → W2 |
 | 0.3 | 2026-07-27 | **W2 Done** — extract all schemas; `rule_strength`; skip removed; gold expanded; S2 Met |
+| 0.4 | 2026-07-27 | **W3 Done** — scorer + `RouteDecision` + `classify_and_route`; TSV §5e; S3 Met |

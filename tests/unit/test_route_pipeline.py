@@ -1,0 +1,114 @@
+"""classify_and_route fixtures (INIT-007 W3)."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+from intentifier.args.types import ArgsResult
+from intentifier.classify import Prediction
+from intentifier.config import Settings
+from intentifier.pipeline import classify_and_route
+from intentifier.route import ROUTE_DIRECT, ROUTE_LLM
+
+
+def _settings(tmp_path: Path) -> Settings:
+    env = tmp_path / ".env"
+    env.write_text(
+        "\n".join(
+            [
+                "EMBEDDER=hf",
+                "EMBEDDING_MODEL=fake-mini",
+                "COMPARISON_METHOD=cosine_distance",
+                "OPENAI_BASE_URL=https://api.openai.com/v1",
+                "OPENAI_API_KEY=",
+                f"INTENTS_PATH={tmp_path / 'intents.yaml'}",
+                f"SENTENCES_PATH={tmp_path / 'sentences.txt'}",
+                f"ARTIFACTS_DIR={tmp_path / 'artifacts'}",
+                f"RESULTS_DIR={tmp_path / 'results'}",
+                "VERIFY_HF=0",
+            ]
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "intents.yaml").write_text("version: 1\nintents: {}\n", encoding="utf-8")
+    (tmp_path / "sentences.txt").write_text("hello\n", encoding="utf-8")
+    return Settings.load(env)
+
+
+def _prediction(
+    *,
+    intent_id: str = "distance",
+    capability_id: str = "navigation",
+    intent_top_k: list[tuple[str, float]] | None = None,
+    capability_top_k: list[tuple[str, float]] | None = None,
+) -> Prediction:
+    intent_top = intent_top_k or [(intent_id, 0.05), ("eta", 0.25)]
+    cap_top = capability_top_k or [(capability_id, 0.05), ("media", 0.25)]
+    return Prediction(
+        capability_id=capability_id,
+        capability_distance=cap_top[0][1],
+        capability_top_k=cap_top,
+        intent_id=intent_id,
+        distance=intent_top[0][1],
+        top_k=intent_top,
+        embed_ms=0.0,
+        classify_ms=0.0,
+        total_ms=0.0,
+    )
+
+
+def test_classify_and_route_high_direct(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    settings = _settings(tmp_path)
+    monkeypatch.setattr(
+        "intentifier.pipeline.classify",
+        lambda text, **kwargs: _prediction(),
+    )
+    decision = classify_and_route("How far is Mysore?", settings)
+    assert decision.prediction.intent_id == "distance"
+    assert decision.args_result.missing_required == ()
+    assert decision.args_result.rule_strength >= 0.9
+    assert decision.extract_confidence >= 0.75
+    assert decision.route == ROUTE_DIRECT
+    assert decision.tool_result is None
+    assert decision.response_text == ""
+    assert decision.llm_used is False
+
+
+def test_classify_and_route_incomplete_llm(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    settings = _settings(tmp_path)
+    monkeypatch.setattr(
+        "intentifier.pipeline.classify",
+        lambda text, **kwargs: _prediction(intent_id="music_play", capability_id="media"),
+    )
+    decision = classify_and_route("Play a song", settings)
+    assert decision.args_result.missing_required == ("query",)
+    assert decision.route == ROUTE_LLM
+
+
+def test_classify_and_route_low_llm(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    settings = _settings(tmp_path)
+    monkeypatch.setattr(
+        "intentifier.pipeline.classify",
+        lambda text, **kwargs: _prediction(
+            intent_top_k=[("distance", 0.10), ("eta", 0.11)],
+            capability_top_k=[("navigation", 0.10), ("media", 0.11)],
+        ),
+    )
+
+    def _weak_extract(text: str, intent_id: str) -> ArgsResult:
+        return ArgsResult(
+            intent_id=intent_id,
+            cara_action="navigation.distance",
+            args={"destination": "Mysore"},
+            missing_required=(),
+            rule_strength=0.3,
+        )
+
+    monkeypatch.setattr("intentifier.pipeline.extract_args", _weak_extract)
+    decision = classify_and_route("How far is Mysore?", settings)
+    assert decision.args_result.missing_required == ()
+    assert decision.extract_confidence < 0.75
+    assert decision.route == ROUTE_LLM
