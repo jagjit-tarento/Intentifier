@@ -1,0 +1,51 @@
+# Arg schema SSOT draft (INIT-INTENTIFIER-006).
+# Canon: docs/specification/product/INIT-INTENTIFIER-006.md + 03-data-contracts.md §7.
+# Promote to data/arg_schemas.yaml in W1.
+#
+version: 1
+intents:
+  navigate_direct:
+    cara_action: navigation.navigate
+    args:
+      destination:
+        type: place
+        required: true
+      origin:
+        type: place
+        required: false
+        omit: true
+    constraints: []
+  distance:
+    cara_action: navigation.distance
+    args:
+      destination:
+        type: place
+        required: true
+      origin:
+        type: place
+        required: false
+      mode:
+        type: enum
+        required: false
+        values:
+          - drive
+          - walk
+          - cycle
+          - transit
+    constraints: []
+  set_reminder:
+    cara_action: reminders.set
+    args:
+      task:
+        type: text
+        required: true
+      time:
+        type: clock_or_datetime
+        required: false
+      delay:
+        type: duration
+        required: false
+    constraints:
+      - xor:
+          - time
+          - delay

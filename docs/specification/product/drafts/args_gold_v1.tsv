@@ -1,0 +1,61 @@
+utterance	intent_id	args_json	missing_required
+Navigate me to Marina Beach	navigate_direct	{"destination":"Marina Beach"}	
+Take me to the airport	navigate_direct	{"destination":"the airport"}	
+Can you please navigate me to the Visakhapatnam Steel Plant?	navigate_direct	{"destination":"the Visakhapatnam Steel Plant"}	
+Navigate me to office.	navigate_direct	{"destination":"office"}	
+Can you navigate me to Burger King?	navigate_direct	{"destination":"Burger King"}	
+Start navigation to Madhavan Park	navigate_direct	{"destination":"Madhavan Park"}	
+Take me to Phoenix Mall Whitefield	navigate_direct	{"destination":"Phoenix Mall Whitefield"}	
+Navigate to Kempegowda International Airport	navigate_direct	{"destination":"Kempegowda International Airport"}	
+Please take me to Cubbon Park	navigate_direct	{"destination":"Cubbon Park"}	
+Drive me to Indiranagar	navigate_direct	{"destination":"Indiranagar"}	
+Navigate me to the hotel called Ninamma in Gangtok, Sikkim	navigate_direct	{"destination":"the hotel called Ninamma in Gangtok, Sikkim"}	
+Take me to my favorite restaurant	navigate_direct	{"destination":"my favorite restaurant"}	
+Can you navigate me to UB City?	navigate_direct	{"destination":"UB City"}	
+Navigate to Lalbagh Botanical Garden	navigate_direct	{"destination":"Lalbagh Botanical Garden"}	
+Please navigate me home	navigate_direct	{"destination":"home"}	
+Take me there	navigate_direct	{}	destination
+Start navigation	navigate_direct	{}	destination
+Navigate me	navigate_direct	{}	destination
+Can you navigate?	navigate_direct	{}	destination
+Take me somewhere nice	navigate_direct	{"destination":"somewhere nice"}	
+How far is Lal Bagh from here?	distance	{"destination":"Lal Bagh"}	
+How far is Mysore from here?	distance	{"destination":"Mysore"}	
+What is the distance from Bangalore to Chennai?	distance	{"destination":"Chennai","origin":"Bangalore"}	
+How long would it take me to reach Nandi Hills?	distance	{"destination":"Nandi Hills"}	
+How long will it take to reach Kempegowda International Airport?	distance	{"destination":"Kempegowda International Airport"}	
+How many kilometers is it to my office from here?	distance	{"destination":"my office"}	
+How long would it take to cycle to Cubbon Park?	distance	{"destination":"Cubbon Park","mode":"cycle"}	
+How long will it take to get to Phoenix Mall?	distance	{"destination":"Phoenix Mall"}	
+Distance to the airport	distance	{"destination":"the airport"}	
+How far is Indiranagar from Koramangala?	distance	{"destination":"Indiranagar","origin":"Koramangala"}	
+What's the driving distance to Mysore?	distance	{"destination":"Mysore","mode":"drive"}	
+How long to walk to Cubbon Park?	distance	{"destination":"Cubbon Park","mode":"walk"}	
+Transit time to Majestic	distance	{"destination":"Majestic","mode":"transit"}	
+How far from home to office?	distance	{"destination":"office","origin":"home"}	
+ETA to Whitefield	distance	{"destination":"Whitefield"}	
+How far is it?	distance	{}	destination
+What is the distance?	distance	{}	destination
+How long will it take?	distance	{}	destination
+Distance please	distance	{}	destination
+How far is the place from here?	distance	{"destination":"the place"}	
+Can you set another reminder at 7 PM today reminding me to take my medicines?	set_reminder	{"task":"take my medicines","time":"7 PM today"}	
+Remind me to drink some water.	set_reminder	{"task":"drink some water"}	time;delay
+Can you set up a reminder after 2 minutes to have a coffee?	set_reminder	{"task":"have a coffee","delay":"2 minutes"}	
+Set up a reminder to go off in the next 10 minutes for me to have medicine	set_reminder	{"task":"have medicine","delay":"10 minutes"}	
+Please set one more time-based reminder at 7:00 p.m. today asking me to send a report to my manager.	set_reminder	{"task":"send a report to my manager","time":"7:00 p.m. today"}	
+Set up a reminder in 5 minutes to drink coffee.	set_reminder	{"task":"drink coffee","delay":"5 minutes"}	
+Remind me at 4:30 PM today to call my mom	set_reminder	{"task":"call my mom","time":"4:30 PM today"}	
+Set a reminder for 8 AM tomorrow to pack lunch	set_reminder	{"task":"pack lunch","time":"8 AM tomorrow"}	
+Remind me in 15 minutes to stretch	set_reminder	{"task":"stretch","delay":"15 minutes"}	
+Can you remind me at noon to take a break?	set_reminder	{"task":"take a break","time":"noon"}	
+Set reminder after 1 hour to check email	set_reminder	{"task":"check email","delay":"1 hour"}	
+Remind me tonight at 9 PM to charge my phone	set_reminder	{"task":"charge my phone","time":"9 PM"}	
+Set a reminder to buy milk	set_reminder	{"task":"buy milk"}	time;delay
+Remind me	set_reminder	{}	task;time;delay
+Set a reminder at 6 PM	set_reminder	{"time":"6 PM"}	task
+Remind me in 3 minutes	set_reminder	{"delay":"3 minutes"}	task
+Set a reminder at 5 PM in 10 minutes to call John	set_reminder	{"task":"call John"}	time;delay
+Remind me at 7 PM after 2 minutes to take medicine	set_reminder	{"task":"take medicine"}	time;delay
+Can you set a reminder for tomorrow morning to water the plants?	set_reminder	{"task":"water the plants","time":"tomorrow morning"}	
+Remind me in half an hour to leave for the station	set_reminder	{"task":"leave for the station","delay":"half an hour"}	

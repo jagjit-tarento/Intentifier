@@ -1,8 +1,8 @@
 # 03 — Data contracts
 
-Canonical schemas for Intentifier. **Runtime (INIT-INTENTIFIER-003 W1+):** schema **version 2** only (`capabilities → intents`). Flat v1 banks are **rejected**. **Classify (W3+):** hard hierarchy — capability then intent. **Logging (W4+):** `runs.tsv` and Type/Select/Random TUI expose capability + intent. **Latency (INIT-INTENTIFIER-004):** `embed_ms` / `classify_ms` / `total_ms` on `Prediction` (**live** W1+) and `runs.tsv` (**live** W2+; contracts §5c).
+Canonical schemas for Intentifier. **Runtime (INIT-INTENTIFIER-003 W1+):** schema **version 2** only (`capabilities → intents`). Flat v1 banks are **rejected**. **Classify (W3+):** hard hierarchy — capability then intent. **Logging (W4+):** `runs.tsv` and Type/Select/Random TUI expose capability + intent. **Latency (INIT-INTENTIFIER-004):** `embed_ms` / `classify_ms` / `total_ms` on `Prediction` (**live** W1+) and `runs.tsv` (**live** W2+; contracts §5c). **Arg extract (INIT-INTENTIFIER-006):** per-intent arg schemas + `ArgsResult` (**Planned** W1+; contracts §7); `runs.tsv` `args_json` / `missing_required` (**Planned** W3+; §5d).
 
-Draft reference (same content as promoted bank): [`drafts/intents-v2-capabilities.yaml`](drafts/intents-v2-capabilities.yaml).
+Draft references: [`drafts/intents-v2-capabilities.yaml`](drafts/intents-v2-capabilities.yaml) (promoted in INIT-003 W1); [`drafts/arg_schemas_v1.yaml`](drafts/arg_schemas_v1.yaml) + [`drafts/args_gold_v1.tsv`](drafts/args_gold_v1.tsv) (promote in INIT-006 W1).
 
 ---
 
@@ -220,6 +220,19 @@ Column order: **after** `correct` (end of row). Clock: monotonic (`perf_counter`
 
 Library: `Prediction` gains the same three fields (**live** INIT-004 W1+). See [`INIT-INTENTIFIER-004`](INIT-INTENTIFIER-004.md).
 
+### 5d. INIT-006 additions (arg extract) — **Planned** (W3+)
+
+| Column | Description |
+|--------|-------------|
+| `args_json` | JSON object of filled arg name→value strings (compact; escape tabs/newlines in the cell if needed). Empty object `{}` when none filled |
+| `missing_required` | `;`-joined list of missing / unresolved required arg names (empty string when complete) |
+
+Column order: **after** `total_ms` (end of row). Sibling to `Prediction` — extract does **not** alter centroid fields on `Prediction`; library returns `ArgsResult` alongside (see §7).
+
+**Upgrade note:** delete or rename existing `results/runs.tsv` so the new header is written (append-only writer does not rewrite headers).
+
+See [`INIT-INTENTIFIER-006`](INIT-INTENTIFIER-006.md).
+
 ---
 
 ## 6. Centroid computation (normative)
@@ -243,3 +256,106 @@ For capability \(c\) with child intents having example counts \(n_i\) and intent
 then L2-normalize \(\bar{e}_c\). Equivalent to the mean of all child example embeddings when each \(\bar{e}_i\) is the arithmetic mean of its examples.
 
 **Description text is not embedded** into either prototype.
+
+---
+
+## 7. Arg schemas + ArgsResult (INIT-006) — **Planned**
+
+Path (after W1 promote): `data/arg_schemas.yaml` (override later via env if needed). Canon draft: [`drafts/arg_schemas_v1.yaml`](drafts/arg_schemas_v1.yaml).
+
+Arg schemas are **separate** from `intents.yaml`. Classify still uses the intent bank only; extract loads this SSOT by `intent_id`.
+
+### 7a. Arg schema YAML
+
+```yaml
+version: 1
+intents:
+  navigate_direct:
+    cara_action: navigation.navigate
+    args:
+      destination:
+        type: place
+        required: true
+      origin:
+        type: place
+        required: false
+        omit: true
+    constraints: []
+  distance:
+    cara_action: navigation.distance
+    args:
+      destination:
+        type: place
+        required: true
+      origin:
+        type: place
+        required: false
+      mode:
+        type: enum
+        required: false
+        values: [drive, walk, cycle, transit]
+    constraints: []
+  set_reminder:
+    cara_action: reminders.set
+    args:
+      task:
+        type: text
+        required: true
+      time:
+        type: clock_or_datetime
+        required: false
+      delay:
+        type: duration
+        required: false
+    constraints:
+      - xor: [time, delay]
+```
+
+| Field | Type | Required | Notes |
+|-------|------|----------|-------|
+| `version` | int | yes | `1` for INIT-006 |
+| `intents` | map | yes | Keys = intent ids (must exist in bank when used) |
+| `intents.<id>.cara_action` | string | yes | Cara `capability.action` map string — **not** executed in INIT-006 |
+| `intents.<id>.args` | map | yes | Arg definitions |
+| `…args.<name>.type` | string | yes | `place` \| `text` \| `enum` \| `clock_or_datetime` \| `duration` |
+| `…args.<name>.required` | bool | yes | Schema-level required (XOR handled in `constraints`) |
+| `…args.<name>.omit` | bool | no | When true, extractor must not fill this arg |
+| `…args.<name>.values` | string[] | for `enum` | Allowed values |
+| `intents.<id>.constraints` | list | no | e.g. `{xor: [time, delay]}` — exactly one of the named args must be filled |
+
+**XOR rule:** For `xor: [a, b]`, completeness requires exactly one of `a`/`b` filled. If neither or both → both names appear in `missing_required`; conflicting filled values are dropped.
+
+**INIT-006 slice:** only `navigate_direct`, `distance`, `set_reminder` are required in the SSOT. Other bank intents may be absent until a later INIT.
+
+### 7b. ArgsResult (library)
+
+Sibling to `Prediction` — extract does **not** mutate centroid fields.
+
+| Field | Type | Notes |
+|-------|------|-------|
+| `intent_id` | string | Intent the schema was applied for |
+| `cara_action` | string | From schema |
+| `args` | `dict[str, str]` | Filled slots only (string values in v1) |
+| `missing_required` | `list[str]` | Required gaps + unresolved XOR members |
+| `unused_spans` | `list[str]` | Optional; may be empty in v1 |
+
+API: `extract_args(text: str, intent_id: str, schema: …) -> ArgsResult`. Orchestration: classify then extract for predicted intent (`classify_and_extract` or pipeline helper).
+
+### 7c. Args gold fixture
+
+Draft: [`drafts/args_gold_v1.tsv`](drafts/args_gold_v1.tsv). Promote to `tests/fixtures/args_gold.tsv` in W1.
+
+```text
+utterance<TAB>intent_id<TAB>args_json<TAB>missing_required
+Navigate me to Marina Beach	navigate_direct	{"destination":"Marina Beach"}	
+Remind me to drink water	set_reminder	{"task":"drink water"}	time;delay
+```
+
+| Column | Description |
+|--------|-------------|
+| `utterance` | Probe string |
+| `intent_id` | Gold intent (extractor is given this id — gold does not re-test classify) |
+| `args_json` | Expected filled args as JSON object |
+| `missing_required` | `;`-joined expected missing names (empty if complete) |
+
+~20 rows per slice intent. S2: **all** rows must pass unit extract.

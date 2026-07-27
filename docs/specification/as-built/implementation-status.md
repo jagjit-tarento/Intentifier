@@ -26,6 +26,10 @@
 | TUI Type / Select / Random show timings | **Done** | INIT-004 W3 |
 | Batch rows carry timing columns | **Done** | INIT-004 W2 (shared append; W4 scrub) |
 | TUI runtime session (preload embedder + artifacts) | **Done** | INIT-005 W1–W5 |
+| Arg schema SSOT + loaders (3-intent slice) | **Planned** | INIT-006 W1 |
+| Rule `extract_args` → `ArgsResult` + gold | **Planned** | INIT-006 W2 |
+| `classify_and_extract` + `runs.tsv` args columns | **Planned** | INIT-006 W3 |
+| TUI Type / Select / Random show args + missing | **Planned** | INIT-006 W4 |
 
 ## Verification matrix
 
@@ -50,10 +54,14 @@
 | `runs.tsv` embed_ms / classify_ms / total_ms | yes | skip-or-pass | INIT-004 W2/W4; live header asserts in batch + TUI verifies |
 | TUI timing display | yes | skip-or-pass | INIT-004 W3/W4; live label asserts in type/select/random verifies |
 | TUI runtime session preload | yes | skip-or-pass | INIT-005 Done; library + Home + screens + live inject (W1–W4); ground-spec W5 |
+| Arg schema load (slice) | Planned | n/a | INIT-006 W1 |
+| Rule extract vs gold | Planned | n/a | INIT-006 W2 |
+| classify→extract + TSV args cols | Planned | Planned | INIT-006 W3 |
+| TUI args + missing display | Planned | Planned | INIT-006 W4 |
 
 ## Testing harness
 
-Domain: [`INIT-INTENTIFIER-001`](../product/INIT-INTENTIFIER-001.md). Surface: [`INIT-INTENTIFIER-002`](../product/INIT-INTENTIFIER-002.md) (**Done** on `main`). Hierarchy: [`INIT-INTENTIFIER-003`](../product/INIT-INTENTIFIER-003.md) (**Done**). Latency: [`INIT-INTENTIFIER-004`](../product/INIT-INTENTIFIER-004.md) (**Done**). Runtime session: [`INIT-INTENTIFIER-005`](../product/INIT-INTENTIFIER-005.md) (**Done**). Feature map: [`tests/README.md`](../../../tests/README.md).
+Domain: [`INIT-INTENTIFIER-001`](../product/INIT-INTENTIFIER-001.md). Surface: [`INIT-INTENTIFIER-002`](../product/INIT-INTENTIFIER-002.md) (**Done** on `main`). Hierarchy: [`INIT-INTENTIFIER-003`](../product/INIT-INTENTIFIER-003.md) (**Done**). Latency: [`INIT-INTENTIFIER-004`](../product/INIT-INTENTIFIER-004.md) (**Done**). Runtime session: [`INIT-INTENTIFIER-005`](../product/INIT-INTENTIFIER-005.md) (**Done**). Arg extract: [`INIT-INTENTIFIER-006`](../product/INIT-INTENTIFIER-006.md) (**Accepted** W0; runtime Planned). Feature map: [`tests/README.md`](../../../tests/README.md).
 
 | Item | Value |
 |------|-------|
@@ -62,7 +70,8 @@ Domain: [`INIT-INTENTIFIER-001`](../product/INIT-INTENTIFIER-001.md). Surface: [
 | Live verify | `poetry run python -m tests.verify.verify_all` — no CliRunner; TUI Pilot + domain library |
 | Overlap policy | Domain units: FakeEmbedder / gold / summary math; TUI: Pilot + mocked domain; no cosine/summary-formula re-assert in TUI verify |
 | Classify | `intentifier.classify.classify` — capability then intent; top-k=3 each; mismatch refuse; `embed_ms` / `classify_ms` / `total_ms`; optional `bundle=` (INIT-005 W1) |
-| Shared pipeline | `intentifier.pipeline.classify_and_log` |
+| Shared pipeline | `intentifier.pipeline.classify_and_log` (INIT-006: + `classify_and_extract` / args TSV — Planned) |
+| Arg extract | Planned — `extract_args` + `ArgsResult` (INIT-006 W1–W2); schemas draft in `docs/specification/product/drafts/` |
 | Batch | `run_batch` + optional `on_progress`; optional gold; `summary_<run_id>.tsv` |
 | Probe helpers | `intentifier.probes.pick_by_index` / `pick_random` |
 | Entrypoint | `intentifier` → Textual `IntentifierApp(preload=True)` |
@@ -90,3 +99,8 @@ Domain: [`INIT-INTENTIFIER-001`](../product/INIT-INTENTIFIER-001.md). Surface: [
 | Separate timing log file / OTel | Out of INIT-004 — timings live on `runs.tsv` only |
 | Absolute latency SLOs in CI | Out of INIT-004 |
 | Hot-reload embedder without TUI restart | Out of INIT-005 v1 — change `.env`, re-precompute, restart |
+| Live Cara tool execute / HTTP adapter | Out of INIT-006 — extract frame first |
+| LLM slot-fill (Option D) | Deferred past INIT-006 — hard free-text slots later |
+| Arg schemas for full intent bank | Out of INIT-006 — three-intent slice only |
+| Ask-for-missing → merge → re-check dialogue | Out of INIT-006 — post-slice UX |
+| Pipe-delimited Cara formatter that invokes tools | Deferred until extract + missing-required solid |
