@@ -1,78 +1,52 @@
-# Feasibility report — INIT-INTENTIFIER-006 (W0 / initiative)
+# Feasibility report — INIT-INTENTIFIER-006 (W1)
 
 | Field | Value |
 |-------|-------|
 | Initiative | INIT-INTENTIFIER-006 |
-| Spec | [docs/specification/product/INIT-INTENTIFIER-006.md](../product/INIT-INTENTIFIER-006.md) |
+| Spec | [docs/specification/product/INIT-INTENTIFIER-006.md](../product/INIT-INTENTIFIER-006.md) (wave **W1**) |
 | Repo | Intentifier |
 | Date | 2026-07-27 |
-| Review scope | **Whole INIT** after W0 Spec Accept — arg schemas + rule extract + missing-required + TSV/TUI for three-intent slice. **Not** Cara execute, LLM slots, full-bank schemas |
-| Canon | INIT locked decisions; contracts §7 / §5d; ADR-005; drafts `arg_schemas_v1.yaml` + `args_gold_v1.tsv` |
-| Prior | INIT-005 Done — RuntimeSession preload; classify/pipeline/TUI stable |
+| Branch | `feature/INIT-INTENTIFIER-006-w0-spec` @ `6b59a4d` (W1 not cut yet) |
+| Review scope | **W1 only** — promote `data/arg_schemas.yaml`; schema load/validate; `ArgsResult` + cara map; units. **Not** `extract_args`, gold suite, TSV, TUI, Cara execute |
+| Canon | INIT W1 row; S1; Locked “Schema home / ArgsResult / Slice intents”; contracts §7a–b; [Implementation-Plan](Implementation-Plan-INIT-INTENTIFIER-006.md) Phase W1; ADR-005 |
+| Prior | W0 Done — Spec Accepted, drafts, ADR-005, contracts §7 @ `6b59a4d` |
 
 ## Summary
 
-**INIT-006 is buildable** as a thin vertical slice on top of existing classify. No blocking unknowns: schema YAML + `ArgsResult` are standard loaders; place/time/delay/task extractors for the three intents are rule-feasible against the committed gold draft; TSV/TUI follow prior INIT-003/004 patterns. **0 Critical.** Main locks: (1) gold is extract-only (given `intent_id`, not re-test classify); (2) XOR conflict → both names in `missing_required`; (3) no Cara execute this INIT; (4) all ~60 gold rows must pass (S2). Expand Implementation-Plan phases before each wave’s `/pre-implement`.
+**W1 is buildable** as a thin loader/types wave with no HF and no classify changes. Draft SSOT already parses; PyYAML and `IntentBank.load` are proven patterns to mirror; Implementation-Plan Phase W1 has TASK/FILE/TEST ready for `/pre-implement`. **0 Critical.** Main locks before coding: (1) cut `feature/INIT-INTENTIFIER-006-w1-arg-schema` from W0 tip; (2) whether load **must** cross-check intent ids against `data/intents.yaml` in W1 or only self-validate the arg YAML; (3) default path constant vs `ARG_SCHEMAS_PATH` in Settings (contracts allow “later”).
 
-**Findings:** 8 total (0 Critical, 3 Should fix, 1 Verify, 4 Gap)
+**Findings:** 9 total (0 Critical, 3 Should fix, 1 Verify, 5 Gap)
 
 ## Baseline snapshot (F1)
 
 | Area | Current state | Evidence |
 |------|---------------|----------|
-| Classify / Prediction | Live hierarchy + latency + session reuse | `classify.py`; INIT-005 Done |
-| Arg extract | **Absent** | no `ArgsResult` / `extract_args` |
-| Arg schema SSOT | Draft only (W0) | `drafts/arg_schemas_v1.yaml` |
-| Args gold | Draft ~60 rows (W0) | `drafts/args_gold_v1.tsv` |
-| `runs.tsv` | Through INIT-004 latency cols | contracts §5a–c |
-| TUI | Type/Select/Random show capability/intent/timings | screens + Pilot |
-| As-built | INIT-006 rows **Planned** | `implementation-status.md` |
-| ADR-005 | Accepted (W0) | `ADR-005-constrained-arg-extract.md` |
+| Unit tests | 89 collected | `pytest --collect-only -q` |
+| Live verify | 8 scripts in `verify_all.REGISTERED` | `tests/verify/verify_all.py` L8–16 |
+| As-built product | Arg schema loaders **Planned** (W1); extract/TSV/TUI Planned W2–W4 | `implementation-status.md` L29–32 |
+| As-built matrix | Arg schema load Planned / n/a | L57 |
+| Arg extract code | **Absent** — no `intentifier/args/`, no `ArgsResult`, no `data/arg_schemas.yaml` | `rg` empty; `data/` has intents+sentences only |
+| Draft SSOT | Present; `version: 1`; 3 intents; parses | `drafts/arg_schemas_v1.yaml`; `yaml.safe_load` OK |
+| Bank membership | Slice intents exist in live bank | `data/intents.yaml` L10, L39, L170 |
+| YAML dep | `pyyaml` in Poetry | `pyproject.toml` |
+| Loader pattern | `IntentBank.load` + `IntentDataError` + `ID_RE` | `src/intentifier/data/intents.py` |
+| Settings paths | `INTENTS_PATH` / `SENTENCES_PATH` only — no arg schema path | `config.py` L75–76 |
+| Plan W1 | TASK/FILE/TEST expanded | Implementation-Plan L73–109 |
+| AGENTS Active INIT | INIT-006 Accepted W0; runtime Planned | `AGENTS.md` |
+| Branch tip | W0 Done; W1 not cut | `feature/INIT-INTENTIFIER-006-w0-spec` @ `6b59a4d` |
 
-## Four-lane triage
+## Traceability matrix (W1)
 
-| Lane | Finding | Blocks merge? |
-|------|---------|---------------|
-| **Product** | Path C locked: classify → schema extract → missing gate; tools deferred | No |
-| **Engineering** | Loaders + rules + TSV/TUI match prior wave patterns | No |
-| **Domain** | Three intents; gold draft covers complete + missing + XOR conflict | No — W2 owns extractor fidelity |
-| **Impact** | Local library/TUI only; no Cara HTTP contract this INIT | No |
-
-## Technical feasibility
-
-### Schema load (W1)
-
-YAML `version: 1` + three intents with `cara_action`, args, XOR constraint. Validation mirrors intent-bank loaders (`[a-z][a-z0-9_]*` ids, required fields). Promote draft → `data/arg_schemas.yaml`. **Feasible.**
-
-### Rule extract (W2)
-
-| Intent | Extract approach | Risk |
-|--------|------------------|------|
-| `navigate_direct` | Patterns after navigate/take me to/… → `destination`; never fill `origin` | Vague “there” → missing or weak destination — gold encodes expected |
-| `distance` | “how far/long… to X”, “from A to B”, optional mode words | Ambiguous “how far is it?” → missing `destination` (gold) |
-| `set_reminder` | Task phrases + clock (`7 PM`, `noon`) vs delay (`in 5 minutes`); XOR | Dual time+delay utterances → both missing (locked) |
-
-Messy free-text tasks / song titles are **out of slice**; Option D (LLM) deferred. **Feasible** if W2 iterates rules until all gold rows pass.
-
-### Pipeline + TSV (W3)
-
-`classify_and_extract` = existing classify + `extract_args` on predicted intent. Append `args_json` / `missing_required` after `total_ms`. Units with FakeEmbedder or inject `intent_id`. **Feasible.**
-
-### TUI (W4)
-
-Extend Type/Select/Random result panes (Pilot + mocked extract). Batch: log columns only. **Feasible.**
-
-## Traceability matrix
-
-| Spec ref | Spec claim | Evidence path | Unit | Verify | Status |
-|----------|------------|---------------|------|--------|--------|
-| S1 / W1 | Schema loads 3 intents | promote + loader | yes | — | **Planned** |
-| S2 / W2 | extract matches all gold | `args_gold.tsv` | yes | — | **Planned** |
-| S3 / W3 | classify→extract, no math change | pipeline helper | FakeEmbedder | optional | **Planned** |
-| S4 / W3 | TSV args cols | `append_run` | yes | optional header | **Planned** |
-| S5 / W4 | TUI display | screens | Pilot | skip-or-pass | **Planned** |
-| S6 / W5 | Gate + as-built Done | close-out | — | `verify_all` | **Planned** |
-| Cara execute | Out of INIT | Deferred | — | — | **out of scope** |
+| Spec ref / wave | Spec claim | Code / docs evidence | Unit | Verify | Status |
+|-----------------|------------|----------------------|------|--------|--------|
+| S1 / W1 | Promote + load SSOT for 3 intents with `cara_action` + required/optional/XOR | Draft only; no `data/arg_schemas.yaml`; no loader | Planned `test_arg_schema.py` | — (spec: none) | **gap** — W1 work |
+| S1 / ArgsResult | Frozen sibling type with intent_id, cara_action, args, missing_required, unused_spans | Not in `src/` | Planned types.py | — | **gap** — W1 work |
+| S1 / cara map | `cara_action` on schema (`navigation.navigate`, etc.) | Draft YAML has strings; no runtime map API | via schema load | — | **gap** — load exposes field |
+| Contracts §7a | `version: 1`; enum `values`; XOR constraint shape | Draft matches; loader absent | reject bad cases | — | **partial** — draft aligned |
+| Contracts §7a | Intent ids “must exist in bank when used” | No loader yet; plan does not require bank join in W1 | ? | — | **assumption** — lock SF2 |
+| W1 out of scope | No extract_args / TSV / TUI | Correctly absent | — | — | **aligned** |
+| S2–S5 | Extract, pipeline, TUI | Later waves | — | — | **out of W1** |
+| Overlap | No cosine re-assert | N/A for schema units | schema only | none | **aligned** |
 
 ## Findings by severity
 
@@ -84,59 +58,83 @@ _None._
 
 | ID | Check | Finding | Evidence |
 |----|-------|---------|----------|
-| SF1 | F10 | **Gold is extract-oracle only** — rows supply `intent_id`; W2 must not require classify accuracy for S2. Pipeline S3 may use inject/FakeEmbedder. | INIT S2; contracts §7c |
-| SF2 | F10 | **XOR lock:** neither or both → `missing_required` includes both `time` and `delay`; drop conflicting fills. Codify in extractor + gold. | INIT locked; contracts §7a |
-| SF3 | F4 | **Per-wave plan expand** before coding W1–W5 — Implementation-Plan carries TASK/FILE/TEST; re-run `/pre-implement` each wave. | delivery-model waves |
+| SF1 | F2 / F11 | **Cut W1 branch** `feature/INIT-INTENTIFIER-006-w1-arg-schema` from W0 tip `6b59a4d` (after merge to main, or stack on W0). Plan already names branch. | INIT L91; Implementation-Plan L77; WorkManifest W1 `status: next` |
+| SF2 | F10 | **Lock bank cross-check for W1.** Contracts §7a: intent ids “must exist in bank when used.” Recommend **(A)** W1 self-validates arg YAML only (ids present in schema file; types/XOR shape); optional unit that the three slice ids exist in `data/intents.yaml` without coupling loader to `IntentBank.load` on every call — **or (B)** `load_arg_schemas` requires `IntentBank` and rejects unknown ids. Prefer **A** to keep W1 thin; defer hard join to W2/W3 if needed. | contracts §7a L317; plan TASK-W1-03 (no bank mention) |
+| SF3 | F10 | **Lock default path.** Contracts: path `data/arg_schemas.yaml`, “override later via env if needed.” Recommend W1: `load_arg_schemas(path: Path \| None = None)` defaulting to `Path("data/arg_schemas.yaml")` — **no** `ARG_SCHEMAS_PATH` / Settings change unless product wants it now. | contracts §7 L264; `config.py` has no arg path |
 
 ### Verify
 
 | ID | Check | Finding | Evidence |
 |----|-------|---------|----------|
-| V1 | F3 / F8 | No new HF-heavy verify required for S1–S2. Optional Type smoke for args columns/display under `VERIFY_HF`. Gate remains `make check && make test && verify_all`. | INIT unit/verify table |
+| V1 | F3 / F8 | **No new verify script for W1.** Spec unit focus only; gate = `make check && make test && VERIFY_HF=0 verify_all` (regression). Do not register arg-schema live verify. | INIT W1 row L96; unit/verify table L106; as-built matrix L57 `live-verified=n/a` |
 
 ### Gap
 
 | ID | Check | Finding | Evidence |
 |----|-------|---------|----------|
-| G1 | F9 | Rule extract may miss edge paraphrases in gold until W2 iterates — budget rule tuning in W2, not W1. | gold draft |
-| G2 | F10 | `unused_spans` may stay empty v1 — do not block S-criteria on non-empty spans. | INIT ArgsResult |
-| G3 | F10 | Cara `cara_action` strings are map-only placeholders — confirm with Cara owners before a later execute INIT. | schema draft |
-| G4 | F7 | Do not re-assert cosine/hierarchy/timing in new units/verifies. | INIT overlap rule |
+| G1 | F4 | No `tests/unit/test_arg_schema.py` yet — expected; plan FILE-W1-05. Cover happy promote path + reject: bad version, missing `cara_action`, enum without `values`, XOR naming unknown args, empty intents. | Implementation-Plan FILE-W1-05; contracts §7a |
+| G2 | F5 | As-built harness line still says “Arg extract Planned — … (INIT-006 W1–W2)” — after W1, split wording: schema load **Done**, extract still Planned W2. | as-built L74 vs L29 |
+| G3 | F6 | `tests/README.md` feature map row “Arg schema load (slice) \| Planned W1” — flip to unit file name in W1 PR. | tests/README.md |
+| G4 | F9 | Cara `cara_action` strings are map-only placeholders — no Cara contract files in this repo; W1 only stores/exposes strings. | ADR-005; draft YAML |
+| G5 | F7 | Overlap risk **none** for W1 — schema units must not call classify/embed/HF. | INIT overlap L112 |
 
-## Impact surface
+## Impact surface (W1)
 
-| Wave | Likely files/modules | Test touch |
-|------|----------------------|------------|
-| W0 | Spec, contracts, ADR, drafts, router docs | docs only |
-| W1 | `intentifier/args/` (or `schema.py`); `data/arg_schemas.yaml` | `test_arg_schema.py` |
-| W2 | extractors per intent; `extract_args` | `test_extract_*.py` + gold |
-| W3 | `pipeline.py` / logging_tsv | pipeline + TSV units |
-| W4 | TUI Type/Select/Random | Pilot |
-| W5 | as-built / INIT Done / AGENTS | gate |
+| Wave / area | Likely files/modules | Test touch |
+|-------------|----------------------|------------|
+| Promote SSOT | `data/arg_schemas.yaml` ← draft copy | — |
+| Types | `src/intentifier/args/types.py` — `ArgsResult` | import smoke |
+| Loader | `src/intentifier/args/schema.py` — load/validate | `test_arg_schema.py` |
+| Package | `src/intentifier/args/__init__.py` | — |
+| Docs | INIT W1 Done; as-built schema Done; tests README | — |
+| Out of W1 | `extract.py`, gold promote, pipeline, TSV, TUI, Settings env | — |
 
 ## Risks & assumptions
 
 | ID | Risk / assumption | Mitigation |
 |----|-------------------|------------|
-| R1 | Gold expectations too strict for v1 rules | Adjust gold **or** rules in W2 with INIT revision note; keep S2 = all rows |
-| R2 | Scope creep into Cara execute | ADR-005 + Deferred; refuse tool PRs in this INIT |
-| R3 | Wrong predicted intent → wrong schema | Document cascade; S2 tests given-intent only |
-| A1 | Three-intent slice sufficient for decision-frame proof | Expand later INIT |
-| A2 | String-valued args enough for v1 | Typed parsing later if Cara needs |
+| R1 | Scope creep into `extract_args` under “cara map” | Plan Out of W1; expose `cara_action` via loaded schema only |
+| R2 | W0 not on `main` yet | Stack W1 on `6b59a4d` or merge W0 first |
+| R3 | Over-validating enum/XOR at load vs extract time | Load: shape + known constraint keys; completeness XOR is extract (W2) |
+| A1 | PyYAML + dataclass pattern from IntentBank is sufficient | Mirror `IntentDataError` → `ArgSchemaError` |
+| A2 | `ArgsResult` in W1 without extract is OK | Type landed early; extract fills it in W2 |
+| A3 | Draft YAML is promote-as-is | Already matches contracts example |
 
-## Recommended wave order
+## Recommended spec edits
 
-W0 (this PR) → W1 loaders → W2 extract/gold → W3 pipeline/TSV → W4 TUI → W5 ground-spec.
+- None **blocking** for W1 merge of code.
+- Optional INIT/plan note if SF2=A: “W1 validates arg SSOT self-consistency; bank membership of slice ids asserted in unit against `data/intents.yaml` without runtime IntentBank dependency.”
+- Optional contracts footnote: `ARG_SCHEMAS_PATH` deferred past W1.
 
-## Open questions (locked for W0)
+## PM questions
 
-| Question | Lock |
-|----------|------|
-| Gold pass bar | **All** fixture rows |
-| LLM extract | **No** this INIT |
-| Cara execute | **No** this INIT |
-| `unused_spans` | Optional empty OK for S-criteria |
+### Blocking
+
+_None for W1 start — proceed with documented defaults below if unanswered._
+
+### Defer
+
+1. **Bank cross-check (SF2):** Prefer **(A)** self-validate arg YAML + unit assert three slice ids ∈ `data/intents.yaml`, or **(B)** hard `IntentBank` join in loader?
+2. **Settings path (SF3):** Keep default `Path("data/arg_schemas.yaml")` with optional `path=` arg only, or add `ARG_SCHEMAS_PATH` to `.env` / Settings in W1?
+3. **W0 merge:** Cut W1 from stacked W0 tip now, or wait until `feature/INIT-INTENTIFIER-006-w0-spec` merges to `main`?
+
+## Check summary
+
+| Check | Status | Findings |
+|-------|--------|----------|
+| F1 Baseline snapshot | PASS | 89 units; 8 verifies; draft present; code gap expected |
+| F2 Spec → service map | PASS | Maps to new `intentifier/args/` (planned); SF1 branch cut |
+| F3 Spec → verify map | PASS | W1 claims no verify — V1 |
+| F4 Spec → unit map | PASS | Planned `test_arg_schema.py`; G1 cases listed |
+| F5 As-built drift | PASS | Planned rows correct; G2 harness wording at W1 close |
+| F6 Docs drift | PASS | Feature map Planned; G3 flip in W1 PR |
+| F7 Overlap risk | PASS | G5 — schema units only |
+| F8 CI vs live boundary | PASS | Local Makefile only; no new CI |
+| F9 Cross-service touch | PASS | Cara map strings only; G4 |
+| F10 Assumptions | FAIL→flags | SF2 bank join; SF3 path env — locked recommend A / no Settings |
+| F11 Effort drivers | PASS | Thin promote+loader; SF1 branch; low complexity |
+| F12 PM questions | PASS | 3 Defer; 0 Blocking |
 
 ## Verdict
 
-**Buildable — proceed.** Merge W0 Spec; run `/spec-implementation-plan` (plan file present); start W1 with `/pre-implement` after W0 lands.
+**Buildable — proceed to `/pre-implement` W1** with defaults: SF2=A (self-validate + unit bank membership), SF3=no Settings yet, branch from W0 tip `6b59a4d`.

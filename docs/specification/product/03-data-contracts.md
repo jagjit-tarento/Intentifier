@@ -259,9 +259,9 @@ then L2-normalize \(\bar{e}_c\). Equivalent to the mean of all child example emb
 
 ---
 
-## 7. Arg schemas + ArgsResult (INIT-006) — **Planned**
+## 7. Arg schemas + ArgsResult (INIT-006) — schema load **live** (W1+); extract **Planned** (W2+)
 
-Path (after W1 promote): `data/arg_schemas.yaml` (override later via env if needed). Canon draft: [`drafts/arg_schemas_v1.yaml`](drafts/arg_schemas_v1.yaml).
+Path: `data/arg_schemas.yaml` (override later via env if needed). Canon draft: [`drafts/arg_schemas_v1.yaml`](drafts/arg_schemas_v1.yaml). Library: `intentifier.args.load_arg_schemas` / `ArgsResult`.
 
 Arg schemas are **separate** from `intents.yaml`. Classify still uses the intent bank only; extract loads this SSOT by `intent_id`.
 

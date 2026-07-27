@@ -3,7 +3,7 @@
 | Field | Value |
 |-------|-------|
 | **Initiative** | `INIT-INTENTIFIER-006` |
-| **Status** | **Accepted** — W0 Spec Accepted; runtime Planned W1–W5 |
+| **Status** | **Accepted** — W0 Spec Accepted; W1 Done; runtime Planned W2–W5 |
 | **delivery_model** | `waves` |
 | **Depends on** | [`INIT-INTENTIFIER-005`](INIT-INTENTIFIER-005.md) (**Done** — RuntimeSession preload) |
 | **Board** | One issue per wave after Spec acceptance |
@@ -93,7 +93,7 @@ One PR per wave. Branch: `feature/INIT-INTENTIFIER-006-w<N>-<slug>`.
 | Wave | Verify focus | Unit focus | Target |
 |------|--------------|------------|--------|
 | **W0** | Docs gate | none (docs) | **Done (this wave)** — INIT Accepted; contracts §7; ADR-005; draft schemas + gold; as-built Planned; README / AGENTS / profile Active INIT |
-| **W1** | — | Schema load + `ArgsResult` + cara map | **Planned** — promote `data/arg_schemas.yaml`; loaders; units prove validation for 3 intents |
+| **W1** | — | Schema load + `ArgsResult` + cara map | **Done (this wave)** — promote `data/arg_schemas.yaml`; `intentifier.args` loaders; units prove validation for 3 intents |
 | **W2** | — | Rule extract vs gold | **Planned** — `extract_args` for slice; gold suite all rows |
 | **W3** | optional Type smoke | FakeEmbedder / inject intent | **Planned** — `classify_and_extract` / pipeline hook; `runs.tsv` `args_json` + `missing_required` |
 | **W4** | skip-or-pass Type | Pilot + mocked extract | **Planned** — Type / Select / Random show args + missing |
@@ -117,7 +117,7 @@ One PR per wave. Branch: `feature/INIT-INTENTIFIER-006-w<N>-<slug>`.
 
 | ID | Criterion | Status |
 |----|-----------|--------|
-| S1 | Arg schema SSOT loads for the 3 slice intents with `cara_action` + required/optional/XOR rules | Planned W1 |
+| S1 | Arg schema SSOT loads for the 3 slice intents with `cara_action` + required/optional/XOR rules | **Met** — `load_arg_schemas` + `tests/unit/test_arg_schema.py` |
 | S2 | `extract_args` returns `ArgsResult` matching gold suite (**all** fixture rows) | Planned W2 |
 | S3 | Library path classify → extract without changing hierarchy math | Planned W3 |
 | S4 | `runs.tsv` logs `args_json` + `missing_required` | Planned W3 |
@@ -169,3 +169,4 @@ Spec ↔ as-built ↔ `tests/README.md` aligned for S1–S6. Arg extract closed 
 | Ver | Date | Notes |
 |-----|------|-------|
 | 0.1 | 2026-07-27 | **W0 Accepted** — arg schemas + extract + missing-required INIT; waves W1–W5 Planned; ADR-005 Accepted; contracts §7; draft SSOT |
+| 0.2 | 2026-07-27 | **W1 Done** — `data/arg_schemas.yaml` promoted; `ArgsResult` + `load_arg_schemas`; S1 Met |
