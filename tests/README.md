@@ -71,7 +71,7 @@ poetry run python -m tests.verify.verify_all
 | Gold → capability | `test_batch_summary.py` (`expected_capability`) | — | none (INIT-003 W5) |
 | Arg schema load (slice) | `test_arg_schema.py` | — | none (INIT-006 W1) |
 | Rule extract vs args gold | `test_extract_args.py` | — | none (INIT-006 W2; no HF) |
-| classify→extract + TSV args cols | Planned W3 | Planned optional Type smoke | do not re-assert cosine (INIT-006) |
+| classify→extract + TSV args cols | `test_pipeline.py`, `test_logging_tsv.py`, `test_batch_summary.py` | Planned optional Type smoke (W4 header) | do not re-assert cosine (INIT-006 W3) |
 | TUI args + missing display | Planned W4 Pilot | Planned skip-or-pass Type | INIT-006 |
 
 ## Verify inventory

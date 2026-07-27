@@ -1,10 +1,10 @@
 ---
-goal: INIT-INTENTIFIER-006 — W2 Done; W3 next (pipeline + TSV)
+goal: INIT-INTENTIFIER-006 — W3 classify_and_extract + runs.tsv args
 initiative: INIT-INTENTIFIER-006
 status: Active
 date_created: 2026-07-27
 updated: 2026-07-27
-active_wave: W3
+active_wave: W4
 source_spec: docs/specification/product/INIT-INTENTIFIER-006.md
 feasibility_report: docs/specification/reports/Feasibility-Report-INIT-INTENTIFIER-006.md
 adr: docs/specification/adr/ADR-005-constrained-arg-extract.md
@@ -12,35 +12,33 @@ adr: docs/specification/adr/ADR-005-constrained-arg-extract.md
 
 # Implementation plan — INIT-INTENTIFIER-006
 
-**Product lock:** W0–W2 **Done**. **W3 next** — `classify_and_extract` + `runs.tsv` args columns.
+**Product lock:** W0–W3 **Done**. **Next:** W4 TUI args + missing display. Cara **out of INIT**.
 
-**Active slice:** **W3** — pipeline + TSV (expand at `/pre-implement`).
+**Active slice:** **W4** — TUI result pane (S5). W3 (S3–S4) closed this wave.
 
 | Prior wave | Tip (approx) | Status |
 |------------|--------------|--------|
-| W0 | `6b59a4d` | **Done** — Spec Accepted |
-| W1 | `8677db0` | **Done** — schema loaders + ArgsResult |
-| W2 | (this PR) | **Done** — extract_args + gold 60/60 |
-| W3–W5 | — | Planned stubs |
+| W0 | `6b59a4d` | **Done** |
+| W1 | `8677db0` | **Done** — schema loaders |
+| W2 | `cb9b4b4` | **Done** — extract + gold 60/60 |
+| W3 | (this PR tip) | **Done** — `classify_and_extract` + TSV args |
+| W4–W5 | — | Planned stubs |
 
-### W2 locked decisions (feasibility defaults)
+### W3 locked decisions (feasibility defaults)
 
 | Topic | Decision |
 |-------|----------|
-| Branch | `feature/INIT-INTENTIFIER-006-w2-extract-gold` from W1 tip `8677db0` |
-| API | `extract_args(text: str, intent_id: str, schema: IntentArgSchema \| ArgSchemaBank \| None = None) -> ArgsResult` — if `None`, `load_arg_schemas()`; if bank, `for_intent(intent_id)` |
-| Engine | Deterministic regex/rules only; **no** LLM; **no** classify/embed |
-| Module layout | `extract.py` dispatcher + `rules_navigate.py`, `rules_distance.py`, `rules_reminder.py` |
-| Gold promote | Copy `docs/specification/product/drafts/args_gold_v1.tsv` → `tests/fixtures/args_gold.tsv` |
-| Gold compare (SF3) | `json.loads(args_json) == result.args` (exact strings); `tuple(m for m in missing_required.split(";") if m)` == `result.missing_required` (**gold column order**); `unused_spans` may be `()` |
-| Gold vs rules (G2) | Prefer **(A)** adjust gold + INIT revision note if rule cannot match without ugly special cases; do **not** lower “all rows pass” |
-| XOR | After fill: if xor group has 0 or ≥2 filled → drop those keys from `args`; append group members to `missing_required` in schema/gold order (`time` then `delay`) |
-| Omit | Never fill args with `omit=True` (`navigate_direct.origin`) |
-| Required (non-XOR) | Missing required args appended to `missing_required` after XOR resolution |
-| `cara_action` | Copy from `IntentArgSchema.cara_action` |
-| Unknown intent | `ArgSchemaError` via `for_intent` |
-| Spec wording (G1) | Fix Locked Gold “promote in W1” → “promote in W2” in same PR |
-| Verify | **None** new — regression gate only |
+| Branch | `feature/INIT-INTENTIFIER-006-w3-pipeline-tsv` from W2 tip `cb9b4b4` |
+| TSV columns | Append after `total_ms`: `args_json`, `missing_required` (contracts §5d) |
+| `args_json` | Compact JSON object of filled args (`json.dumps(args, separators=(",", ":"), sort_keys=True)`); `{}` when empty / skipped |
+| `missing_required` | `;`.join of names in schema order; `""` when none / skipped |
+| Non-slice intent (SF3) | **(B)** If `predicted_intent not in SLICE_INTENT_IDS`, **skip** `extract_args`; use empty `ArgsResult` placeholder (`intent_id`, `cara_action=""`, `args={}`, `missing_required=()`) |
+| API (SF4) | Public `classify_and_extract(...) -> tuple[Prediction, ArgsResult]` |
+| `classify_and_log` | Calls `classify_and_extract`, writes TSV including args cols, **returns `Prediction` only** (TUI-compatible) |
+| Batch | After each classify, same extract/skip rule; pass args cols into `append_run` |
+| `append_run` | New kwargs `args_json: str = "{}"`, `missing_required: str = ""` (or accept `ArgsResult` and format inside — prefer explicit str kwargs matching other fields) |
+| Hierarchy / timings | **Unchanged** — do not modify `classify.py` math or INIT-004 scopes |
+| Live verify header | **Defer** presence asserts to W4 (units cover S4). No new verify script |
 | Gate | `make check && make test && VERIFY_HF=0 poetry run python -m tests.verify.verify_all` |
 
 ---
@@ -49,138 +47,131 @@ adr: docs/specification/adr/ADR-005-constrained-arg-extract.md
 
 | ID | Source | Summary | Feasibility | Wave |
 |----|--------|---------|-------------|------|
-| REQ-W0-* / REQ-W1-* | Spec | Spec + schema loaders | — | **Done** |
-| REQ-W2-01 | S2 / SF2 | Cut W2 branch from `8677db0` | SF2 | W2 |
-| REQ-W2-02 | S2 | Promote `tests/fixtures/args_gold.tsv` | — | W2 |
-| REQ-W2-03 | S2 / API | Implement `extract_args` + per-intent rule modules | — | W2 |
-| REQ-W2-04 | XOR / Omit | Enforce omit + XOR drop/missing per locks | Spec L51–52 | W2 |
-| REQ-W2-05 | S2 / SF3 | Parametrized gold suite — **all** rows pass | SF3 | W2 |
-| REQ-W2-06 | G2 | If needed: adjust gold (A) + INIT revision note | G2 | W2 |
-| REQ-W2-07 | G1 / G6 / P9 | INIT W2 Done + S2 Met; as-built extract Done; tests README; fix Gold promote wording | G1/G6 | W2 |
-| REQ-W2-08 | V1 | Regression gate green | V1 | W2 |
-| REQ-W2-09 | Plan | WorkManifest W2 Done; `active_wave` → W3 | SF1 | W2 |
-| REQ-W3-* … | S3–S6 | Pipeline → TUI → close | — | **Stub** |
+| REQ-W0–W2 | Spec | Spec + schema + extract/gold | — | **Done** |
+| REQ-W3-01 | S3 / SF2 | Cut W3 branch from `cb9b4b4` | SF2 | W3 |
+| REQ-W3-02 | S4 / §5d | Extend `TSV_COLUMNS` / `HEADER` / `append_run` with args cols | — | W3 |
+| REQ-W3-03 | S3 / SF4 | Implement `classify_and_extract`; wire `classify_and_log` | SF4 | W3 |
+| REQ-W3-04 | SF3 B | Non-slice → skip extract; empty args TSV fields | SF3 | W3 |
+| REQ-W3-05 | S4 | Batch path writes args cols | — | W3 |
+| REQ-W3-06 | G2 | Update unit + TUI Pilot `append_run` call sites / defaults | G2 | W3 |
+| REQ-W3-07 | S3–S4 | Units: mocked classify→extract + TSV header/row asserts | — | W3 |
+| REQ-W3-08 | G1 / G5 / P9 | INIT W3 Done; S3–S4 Met; contracts §5d live; as-built; tests README | G1/G5 | W3 |
+| REQ-W3-09 | V1 | Regression gate green (no new verify required) | V1 | W3 |
+| REQ-W3-10 | Plan | WorkManifest W3 Done; `active_wave` → W4 | SF1 | W3 |
+| REQ-W4-* … | S5–S6 | TUI display → close | — | **Stub** |
 
 ---
 
 ## 2. Implementation phases
 
-### Phase W0–W1 — **DONE**
+### Phase W0–W2 — **DONE**
 
-W1 tip `8677db0`: `data/arg_schemas.yaml`, `intentifier.args` load/types, `test_arg_schema.py`, S1 Met.
+W2 tip `cb9b4b4`: `extract_args`, rules, gold 60/60, S1–S2 Met.
 
 ---
 
-### Phase W2 — Rule extract + gold (**DONE**)
+### Phase W3 — Pipeline + TSV (**ACTIVE**)
 
-**GOAL-W2:** S2 Met — `extract_args` matches all 60 gold rows.
+**GOAL-W3:** S3–S4 Met — library classify→extract; `runs.tsv` logs `args_json` + `missing_required` for type/select/random/batch paths that use `append_run`. No TUI args UI.
 
-**Branch:** `feature/INIT-INTENTIFIER-006-w2-extract-gold` (from `8677db0`).
+**Branch:** `feature/INIT-INTENTIFIER-006-w3-pipeline-tsv` (from `cb9b4b4`).
 
-| Task | Status |
-|------|--------|
-| TASK-W2-01…12 | **Done** — promote gold; rules; extract_args; 60/60; docs; gate |
+| Task | Description | Done when | Branch |
+|------|-------------|-----------|--------|
+| TASK-W3-01 | Cut branch from W2 tip | HEAD is w3 branch; contains `cb9b4b4` | w3 |
+| TASK-W3-02 | Add `args_json`, `missing_required` to `TSV_COLUMNS` / `HEADER` / `append_run` | Header ends with those cols; kwargs default safe | w3 |
+| TASK-W3-03 | Helper `_empty_args_result(intent_id)` + `_format_args_fields(ArgsResult) -> (args_json, missing_required)` | Unit-testable | w3 |
+| TASK-W3-04 | `classify_and_extract` — classify then extract or skip; return `(Prediction, ArgsResult)` | Importable; does not change classify math | w3 |
+| TASK-W3-05 | `classify_and_log` — use extract path; `append_run` with args cols; return Prediction | Existing TUI call sites still type-check | w3 |
+| TASK-W3-06 | `run_batch` — extract/skip after classify; pass args cols | Batch TSV has new cols | w3 |
+| TASK-W3-07 | Fix Pilot/unit helpers that call `append_run` (add kwargs or rely on defaults) | `make test` green | w3 |
+| TASK-W3-08 | Units: logging header order; pipeline mocked classify returns slice intent → non-empty args; non-slice → `{}` / `""`; batch optional assert | pytest green | w3 |
+| TASK-W3-09 | Docs: INIT W3 Done; S3–S4 Met; contracts §5d **live** + intro; as-built Done rows; tests README; locked non-slice note on INIT | Docs aligned | w3 |
+| TASK-W3-10 | Gate | Commands below green | w3 |
+| TASK-W3-11 | WorkManifest W3 Done; active_wave W4 | Plan updated | w3 |
 
-#### API sketch (TASK-W2-06)
+#### API sketch (TASK-W3-03–05)
 
 ```python
-# intentifier/args/extract.py
-def extract_args(
-    text: str,
-    intent_id: str,
-    schema: IntentArgSchema | ArgSchemaBank | None = None,
-) -> ArgsResult:
-    if schema is None:
-        bank = load_arg_schemas()
-        intent_schema = bank.for_intent(intent_id)
-    elif isinstance(schema, ArgSchemaBank):
-        intent_schema = schema.for_intent(intent_id)
+# pipeline.py
+def classify_and_extract(...) -> tuple[Prediction, ArgsResult]:
+    prediction = classify(...)
+    if prediction.intent_id in SLICE_INTENT_IDS:
+        args_result = extract_args(text, prediction.intent_id)  # or bank from session later
     else:
-        intent_schema = schema
-        if intent_schema.intent_id != intent_id:
-            raise ArgSchemaError(...)
-    filled = _dispatch(intent_id, text, intent_schema)  # dict[str, str]
-    # drop omit keys if any slipped in
-    # apply xor_groups → maybe clear + missing
-    # append other required missing
-    return ArgsResult(
-        intent_id=intent_id,
-        cara_action=intent_schema.cara_action,
-        args=filled,
-        missing_required=tuple(missing),
-        unused_spans=(),
-    )
+        args_result = ArgsResult(
+            intent_id=prediction.intent_id,
+            cara_action="",
+            args={},
+            missing_required=(),
+        )
+    return prediction, args_result
+
+def classify_and_log(...) -> Prediction:
+    prediction, args_result = classify_and_extract(...)
+    args_json, missing = format_args_for_tsv(args_result)
+    append_run(..., total_ms=..., args_json=args_json, missing_required=missing)
+    return prediction
 ```
 
-#### Rule hints (not exhaustive)
+`format_args_for_tsv`:
 
-| Intent | Patterns (start from gold) |
-|--------|----------------------------|
-| `navigate_direct` | `(?i)(?:navigate(?: me)?(?: to)?\|take me to\|drive me to\|start navigation to)\s+(.+)$` — strip trailing punct; refuse bare “there” / empty → missing `destination` |
-| `distance` | `from X to Y` → origin/destination; `how far is X` / `distance to X` / `reach X` / `ETA to X`; mode tokens drive/walk/cycle/transit |
-| `set_reminder` | delay: `in\|after\|in the next N (minutes\|hours\|…)` / `half an hour`; time: clock (`7 PM`, `7:00 p.m.`, `noon`, `tomorrow morning`); task: remainder after stripping time/delay cues; if both time+delay cues → XOR missing |
+- `args_json = json.dumps(args_result.args, separators=(",", ":"), sort_keys=True)`
+- `missing_required = ";".join(args_result.missing_required)`
 
-#### Files (W2)
+#### Files (W3)
 
 | ID | Path | Action |
 |----|------|--------|
-| FILE-W2-01 | `tests/fixtures/args_gold.tsv` | create — promote from draft |
-| FILE-W2-02 | `src/intentifier/args/extract.py` | create — `extract_args` |
-| FILE-W2-03 | `src/intentifier/args/rules_navigate.py` | create |
-| FILE-W2-04 | `src/intentifier/args/rules_distance.py` | create |
-| FILE-W2-05 | `src/intentifier/args/rules_reminder.py` | create |
-| FILE-W2-06 | `src/intentifier/args/__init__.py` | edit — export `extract_args` |
-| FILE-W2-07 | `tests/unit/test_extract_args.py` | create — gold parametrize |
-| FILE-W2-08 | `docs/specification/product/INIT-INTENTIFIER-006.md` | edit — W2 Done; S2 Met; Gold promote wording; rev |
-| FILE-W2-09 | `docs/specification/as-built/implementation-status.md` | edit — extract Done; matrix unit-tested=yes |
-| FILE-W2-10 | `tests/README.md` | edit — feature map `test_extract_args.py` |
-| FILE-W2-11 | `docs/specification/reports/Implementation-Plan-INIT-INTENTIFIER-006.md` | edit — WorkManifest |
-| FILE-W2-12 | `docs/specification/product/drafts/args_gold_v1.tsv` and/or fixture | edit only if gold adjust (A) — keep draft↔fixture in sync |
+| FILE-W3-01 | `src/intentifier/logging_tsv.py` | edit — columns + `append_run` kwargs |
+| FILE-W3-02 | `src/intentifier/pipeline.py` | edit — `classify_and_extract` + log wiring |
+| FILE-W3-03 | `src/intentifier/batch.py` | edit — extract + args cols |
+| FILE-W3-04 | `tests/unit/test_logging_tsv.py` | edit — header/row new cols |
+| FILE-W3-05 | `tests/unit/test_pipeline.py` | edit — extract orchestration + TSV |
+| FILE-W3-06 | `tests/unit/test_batch_summary.py` | edit — args cols if asserts header/row |
+| FILE-W3-07 | `tests/unit/test_tui_type.py` / `test_tui_select_random.py` | edit — `append_run` fakes if required kwargs |
+| FILE-W3-08 | `docs/specification/product/INIT-INTENTIFIER-006.md` | edit — W3 Done; S3–S4 Met; non-slice lock; rev |
+| FILE-W3-09 | `docs/specification/product/03-data-contracts.md` | edit — §5d live; intro |
+| FILE-W3-10 | `docs/specification/as-built/implementation-status.md` | edit — W3 rows Done |
+| FILE-W3-11 | `tests/README.md` | edit — feature map |
+| FILE-W3-12 | `docs/specification/reports/Implementation-Plan-INIT-INTENTIFIER-006.md` | edit — WorkManifest |
+| FILE-W3-13 | `AGENTS.md` / spec README | edit — W3 Done pointer |
 
-**Out of W2:** `classify_and_extract`; `runs.tsv` columns; TUI; Settings; Cara execute; new verify scripts; hierarchy/centroid changes.
+**Out of W3:** TUI widgets showing args/missing; Cara execute; changing extract rules/gold; new verify scripts; absolute latency asserts; cosine re-tests.
 
-#### Tests (W2)
+#### Tests (W3)
 
 | ID | Layer | Command | Proves |
 |----|-------|---------|--------|
-| TEST-W2-U1 | unit | `poetry run pytest tests/unit/test_extract_args.py -q` | S2 all gold |
-| TEST-W2-U2 | unit | same — unknown intent / empty text edges as needed | ArgSchemaError paths |
-| TEST-W2-G | gate | `make check && make test && VERIFY_HF=0 poetry run python -m tests.verify.verify_all` | REQ-W2-08 |
+| TEST-W3-U1 | unit | `poetry run pytest tests/unit/test_logging_tsv.py -q` | S4 columns |
+| TEST-W3-U2 | unit | `poetry run pytest tests/unit/test_pipeline.py -q` | S3 orchestration |
+| TEST-W3-U3 | unit | `poetry run pytest tests/unit/test_batch_summary.py -q` | batch TSV parity |
+| TEST-W3-G | gate | `make check && make test && VERIFY_HF=0 poetry run python -m tests.verify.verify_all` | REQ-W3-09 |
 
-Suggested gold loader in test:
+Suggested cases:
 
-```python
-@pytest.mark.parametrize("utterance,intent_id,args_json,missing", _load_gold_rows())
-def test_extract_matches_gold(utterance, intent_id, args_json, missing):
-    bank = load_arg_schemas(REPO_ROOT / "data" / "arg_schemas.yaml")
-    result = extract_args(utterance, intent_id, bank)
-    assert result.args == json.loads(args_json or "{}")
-    expected_missing = tuple(p for p in missing.split(";") if p)
-    assert result.missing_required == expected_missing
-    assert result.cara_action == bank.for_intent(intent_id).cara_action
-```
+1. Header includes `args_json` after `total_ms` then `missing_required`
+2. Mocked classify → `distance` + text in gold → TSV `args_json` matches `extract_args` / non-empty
+3. Mocked classify → `music_play` (non-slice) → `args_json={}` and empty missing
+4. `classify_and_log` return type remains `Prediction`
+5. **Do not** re-assert cosine formula or gold suite (W2 owns gold)
 
-**Do not** import classify, embedders, or HF.
-
-#### Docs checklist (TASK-W2-10)
+#### Docs checklist (TASK-W3-09)
 
 | Doc | Change |
 |-----|--------|
-| INIT-006 | W2 row **Done**; S2 **Met**; Locked Gold “promote in **W2**”; revision 0.3 |
-| as-built product | Rule extract → **Done** |
-| as-built matrix | Rule extract vs gold → unit-tested **yes** |
-| as-built harness | Arg extract **Done** (W2) |
-| tests/README.md | Feature map → `test_extract_args.py` |
+| INIT-006 | W3 **Done**; S3–S4 **Met**; locked non-slice skip; rev 0.4 |
+| contracts §5d | **live** (W3+); intro line fix |
+| as-built product | classify_and_extract + TSV args **Done** |
+| as-built matrix | unit-tested **yes**; live-verified **no** or n/a (deferred) |
+| tests/README.md | Feature map W3 Done |
+| AGENTS / spec README | W3 Done; Planned W4–W5 |
 
 ---
 
-### Phase W3 — Pipeline + TSV (**STUB**)
+### Phase W4 — TUI display (**STUB**)
 
-**GOAL-W3:** S3–S4 — `classify_and_extract`; `args_json` / `missing_required` on `runs.tsv`.
-
-### Phase W4 — TUI (**STUB**)
-
-**GOAL-W4:** S5 — Type/Select/Random show args + missing.
+**GOAL-W4:** S5 — Type/Select/Random show args + missing; optional live header asserts.
 
 ### Phase W5 — Close-out (**STUB**)
 
@@ -192,10 +183,9 @@ def test_extract_matches_gold(utterance, intent_id, args_json, missing):
 
 | ID | Dependency | Blocks |
 |----|------------|--------|
-| DEP-01 | W1 tip `8677db0` (schema + ArgsResult) | W2 extract |
-| DEP-02 | W2 Done (extract + gold) | W3 pipeline/TSV |
-| DEP-03 | W3 Done | W4 TUI |
-| DEP-04 | W4 Done | W5 close |
+| DEP-01 | W2 tip `cb9b4b4` (`extract_args`, slice lock) | W3 orchestration |
+| DEP-02 | W3 Done (TSV + pipeline) | W4 TUI display |
+| DEP-03 | W4 Done | W5 close |
 
 ---
 
@@ -203,22 +193,20 @@ def test_extract_matches_gold(utterance, intent_id, args_json, missing):
 
 | ID | Risk | Mitigation |
 |----|------|------------|
-| RISK-01 | Exact-string gold vs rule spans | Iterate rules; gold adjust (A) + revision note; keep 60/60 bar |
-| RISK-02 | Dual time+delay / vague “there” | Explicit XOR + destination refuse lists per gold |
-| RISK-03 | Scope creep to pipeline/TUI | Out of W2 list; extract-oracle only |
-| RISK-04 | LLM “quick fix” | Forbidden — ADR-005 / Engine v1 |
+| RISK-01 | Non-slice extract raises and breaks probes | SF3 B skip |
+| RISK-02 | TUI breaks if return type changes | `classify_and_log` still returns Prediction |
+| RISK-03 | Call-site kwargs miss → TypeError | Defaults on `append_run`; grep all callers |
+| RISK-04 | Stale local `runs.tsv` header | Contracts upgrade note |
 
 ---
 
-## 5. Out of scope (W2)
+## 5. Out of scope (W3)
 
-- `classify_and_extract` / `runs.tsv` args columns
-- TUI display
+- TUI args / missing labels (W4)
+- Live verify header presence (deferred)
 - Cara tool execute / formatter
-- LLM slot-fill
-- New verify scripts
-- Changing hierarchy / centroids / timing
-- Expanding beyond three slice intents
+- Extract rule / gold changes
+- Hierarchy / centroid / timing scope changes
 
 ---
 
@@ -229,7 +217,7 @@ initiative: INIT-INTENTIFIER-006
 delivery_model: waves
 codebase: Intentifier
 status: active
-active_wave: W3
+active_wave: W4
 waves:
   - id: W0
     tip: "6b59a4d"
@@ -238,20 +226,18 @@ waves:
     tip: "8677db0"
     status: done
   - id: W2
-    title: "[W2] Rule extract + gold suite"
-    branch: feature/INIT-INTENTIFIER-006-w2-extract-gold
+    tip: "cb9b4b4"
     status: done
-    depends_on: [W1]
-    base: "8677db0"
   - id: W3
     title: "[W3] classify_and_extract + runs.tsv args"
     branch: feature/INIT-INTENTIFIER-006-w3-pipeline-tsv
-    status: next
+    status: done
     depends_on: [W2]
+    base: "cb9b4b4"
   - id: W4
     title: "[W4] TUI args + missing display"
     branch: feature/INIT-INTENTIFIER-006-w4-tui-args
-    status: planned
+    status: next
     depends_on: [W3]
   - id: W5
     title: "[W5] Close-out / ground-spec"
@@ -266,13 +252,13 @@ waves:
 
 | Check | Status | Notes |
 |-------|--------|-------|
-| P1 | PASS | W2 REQ-W2-01…09; prior Done; W3–W5 stub |
-| P2 | PASS | TASK-W2-01…12 cover REQs |
-| P3 | PASS | FILE-W2-01…12 |
+| P1 | PASS | W3 REQ-W3-01…10; prior Done; W4–W5 stub |
+| P2 | PASS | TASK-W3-01…11 |
+| P3 | PASS | FILE-W3-01…13 |
 | P4 | PASS | Done when on every TASK |
-| P5 | PASS | TEST-W2-U1/U2/G |
-| P6 | PASS | No pipeline/TUI/Cara |
-| P7 | PASS | SF1–SF3 + G2 defaults locked |
+| P5 | PASS | TEST-W3-U1/U2/U3/G |
+| P6 | PASS | No TUI args UI / Cara |
+| P7 | PASS | SF3=B, SF4 public extract API, live verify deferred |
 | P8 | PASS | DEP + WorkManifest |
-| P9 | PASS | TASK-W2-10 docs same PR |
-| P10 | PASS | Fresh agent can execute W2 from this file |
+| P9 | PASS | TASK-W3-09 docs same PR |
+| P10 | PASS | Fresh agent can execute W3 from this file |

@@ -15,6 +15,7 @@ from intentifier.data.gold import GoldMap
 from intentifier.data.intents import IntentBank
 from intentifier.embedders.factory import build_embedder
 from intentifier.logging_tsv import append_run
+from intentifier.pipeline import args_result_for_prediction, format_args_for_tsv
 
 SUMMARY_COLUMNS = ("intent_id", "count", "correct_count", "accuracy")
 SUMMARY_HEADER = "\t".join(SUMMARY_COLUMNS)
@@ -185,6 +186,9 @@ def run_batch(
             bundle=bundle,
         )
         gold_intent, correct = resolve_gold_and_correct(text, prediction.intent_id, gold_map)
+        args_json, missing_required = format_args_for_tsv(
+            args_result_for_prediction(text, prediction.intent_id)
+        )
         runs_path = append_run(
             settings.results_dir,
             embedder=settings.embedder,
@@ -203,6 +207,8 @@ def run_batch(
             embed_ms=prediction.embed_ms,
             classify_ms=prediction.classify_ms,
             total_ms=prediction.total_ms,
+            args_json=args_json,
+            missing_required=missing_required,
         )
         probes.append(
             BatchProbeResult(

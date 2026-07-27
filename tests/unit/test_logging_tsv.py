@@ -46,9 +46,13 @@ def test_append_run_writes_header_then_row(tmp_path: Path) -> None:
     assert "embed_ms" in TSV_COLUMNS
     assert "classify_ms" in TSV_COLUMNS
     assert "total_ms" in TSV_COLUMNS
+    assert "args_json" in TSV_COLUMNS
+    assert "missing_required" in TSV_COLUMNS
     assert TSV_COLUMNS.index("correct") < TSV_COLUMNS.index("embed_ms")
     assert TSV_COLUMNS.index("embed_ms") < TSV_COLUMNS.index("classify_ms")
     assert TSV_COLUMNS.index("classify_ms") < TSV_COLUMNS.index("total_ms")
+    assert TSV_COLUMNS.index("total_ms") < TSV_COLUMNS.index("args_json")
+    assert TSV_COLUMNS.index("args_json") < TSV_COLUMNS.index("missing_required")
     cols = lines[1].split("\t")
     assert len(cols) == len(TSV_COLUMNS)
     by_name = dict(zip(TSV_COLUMNS, cols, strict=True))
@@ -65,6 +69,8 @@ def test_append_run_writes_header_then_row(tmp_path: Path) -> None:
     assert by_name["embed_ms"] == "1.5"
     assert by_name["classify_ms"] == "0.25"
     assert by_name["total_ms"] == "1.75"
+    assert by_name["args_json"] == "{}"
+    assert by_name["missing_required"] == ""
 
 
 def test_append_run_second_row_no_duplicate_header(tmp_path: Path) -> None:
@@ -114,3 +120,32 @@ def test_append_run_second_row_no_duplicate_header(tmp_path: Path) -> None:
     assert by_name["embed_ms"] == "2.0"
     assert by_name["classify_ms"] == "0.5"
     assert by_name["total_ms"] == "2.5"
+    assert by_name["args_json"] == "{}"
+    assert by_name["missing_required"] == ""
+
+
+def test_append_run_args_columns(tmp_path: Path) -> None:
+    path = append_run(
+        tmp_path,
+        embedder="hf",
+        embedding_model="m",
+        comparison_method="cosine_distance",
+        input_mode="type",
+        input_text="How far is Mysore?",
+        predicted_capability="navigation",
+        capability_distance=0.05,
+        top3_capabilities="navigation:0.05",
+        predicted_intent="distance",
+        distance=0.1,
+        top3_intents="distance:0.1",
+        embed_ms=0.0,
+        classify_ms=0.0,
+        total_ms=0.0,
+        args_json='{"destination":"Mysore"}',
+        missing_required="",
+        timestamp="t",
+    )
+    cols = path.read_text(encoding="utf-8").splitlines()[1].split("\t")
+    by_name = dict(zip(TSV_COLUMNS, cols, strict=True))
+    assert by_name["args_json"] == '{"destination":"Mysore"}'
+    assert by_name["missing_required"] == ""

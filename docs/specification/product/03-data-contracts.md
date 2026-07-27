@@ -1,6 +1,6 @@
 # 03 — Data contracts
 
-Canonical schemas for Intentifier. **Runtime (INIT-INTENTIFIER-003 W1+):** schema **version 2** only (`capabilities → intents`). Flat v1 banks are **rejected**. **Classify (W3+):** hard hierarchy — capability then intent. **Logging (W4+):** `runs.tsv` and Type/Select/Random TUI expose capability + intent. **Latency (INIT-INTENTIFIER-004):** `embed_ms` / `classify_ms` / `total_ms` on `Prediction` (**live** W1+) and `runs.tsv` (**live** W2+; contracts §5c). **Arg extract (INIT-INTENTIFIER-006):** per-intent arg schemas + `ArgsResult` (**Planned** W1+; contracts §7); `runs.tsv` `args_json` / `missing_required` (**Planned** W3+; §5d).
+Canonical schemas for Intentifier. **Runtime (INIT-INTENTIFIER-003 W1+):** schema **version 2** only (`capabilities → intents`). Flat v1 banks are **rejected**. **Classify (W3+):** hard hierarchy — capability then intent. **Logging (W4+):** `runs.tsv` and Type/Select/Random TUI expose capability + intent. **Latency (INIT-INTENTIFIER-004):** `embed_ms` / `classify_ms` / `total_ms` on `Prediction` (**live** W1+) and `runs.tsv` (**live** W2+; contracts §5c). **Arg extract (INIT-INTENTIFIER-006):** per-intent arg schemas + `ArgsResult` (**live** W1–W2; contracts §7); `runs.tsv` `args_json` / `missing_required` (**live** W3+; §5d); TUI display Planned W4+.
 
 Draft references: [`drafts/intents-v2-capabilities.yaml`](drafts/intents-v2-capabilities.yaml) (promoted in INIT-003 W1); [`drafts/arg_schemas_v1.yaml`](drafts/arg_schemas_v1.yaml) + [`drafts/args_gold_v1.tsv`](drafts/args_gold_v1.tsv) (promote in INIT-006 W1).
 
@@ -220,7 +220,7 @@ Column order: **after** `correct` (end of row). Clock: monotonic (`perf_counter`
 
 Library: `Prediction` gains the same three fields (**live** INIT-004 W1+). See [`INIT-INTENTIFIER-004`](INIT-INTENTIFIER-004.md).
 
-### 5d. INIT-006 additions (arg extract) — **Planned** (W3+)
+### 5d. INIT-006 additions (arg extract) — **live** (W3+)
 
 | Column | Description |
 |--------|-------------|
@@ -259,7 +259,7 @@ then L2-normalize \(\bar{e}_c\). Equivalent to the mean of all child example emb
 
 ---
 
-## 7. Arg schemas + ArgsResult (INIT-006) — schema load **live** (W1+); extract **live** (W2+); TSV/TUI Planned W3+
+## 7. Arg schemas + ArgsResult (INIT-006) — schema load **live** (W1+); extract **live** (W2+); TSV **live** (W3+); TUI Planned W4+
 
 Path: `data/arg_schemas.yaml` (override later via env if needed). Canon draft: [`drafts/arg_schemas_v1.yaml`](drafts/arg_schemas_v1.yaml). Library: `intentifier.args.load_arg_schemas` / `extract_args` / `ArgsResult`. Gold: `tests/fixtures/args_gold.tsv`.
 
@@ -339,7 +339,7 @@ Sibling to `Prediction` — extract does **not** mutate centroid fields.
 | `missing_required` | `list[str]` | Required gaps + unresolved XOR members |
 | `unused_spans` | `list[str]` | Optional; may be empty in v1 |
 
-API: `extract_args(text: str, intent_id: str, schema: …) -> ArgsResult`. Orchestration: classify then extract for predicted intent (`classify_and_extract` or pipeline helper).
+API: `extract_args(text: str, intent_id: str, schema: …) -> ArgsResult`. Orchestration (**live** W3+): `classify_and_extract` → `(Prediction, ArgsResult)`; non-slice predicted intents skip extract (`args={}`, empty missing). `classify_and_log` / batch write §5d columns.
 
 ### 7c. Args gold fixture
 

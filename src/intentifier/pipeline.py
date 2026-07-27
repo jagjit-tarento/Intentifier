@@ -1,9 +1,11 @@
-"""Shared classify + TSV log helpers (no Rich / Typer UI)."""
+"""Shared classify + extract + TSV log helpers (no Rich / Typer UI)."""
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
+from intentifier.args import SLICE_INTENT_IDS, ArgsResult, extract_args
 from intentifier.artifacts import ArtifactBundle
 from intentifier.classify import Prediction, classify
 from intentifier.config import Settings
@@ -21,17 +23,40 @@ def resolve_path(path: Path) -> Path:
     return path
 
 
-def classify_and_log(
+def empty_args_result(intent_id: str) -> ArgsResult:
+    """Placeholder when predicted intent is outside the arg-schema slice."""
+    return ArgsResult(
+        intent_id=intent_id,
+        cara_action="",
+        args={},
+        missing_required=(),
+    )
+
+
+def format_args_for_tsv(args_result: ArgsResult) -> tuple[str, str]:
+    """Serialize ArgsResult for runs.tsv (contracts §5d)."""
+    args_json = json.dumps(args_result.args, separators=(",", ":"), sort_keys=True)
+    missing = ";".join(args_result.missing_required)
+    return args_json, missing
+
+
+def args_result_for_prediction(text: str, intent_id: str) -> ArgsResult:
+    """Extract args for slice intents; skip extract otherwise."""
+    if intent_id not in SLICE_INTENT_IDS:
+        return empty_args_result(intent_id)
+    return extract_args(text, intent_id)
+
+
+def classify_and_extract(
     text: str,
-    input_mode: str,
     settings: Settings,
     *,
     artifacts_dir: Path | None = None,
     intents_path: Path | None = None,
     embedder=None,
     bundle: ArtifactBundle | None = None,
-) -> Prediction:
-    """Classify probe and append results/runs.tsv. No console output."""
+) -> tuple[Prediction, ArgsResult]:
+    """Classify probe then extract args (or skip for non-slice intents)."""
     if artifacts_dir is not None:
         art_dir = Path(artifacts_dir)
     else:
@@ -49,6 +74,30 @@ def classify_and_log(
         embedder=embedder,
         bundle=bundle,
     )
+    args_result = args_result_for_prediction(text, prediction.intent_id)
+    return prediction, args_result
+
+
+def classify_and_log(
+    text: str,
+    input_mode: str,
+    settings: Settings,
+    *,
+    artifacts_dir: Path | None = None,
+    intents_path: Path | None = None,
+    embedder=None,
+    bundle: ArtifactBundle | None = None,
+) -> Prediction:
+    """Classify probe, extract args when in slice, append results/runs.tsv."""
+    prediction, args_result = classify_and_extract(
+        text,
+        settings,
+        artifacts_dir=artifacts_dir,
+        intents_path=intents_path,
+        embedder=embedder,
+        bundle=bundle,
+    )
+    args_json, missing_required = format_args_for_tsv(args_result)
     append_run(
         settings.results_dir,
         embedder=settings.embedder,
@@ -67,5 +116,7 @@ def classify_and_log(
         embed_ms=prediction.embed_ms,
         classify_ms=prediction.classify_ms,
         total_ms=prediction.total_ms,
+        args_json=args_json,
+        missing_required=missing_required,
     )
     return prediction

@@ -28,7 +28,7 @@
 | TUI runtime session (preload embedder + artifacts) | **Done** | INIT-005 W1–W5 |
 | Arg schema SSOT + loaders (3-intent slice) | **Done** | INIT-006 W1 |
 | Rule `extract_args` → `ArgsResult` + gold | **Done** | INIT-006 W2 |
-| `classify_and_extract` + `runs.tsv` args columns | **Planned** | INIT-006 W3 |
+| `classify_and_extract` + `runs.tsv` args columns | **Done** | INIT-006 W3 |
 | TUI Type / Select / Random show args + missing | **Planned** | INIT-006 W4 |
 
 ## Verification matrix
@@ -56,12 +56,12 @@
 | TUI runtime session preload | yes | skip-or-pass | INIT-005 Done; library + Home + screens + live inject (W1–W4); ground-spec W5 |
 | Arg schema load (slice) | yes | n/a | INIT-006 W1; `test_arg_schema.py` |
 | Rule extract vs gold | yes | n/a | INIT-006 W2; `test_extract_args.py` (60/60) |
-| classify→extract + TSV args cols | Planned | Planned | INIT-006 W3 |
+| classify→extract + TSV args cols | yes | Planned (header optional W4) | INIT-006 W3; units cover columns; live header asserts deferred |
 | TUI args + missing display | Planned | Planned | INIT-006 W4 |
 
 ## Testing harness
 
-Domain: [`INIT-INTENTIFIER-001`](../product/INIT-INTENTIFIER-001.md). Surface: [`INIT-INTENTIFIER-002`](../product/INIT-INTENTIFIER-002.md) (**Done** on `main`). Hierarchy: [`INIT-INTENTIFIER-003`](../product/INIT-INTENTIFIER-003.md) (**Done**). Latency: [`INIT-INTENTIFIER-004`](../product/INIT-INTENTIFIER-004.md) (**Done**). Runtime session: [`INIT-INTENTIFIER-005`](../product/INIT-INTENTIFIER-005.md) (**Done**). Arg extract: [`INIT-INTENTIFIER-006`](../product/INIT-INTENTIFIER-006.md) (**Accepted**; W2 Done; runtime Planned W3–W5). Feature map: [`tests/README.md`](../../../tests/README.md).
+Domain: [`INIT-INTENTIFIER-001`](../product/INIT-INTENTIFIER-001.md). Surface: [`INIT-INTENTIFIER-002`](../product/INIT-INTENTIFIER-002.md) (**Done** on `main`). Hierarchy: [`INIT-INTENTIFIER-003`](../product/INIT-INTENTIFIER-003.md) (**Done**). Latency: [`INIT-INTENTIFIER-004`](../product/INIT-INTENTIFIER-004.md) (**Done**). Runtime session: [`INIT-INTENTIFIER-005`](../product/INIT-INTENTIFIER-005.md) (**Done**). Arg extract: [`INIT-INTENTIFIER-006`](../product/INIT-INTENTIFIER-006.md) (**Accepted**; W3 Done; TUI Planned W4–W5). Feature map: [`tests/README.md`](../../../tests/README.md).
 
 | Item | Value |
 |------|-------|
@@ -70,9 +70,10 @@ Domain: [`INIT-INTENTIFIER-001`](../product/INIT-INTENTIFIER-001.md). Surface: [
 | Live verify | `poetry run python -m tests.verify.verify_all` — no CliRunner; TUI Pilot + domain library |
 | Overlap policy | Domain units: FakeEmbedder / gold / summary math; TUI: Pilot + mocked domain; no cosine/summary-formula re-assert in TUI verify |
 | Classify | `intentifier.classify.classify` — capability then intent; top-k=3 each; mismatch refuse; `embed_ms` / `classify_ms` / `total_ms`; optional `bundle=` (INIT-005 W1) |
-| Shared pipeline | `intentifier.pipeline.classify_and_log` (INIT-006: + `classify_and_extract` / args TSV — Planned) |
+| Shared pipeline | `intentifier.pipeline.classify_and_log` + `classify_and_extract` (INIT-006 W3 — args TSV live; TUI display W4) |
 | Arg schema load | **Done** (W1) — `intentifier.args.load_arg_schemas` / `ArgsResult`; SSOT `data/arg_schemas.yaml` |
 | Arg extract | **Done** (W2) — `extract_args` + per-intent rules; gold `tests/fixtures/args_gold.tsv` |
+| Args TSV | **Done** (W3) — `args_json` / `missing_required` on `runs.tsv`; non-slice skip |
 | Batch | `run_batch` + optional `on_progress`; optional gold; `summary_<run_id>.tsv` |
 | Probe helpers | `intentifier.probes.pick_by_index` / `pick_random` |
 | Entrypoint | `intentifier` → Textual `IntentifierApp(preload=True)` |

@@ -23,6 +23,8 @@ TSV_COLUMNS = (
     "embed_ms",
     "classify_ms",
     "total_ms",
+    "args_json",
+    "missing_required",
 )
 
 HEADER = "\t".join(TSV_COLUMNS)
@@ -67,6 +69,8 @@ def append_run(
     total_ms: float,
     gold_intent: str = "",
     correct: str = "",
+    args_json: str = "{}",
+    missing_required: str = "",
     timestamp: str | None = None,
 ) -> Path:
     """Create results_dir if needed; write header if missing; append one row."""
@@ -104,6 +108,8 @@ def append_run(
             escape_field(f"{embed_ms}"),
             escape_field(f"{classify_ms}"),
             escape_field(f"{total_ms}"),
+            escape_field(args_json),
+            escape_field(missing_required),
         ]
     )
 

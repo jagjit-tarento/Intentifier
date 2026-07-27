@@ -3,7 +3,7 @@
 | Field | Value |
 |-------|-------|
 | **Initiative** | `INIT-INTENTIFIER-006` |
-| **Status** | **Accepted** — W0–W1 Done; W2 Done; runtime Planned W3–W5 |
+| **Status** | **Accepted** — W0–W2 Done; W3 Done; runtime Planned W4–W5 |
 | **delivery_model** | `waves` |
 | **Depends on** | [`INIT-INTENTIFIER-005`](INIT-INTENTIFIER-005.md) (**Done** — RuntimeSession preload) |
 | **Board** | One issue per wave after Spec acceptance |
@@ -53,6 +53,7 @@ Without a schema + extract layer, the next step would either be an LLM-does-ever
 | Gold | Draft [`drafts/args_gold_v1.tsv`](drafts/args_gold_v1.tsv); promote to `tests/fixtures/args_gold.tsv` in **W2** — ~20 rows/intent |
 | Gold pass bar | **All** fixture rows must pass unit extract (S2) |
 | TSV | W3 adds `args_json` + `missing_required` on `runs.tsv` (after latency cols) |
+| Non-slice predicted intent | Skip extract when `intent_id` ∉ `{navigate_direct, distance, set_reminder}`; log `args_json={}` and empty `missing_required` (no `ArgSchemaError`) |
 | TUI | W4: Type / Select / Random show intent + filled args + missing; Batch may log columns without rich arg UI |
 | Cara execute | **Out of scope** this INIT |
 | ADR | [ADR-005](../adr/ADR-005-constrained-arg-extract.md) — constrained slot-fill after classify |
@@ -95,7 +96,7 @@ One PR per wave. Branch: `feature/INIT-INTENTIFIER-006-w<N>-<slug>`.
 | **W0** | Docs gate | none (docs) | **Done (this wave)** — INIT Accepted; contracts §7; ADR-005; draft schemas + gold; as-built Planned; README / AGENTS / profile Active INIT |
 | **W1** | — | Schema load + `ArgsResult` + cara map | **Done (this wave)** — promote `data/arg_schemas.yaml`; `intentifier.args` loaders; units prove validation for 3 intents |
 | **W2** | — | Rule extract vs gold | **Done (this wave)** — `extract_args` for slice; gold suite all rows |
-| **W3** | optional Type smoke | FakeEmbedder / inject intent | **Planned** — `classify_and_extract` / pipeline hook; `runs.tsv` `args_json` + `missing_required` |
+| **W3** | optional Type smoke | FakeEmbedder / inject intent | **Done (this wave)** — `classify_and_extract` / pipeline hook; `runs.tsv` `args_json` + `missing_required` |
 | **W4** | skip-or-pass Type | Pilot + mocked extract | **Planned** — Type / Select / Random show args + missing |
 | **W5** | Close-out | optional polish | **Planned** — as-built **Done**; S1–S6 Met; `/ground-spec`; Active INIT → none |
 
@@ -119,8 +120,8 @@ One PR per wave. Branch: `feature/INIT-INTENTIFIER-006-w<N>-<slug>`.
 |----|-----------|--------|
 | S1 | Arg schema SSOT loads for the 3 slice intents with `cara_action` + required/optional/XOR rules | **Met** — `load_arg_schemas` + `tests/unit/test_arg_schema.py` |
 | S2 | `extract_args` returns `ArgsResult` matching gold suite (**all** fixture rows) | **Met** — `extract_args` + `tests/unit/test_extract_args.py` (60/60) |
-| S3 | Library path classify → extract without changing hierarchy math | Planned W3 |
-| S4 | `runs.tsv` logs `args_json` + `missing_required` | Planned W3 |
+| S3 | Library path classify → extract without changing hierarchy math | **Met** — `classify_and_extract`; non-slice skip |
+| S4 | `runs.tsv` logs `args_json` + `missing_required` | **Met** — `append_run` + pipeline/batch |
 | S5 | TUI Type/Select/Random show filled args and missing required | Planned W4 |
 | S6 | `make check && make test && verify_all` green; as-built marks INIT-006 Done | Planned W5 |
 
