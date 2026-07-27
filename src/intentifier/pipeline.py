@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from intentifier.args import SLICE_INTENT_IDS, ArgsResult, extract_args
+from intentifier.args import ArgsResult, extract_args
 from intentifier.artifacts import ArtifactBundle
 from intentifier.classify import Prediction, classify
 from intentifier.config import Settings
@@ -23,16 +23,6 @@ def resolve_path(path: Path) -> Path:
     return path
 
 
-def empty_args_result(intent_id: str) -> ArgsResult:
-    """Placeholder when predicted intent is outside the arg-schema slice."""
-    return ArgsResult(
-        intent_id=intent_id,
-        cara_action="",
-        args={},
-        missing_required=(),
-    )
-
-
 def format_args_for_tsv(args_result: ArgsResult) -> tuple[str, str]:
     """Serialize ArgsResult for runs.tsv (contracts §5d)."""
     args_json = json.dumps(args_result.args, separators=(",", ":"), sort_keys=True)
@@ -41,9 +31,7 @@ def format_args_for_tsv(args_result: ArgsResult) -> tuple[str, str]:
 
 
 def args_result_for_prediction(text: str, intent_id: str) -> ArgsResult:
-    """Extract args for slice intents; skip extract otherwise."""
-    if intent_id not in SLICE_INTENT_IDS:
-        return empty_args_result(intent_id)
+    """Extract args for the predicted intent (full-bank schemas; INIT-007 W2)."""
     return extract_args(text, intent_id)
 
 
@@ -56,7 +44,7 @@ def classify_and_extract(
     embedder=None,
     bundle: ArtifactBundle | None = None,
 ) -> tuple[Prediction, ArgsResult]:
-    """Classify probe then extract args (or skip for non-slice intents)."""
+    """Classify probe then extract args for the predicted intent."""
     if artifacts_dir is not None:
         art_dir = Path(artifacts_dir)
     else:
@@ -88,7 +76,7 @@ def classify_and_log(
     embedder=None,
     bundle: ArtifactBundle | None = None,
 ) -> tuple[Prediction, ArgsResult]:
-    """Classify probe, extract args when in slice, append results/runs.tsv."""
+    """Classify probe, extract args, append results/runs.tsv."""
     prediction, args_result = classify_and_extract(
         text,
         settings,

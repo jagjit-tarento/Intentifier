@@ -354,9 +354,9 @@ Sibling to `Prediction` — extract does **not** mutate centroid fields.
 | `args` | `dict[str, str]` | Filled slots only (string values in v1) |
 | `missing_required` | `list[str]` | Required gaps + unresolved XOR members |
 | `unused_spans` | `list[str]` | Optional; may be empty in v1 |
-| `rule_strength` | float | **Planned** INIT-007 W2–W3 — extractor confidence contribution `[0,1]` (default `1.0` for zero-arg) |
+| `rule_strength` | float | **live** INIT-007 W2 — extractor confidence contribution `[0,1]` (default `1.0` for zero-arg; strong 0.9/0.5; weak 0.3) |
 
-API: `extract_args(text: str, intent_id: str, schema: …) -> ArgsResult`. Orchestration (**live** INIT-006 W3+): `classify_and_extract` → `(Prediction, ArgsResult)`; INIT-006 non-slice skip removed in INIT-007 **W2**. `classify_and_log` evolves to write §5d + §5e columns with `RouteDecision` (INIT-007 W3+). TUI (**live** INIT-006 W4+): args/missing; INIT-007 **W5** adds confidence/route/response.
+API: `extract_args(text: str, intent_id: str, schema: …) -> ArgsResult`. Orchestration (**live** INIT-006 W3+): `classify_and_extract` → `(Prediction, ArgsResult)`; INIT-006 non-slice skip **removed** in INIT-007 **W2**. `classify_and_log` evolves to write §5d + §5e columns with `RouteDecision` (INIT-007 W3+). TUI (**live** INIT-006 W4+): args/missing; INIT-007 **W5** adds confidence/route/response.
 
 ### 7c. Args gold fixture
 

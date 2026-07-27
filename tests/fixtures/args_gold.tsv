@@ -59,3 +59,18 @@ Set a reminder at 5 PM in 10 minutes to call John	set_reminder	{"task":"call Joh
 Remind me at 7 PM after 2 minutes to take medicine	set_reminder	{"task":"take medicine"}	time;delay
 Can you set a reminder for tomorrow morning to water the plants?	set_reminder	{"task":"water the plants","time":"tomorrow morning"}	
 Remind me in half an hour to leave for the station	set_reminder	{"task":"leave for the station","delay":"half an hour"}	
+Pause the music	pause_media	{}	
+Resume playback	resume_media	{}	
+Skip to the next track	next_track	{}	
+Play my favorite song	play_favorite_song	{}	
+List my reminders	list_reminders	{}	
+Call emergency SOS	sos	{}	
+Where am I	user_location	{}	
+What is my profile	read_profile	{}	
+Lock the doors	lock_doors	{}	
+Tell me a joke	tell_joke	{}	
+Find restaurants on the way	on_route_places	{}	place_type
+Play some jazz	music_play	{}	query
+Set volume to fifty	set_volume	{}	level
+Call Mom	make_call	{}	contact
+What is the weather today	current_weather	{}	

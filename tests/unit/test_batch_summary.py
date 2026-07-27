@@ -251,7 +251,7 @@ def test_run_batch_writes_runs_and_summary(tmp_path: Path) -> None:
     assert distance_row["args_json"] == '{"destination":"Mysore"}'
     music_row = next(r for r in by_rows if r["predicted_intent"] == "music_play")
     assert music_row["args_json"] == "{}"
-    assert music_row["missing_required"] == ""
+    assert music_row["missing_required"] == "query"
     summary = result.summary_path.read_text(encoding="utf-8").splitlines()
     assert summary[0].startswith("intent_id")
     assert any(line.startswith(OVERALL_ID) for line in summary[1:])

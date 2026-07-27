@@ -1,4 +1,4 @@
-"""Arg extract result types (INIT-INTENTIFIER-006)."""
+"""Arg extract result types (INIT-007 W2 — rule_strength)."""
 
 from __future__ import annotations
 
@@ -14,3 +14,4 @@ class ArgsResult:
     args: dict[str, str]
     missing_required: tuple[str, ...]
     unused_spans: tuple[str, ...] = ()
+    rule_strength: float = 1.0

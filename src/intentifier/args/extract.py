@@ -1,9 +1,10 @@
-"""Extract args for a known intent via schema + rules (INIT-INTENTIFIER-006 W2)."""
+"""Extract args for a known intent via schema + rules (INIT-007 W2)."""
 
 from __future__ import annotations
 
 from collections.abc import Callable
 
+from intentifier.args.default_extract import default_fill
 from intentifier.args.rules_distance import extract_distance
 from intentifier.args.rules_navigate import extract_navigate_direct
 from intentifier.args.rules_reminder import extract_set_reminder
@@ -21,6 +22,11 @@ _RULES: dict[str, Callable[[str, IntentArgSchema], dict[str, str]]] = {
     "set_reminder": extract_set_reminder,
 }
 
+STRENGTH_ZERO_ARG = 1.0
+STRENGTH_STRONG_COMPLETE = 0.9
+STRENGTH_STRONG_INCOMPLETE = 0.5
+STRENGTH_DEFAULT_WEAK = 0.3
+
 
 def extract_args(
     text: str,
@@ -28,20 +34,57 @@ def extract_args(
     schema: IntentArgSchema | ArgSchemaBank | None = None,
 ) -> ArgsResult:
     intent_schema = _resolve_schema(intent_id, schema)
+
+    # Zero-arg intents
+    if not intent_schema.args:
+        return ArgsResult(
+            intent_id=intent_id,
+            cara_action=intent_schema.cara_action,
+            args={},
+            missing_required=(),
+            unused_spans=(),
+            rule_strength=STRENGTH_ZERO_ARG,
+        )
+
     rule = _RULES.get(intent_id)
-    if rule is None:
-        raise ArgSchemaError(f"No extract rules for intent {intent_id!r}")
+    if rule is not None:
+        filled = dict(rule(text, intent_schema))
+        filled, missing = _apply_schema_constraints(filled, intent_schema)
+        strength = STRENGTH_STRONG_COMPLETE if not missing else STRENGTH_STRONG_INCOMPLETE
+        return ArgsResult(
+            intent_id=intent_id,
+            cara_action=intent_schema.cara_action,
+            args=filled,
+            missing_required=missing,
+            unused_spans=(),
+            rule_strength=strength,
+        )
 
-    filled = dict(rule(text, intent_schema))
+    # Default weak path — never raise for known schema ids
+    filled = dict(default_fill(text, intent_schema))
+    filled, missing = _apply_schema_constraints(filled, intent_schema)
+    return ArgsResult(
+        intent_id=intent_id,
+        cara_action=intent_schema.cara_action,
+        args=filled,
+        missing_required=missing,
+        unused_spans=(),
+        rule_strength=STRENGTH_DEFAULT_WEAK,
+    )
 
-    # Never keep omit args
+
+def _apply_schema_constraints(
+    filled: dict[str, str],
+    intent_schema: IntentArgSchema,
+) -> tuple[dict[str, str], tuple[str, ...]]:
+    filled = dict(filled)
+
     for name, arg_def in intent_schema.args.items():
         if arg_def.omit:
             filled.pop(name, None)
 
     missing_set: set[str] = set()
 
-    # XOR groups first
     for group in intent_schema.xor_groups:
         present = [name for name in group if name in filled and filled[name]]
         if len(present) != 1:
@@ -49,7 +92,6 @@ def extract_args(
                 filled.pop(name, None)
             missing_set.update(group)
 
-    # Other required args
     xor_members = {n for g in intent_schema.xor_groups for n in g}
     for name, arg_def in intent_schema.args.items():
         if arg_def.omit:
@@ -60,19 +102,9 @@ def extract_args(
             filled.pop(name, None)
             missing_set.add(name)
 
-    # Emit missing in schema arg declaration order
     missing = tuple(name for name in intent_schema.args if name in missing_set)
-
-    # Drop empty values
     filled = {k: v for k, v in filled.items() if v}
-
-    return ArgsResult(
-        intent_id=intent_id,
-        cara_action=intent_schema.cara_action,
-        args=filled,
-        missing_required=missing,
-        unused_spans=(),
-    )
+    return filled, missing
 
 
 def _resolve_schema(

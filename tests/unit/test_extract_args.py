@@ -1,4 +1,4 @@
-"""Unit tests for extract_args vs gold (INIT-INTENTIFIER-006 W2)."""
+"""Unit tests for extract_args vs gold (INIT-INTENTIFIER-007 W2)."""
 
 from __future__ import annotations
 
@@ -9,6 +9,12 @@ from pathlib import Path
 import pytest
 
 from intentifier.args import ArgSchemaError, extract_args, load_arg_schemas
+from intentifier.args.extract import (
+    STRENGTH_DEFAULT_WEAK,
+    STRENGTH_STRONG_COMPLETE,
+    STRENGTH_STRONG_INCOMPLETE,
+    STRENGTH_ZERO_ARG,
+)
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 GOLD_PATH = REPO_ROOT / "tests" / "fixtures" / "args_gold.tsv"
@@ -61,8 +67,42 @@ def test_extract_matches_gold(
 
 def test_unknown_intent_raises(schema_bank) -> None:
     with pytest.raises(ArgSchemaError):
-        extract_args("hello", "music_play", schema_bank)
+        extract_args("hello", "not_an_intent", schema_bank)
 
 
-def test_gold_fixture_has_sixty_rows() -> None:
-    assert len(GOLD_ROWS) == 60
+def test_gold_fixture_expanded() -> None:
+    # 60 slice + ≥10 zero-arg + ≥5 weak nonempty
+    assert len(GOLD_ROWS) >= 75
+
+
+def test_zero_arg_strength(schema_bank) -> None:
+    result = extract_args("Pause the music", "pause_media", schema_bank)
+    assert result.args == {}
+    assert result.missing_required == ()
+    assert result.rule_strength == STRENGTH_ZERO_ARG
+
+
+def test_default_weak_strength(schema_bank) -> None:
+    result = extract_args("Play some jazz", "music_play", schema_bank)
+    assert result.args == {}
+    assert result.missing_required == ("query",)
+    assert result.rule_strength == STRENGTH_DEFAULT_WEAK
+
+
+def test_strong_complete_strength(schema_bank) -> None:
+    result = extract_args("How far is Mysore?", "distance", schema_bank)
+    assert result.missing_required == ()
+    assert result.rule_strength == STRENGTH_STRONG_COMPLETE
+
+
+def test_strong_incomplete_strength(schema_bank) -> None:
+    result = extract_args("Remind me to drink water", "set_reminder", schema_bank)
+    assert result.missing_required == ("time", "delay")
+    assert result.rule_strength == STRENGTH_STRONG_INCOMPLETE
+
+
+def test_every_bank_intent_extracts(schema_bank) -> None:
+    for intent_id in schema_bank.intents:
+        result = extract_args("probe", intent_id, schema_bank)
+        assert result.intent_id == intent_id
+        assert 0.0 <= result.rule_strength <= 1.0

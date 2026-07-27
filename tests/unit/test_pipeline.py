@@ -110,7 +110,7 @@ def test_classify_and_extract_slice_intent(tmp_path: Path, monkeypatch: pytest.M
     assert args_result.cara_action == "navigation.distance"
 
 
-def test_classify_and_extract_non_slice_skips(
+def test_classify_and_extract_non_slice_extracts(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     settings = _settings(tmp_path)
@@ -120,15 +120,15 @@ def test_classify_and_extract_non_slice_skips(
     )
     prediction, args_result = classify_and_extract("Play a song", settings)
     assert prediction.intent_id == "music_play"
-    assert args_result.cara_action == ""
+    assert args_result.cara_action == "media.play"
     assert args_result.args == {}
-    assert args_result.missing_required == ()
+    assert args_result.missing_required == ("query",)
+    assert args_result.rule_strength == 0.3
 
     out, args_out = classify_and_log("Play a song", "type", settings)
     assert out.intent_id == "music_play"
-    assert args_out.args == {}
-    assert args_out.missing_required == ()
+    assert args_out.missing_required == ("query",)
     rows = (tmp_path / "results" / "runs.tsv").read_text(encoding="utf-8").splitlines()
     by_name = dict(zip(rows[0].split("\t"), rows[1].split("\t"), strict=True))
     assert by_name["args_json"] == "{}"
-    assert by_name["missing_required"] == ""
+    assert by_name["missing_required"] == "query"
