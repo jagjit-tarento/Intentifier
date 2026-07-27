@@ -1,3 +1,4 @@
+from intentifier.args.extract import extract_args
 from intentifier.args.schema import (
     DEFAULT_ARG_SCHEMAS_PATH,
     SLICE_INTENT_IDS,
@@ -17,5 +18,6 @@ __all__ = [
     "ArgSchemaError",
     "ArgsResult",
     "IntentArgSchema",
+    "extract_args",
     "load_arg_schemas",
 ]

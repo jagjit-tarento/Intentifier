@@ -2,7 +2,7 @@
 
 Feature map and verify inventory for Intentifier. Must stay aligned with [as-built](../docs/specification/as-built/implementation-status.md).
 
-**Initiatives:** [INIT-INTENTIFIER-001](../docs/specification/product/INIT-INTENTIFIER-001.md) (domain — **Done**) · [INIT-INTENTIFIER-002](../docs/specification/product/INIT-INTENTIFIER-002.md) (TUI — **Done**) · [INIT-INTENTIFIER-003](../docs/specification/product/INIT-INTENTIFIER-003.md) (capability→intent — **Done**) · [INIT-INTENTIFIER-004](../docs/specification/product/INIT-INTENTIFIER-004.md) (latency — **Done**) · [INIT-INTENTIFIER-005](../docs/specification/product/INIT-INTENTIFIER-005.md) (runtime session — **Done**) · [INIT-INTENTIFIER-006](../docs/specification/product/INIT-INTENTIFIER-006.md) (arg extract — **Accepted**; W1 Done; runtime Planned W2–W5)
+**Initiatives:** [INIT-INTENTIFIER-001](../docs/specification/product/INIT-INTENTIFIER-001.md) (domain — **Done**) · [INIT-INTENTIFIER-002](../docs/specification/product/INIT-INTENTIFIER-002.md) (TUI — **Done**) · [INIT-INTENTIFIER-003](../docs/specification/product/INIT-INTENTIFIER-003.md) (capability→intent — **Done**) · [INIT-INTENTIFIER-004](../docs/specification/product/INIT-INTENTIFIER-004.md) (latency — **Done**) · [INIT-INTENTIFIER-005](../docs/specification/product/INIT-INTENTIFIER-005.md) (runtime session — **Done**) · [INIT-INTENTIFIER-006](../docs/specification/product/INIT-INTENTIFIER-006.md) (arg extract — **Accepted**; W2 Done; runtime Planned W3–W5)
 
 ## Layout
 
@@ -70,7 +70,7 @@ poetry run python -m tests.verify.verify_all
 | TUI screens pass session | `test_tui_type.py`, `test_tui_select_random.py`, `test_tui_batch.py` | `verify_tui_type_classify`, `verify_tui_select_random`, `verify_tui_batch_summary` (injected session) | `VERIFY_HF=0` SKIP (INIT-005 W3/W4) |
 | Gold → capability | `test_batch_summary.py` (`expected_capability`) | — | none (INIT-003 W5) |
 | Arg schema load (slice) | `test_arg_schema.py` | — | none (INIT-006 W1) |
-| Rule extract vs args gold | Planned W2 | — | none (INIT-006; no HF) |
+| Rule extract vs args gold | `test_extract_args.py` | — | none (INIT-006 W2; no HF) |
 | classify→extract + TSV args cols | Planned W3 | Planned optional Type smoke | do not re-assert cosine (INIT-006) |
 | TUI args + missing display | Planned W4 Pilot | Planned skip-or-pass Type | INIT-006 |
 

@@ -3,7 +3,7 @@
 | Field | Value |
 |-------|-------|
 | **Initiative** | `INIT-INTENTIFIER-006` |
-| **Status** | **Accepted** — W0 Spec Accepted; W1 Done; runtime Planned W2–W5 |
+| **Status** | **Accepted** — W0–W1 Done; W2 Done; runtime Planned W3–W5 |
 | **delivery_model** | `waves` |
 | **Depends on** | [`INIT-INTENTIFIER-005`](INIT-INTENTIFIER-005.md) (**Done** — RuntimeSession preload) |
 | **Board** | One issue per wave after Spec acceptance |
@@ -50,7 +50,7 @@ Without a schema + extract layer, the next step would either be an LLM-does-ever
 | Engine v1 | Deterministic rules/regex/parsers per intent; **no** LLM |
 | XOR (`set_reminder`) | Exactly one of `time` \| `delay` required with `task`. If **neither** or **both** clear → both `time` and `delay` listed in `missing_required` (unresolved); do not keep conflicting filled values |
 | Omit | `navigate_direct.origin` is omit — do not extract; destination-only |
-| Gold | Draft [`drafts/args_gold_v1.tsv`](drafts/args_gold_v1.tsv); promote to `tests/fixtures/args_gold.tsv` in W1 — ~20 rows/intent |
+| Gold | Draft [`drafts/args_gold_v1.tsv`](drafts/args_gold_v1.tsv); promote to `tests/fixtures/args_gold.tsv` in **W2** — ~20 rows/intent |
 | Gold pass bar | **All** fixture rows must pass unit extract (S2) |
 | TSV | W3 adds `args_json` + `missing_required` on `runs.tsv` (after latency cols) |
 | TUI | W4: Type / Select / Random show intent + filled args + missing; Batch may log columns without rich arg UI |
@@ -94,7 +94,7 @@ One PR per wave. Branch: `feature/INIT-INTENTIFIER-006-w<N>-<slug>`.
 |------|--------------|------------|--------|
 | **W0** | Docs gate | none (docs) | **Done (this wave)** — INIT Accepted; contracts §7; ADR-005; draft schemas + gold; as-built Planned; README / AGENTS / profile Active INIT |
 | **W1** | — | Schema load + `ArgsResult` + cara map | **Done (this wave)** — promote `data/arg_schemas.yaml`; `intentifier.args` loaders; units prove validation for 3 intents |
-| **W2** | — | Rule extract vs gold | **Planned** — `extract_args` for slice; gold suite all rows |
+| **W2** | — | Rule extract vs gold | **Done (this wave)** — `extract_args` for slice; gold suite all rows |
 | **W3** | optional Type smoke | FakeEmbedder / inject intent | **Planned** — `classify_and_extract` / pipeline hook; `runs.tsv` `args_json` + `missing_required` |
 | **W4** | skip-or-pass Type | Pilot + mocked extract | **Planned** — Type / Select / Random show args + missing |
 | **W5** | Close-out | optional polish | **Planned** — as-built **Done**; S1–S6 Met; `/ground-spec`; Active INIT → none |
@@ -118,7 +118,7 @@ One PR per wave. Branch: `feature/INIT-INTENTIFIER-006-w<N>-<slug>`.
 | ID | Criterion | Status |
 |----|-----------|--------|
 | S1 | Arg schema SSOT loads for the 3 slice intents with `cara_action` + required/optional/XOR rules | **Met** — `load_arg_schemas` + `tests/unit/test_arg_schema.py` |
-| S2 | `extract_args` returns `ArgsResult` matching gold suite (**all** fixture rows) | Planned W2 |
+| S2 | `extract_args` returns `ArgsResult` matching gold suite (**all** fixture rows) | **Met** — `extract_args` + `tests/unit/test_extract_args.py` (60/60) |
 | S3 | Library path classify → extract without changing hierarchy math | Planned W3 |
 | S4 | `runs.tsv` logs `args_json` + `missing_required` | Planned W3 |
 | S5 | TUI Type/Select/Random show filled args and missing required | Planned W4 |
@@ -170,3 +170,4 @@ Spec ↔ as-built ↔ `tests/README.md` aligned for S1–S6. Arg extract closed 
 |-----|------|-------|
 | 0.1 | 2026-07-27 | **W0 Accepted** — arg schemas + extract + missing-required INIT; waves W1–W5 Planned; ADR-005 Accepted; contracts §7; draft SSOT |
 | 0.2 | 2026-07-27 | **W1 Done** — `data/arg_schemas.yaml` promoted; `ArgsResult` + `load_arg_schemas`; S1 Met |
+| 0.3 | 2026-07-27 | **W2 Done** — `extract_args` + rule modules; gold fixture; S2 Met (60/60) |
