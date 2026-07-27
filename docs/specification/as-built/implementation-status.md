@@ -30,6 +30,7 @@
 | Rule `extract_args` → `ArgsResult` + gold | **Done** | INIT-006 W2 |
 | `classify_and_extract` + `runs.tsv` args columns | **Done** | INIT-006 W3 |
 | TUI Type / Select / Random show args + missing | **Done** | INIT-006 W4 |
+| Arg extract slice (schemas + extract + TSV + TUI) | **Done** | INIT-006 W1–W5 |
 
 ## Verification matrix
 
@@ -61,7 +62,7 @@
 
 ## Testing harness
 
-Domain: [`INIT-INTENTIFIER-001`](../product/INIT-INTENTIFIER-001.md). Surface: [`INIT-INTENTIFIER-002`](../product/INIT-INTENTIFIER-002.md) (**Done** on `main`). Hierarchy: [`INIT-INTENTIFIER-003`](../product/INIT-INTENTIFIER-003.md) (**Done**). Latency: [`INIT-INTENTIFIER-004`](../product/INIT-INTENTIFIER-004.md) (**Done**). Runtime session: [`INIT-INTENTIFIER-005`](../product/INIT-INTENTIFIER-005.md) (**Done**). Arg extract: [`INIT-INTENTIFIER-006`](../product/INIT-INTENTIFIER-006.md) (**Accepted**; W4 Done; close-out Planned W5). Feature map: [`tests/README.md`](../../../tests/README.md).
+Domain: [`INIT-INTENTIFIER-001`](../product/INIT-INTENTIFIER-001.md). Surface: [`INIT-INTENTIFIER-002`](../product/INIT-INTENTIFIER-002.md) (**Done** on `main`). Hierarchy: [`INIT-INTENTIFIER-003`](../product/INIT-INTENTIFIER-003.md) (**Done**). Latency: [`INIT-INTENTIFIER-004`](../product/INIT-INTENTIFIER-004.md) (**Done**). Runtime session: [`INIT-INTENTIFIER-005`](../product/INIT-INTENTIFIER-005.md) (**Done**). Arg extract: [`INIT-INTENTIFIER-006`](../product/INIT-INTENTIFIER-006.md) (**Done**). Feature map: [`tests/README.md`](../../../tests/README.md).
 
 | Item | Value |
 |------|-------|

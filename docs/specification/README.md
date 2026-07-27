@@ -21,16 +21,16 @@ Product and engineering documentation for this repo. **Specs are truth**; as-bui
 | [`product/INIT-INTENTIFIER-003.md`](product/INIT-INTENTIFIER-003.md) | Capability → intent hierarchy — waves W0–W5 (**Done**) |
 | [`product/INIT-INTENTIFIER-004.md`](product/INIT-INTENTIFIER-004.md) | Embed / classify latency observability — waves W0–W5 (**Done**) |
 | [`product/INIT-INTENTIFIER-005.md`](product/INIT-INTENTIFIER-005.md) | TUI runtime session preload — waves W0–W5 (**Done**) |
-| [`product/INIT-INTENTIFIER-006.md`](product/INIT-INTENTIFIER-006.md) | Arg schemas + extract + missing-required — **Accepted**; W4 Done; close-out Planned W5 |
+| [`product/INIT-INTENTIFIER-006.md`](product/INIT-INTENTIFIER-006.md) | Arg schemas + extract + missing-required — waves W0–W5 (**Done**) |
 | [`product/drafts/intents-v2-capabilities.yaml`](product/drafts/intents-v2-capabilities.yaml) | Draft v2 corpus (promoted in INIT-003 W1) |
-| [`product/drafts/arg_schemas_v1.yaml`](product/drafts/arg_schemas_v1.yaml) | Draft arg schemas (promote in INIT-006 W1) |
-| [`product/drafts/args_gold_v1.tsv`](product/drafts/args_gold_v1.tsv) | Draft args gold (promote in INIT-006 W1) |
+| [`product/drafts/arg_schemas_v1.yaml`](product/drafts/arg_schemas_v1.yaml) | Draft arg schemas (promoted in INIT-006 W1) |
+| [`product/drafts/args_gold_v1.tsv`](product/drafts/args_gold_v1.tsv) | Draft args gold (promoted in INIT-006 W2) |
 
 ## Initiatives
 
 | Initiative | Status | Reports |
 |------------|--------|---------|
-| [`INIT-INTENTIFIER-006`](product/INIT-INTENTIFIER-006.md) | **Accepted**; W4 Done; close-out Planned W5 | [Plan](reports/Implementation-Plan-INIT-INTENTIFIER-006.md) · [Feasibility](reports/Feasibility-Report-INIT-INTENTIFIER-006.md) · ADR-005 Accepted |
+| [`INIT-INTENTIFIER-006`](product/INIT-INTENTIFIER-006.md) | **Done** | [Plan](reports/Implementation-Plan-INIT-INTENTIFIER-006.md) · [Feasibility](reports/Feasibility-Report-INIT-INTENTIFIER-006.md) · ADR-005 Accepted |
 | [`INIT-INTENTIFIER-005`](product/INIT-INTENTIFIER-005.md) | **Done** | [Plan](reports/Implementation-Plan-INIT-INTENTIFIER-005.md) · [Feasibility](reports/Feasibility-Report-INIT-INTENTIFIER-005.md) |
 | [`INIT-INTENTIFIER-004`](product/INIT-INTENTIFIER-004.md) | **Done** | [Plan](reports/Implementation-Plan-INIT-INTENTIFIER-004.md) · [Feasibility](reports/Feasibility-Report-INIT-INTENTIFIER-004.md) |
 | [`INIT-INTENTIFIER-003`](product/INIT-INTENTIFIER-003.md) | **Done** | [Plan](reports/Implementation-Plan-INIT-INTENTIFIER-003.md) · [Feasibility W0](reports/Feasibility-Report-INIT-INTENTIFIER-003.md) · ADR-004 Accepted |
