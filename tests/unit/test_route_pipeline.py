@@ -101,7 +101,8 @@ def test_classify_and_route_incomplete_ask(tmp_path: Path, monkeypatch: pytest.M
     )
     fake_tool = FakeToolPort()
     fake_llm = FakeLlmPort()
-    decision = classify_and_route("Play a song", settings, tool_port=fake_tool, llm_port=fake_llm)
+    # Bare "Play" — type filler cannot fill required query
+    decision = classify_and_route("Play", settings, tool_port=fake_tool, llm_port=fake_llm)
     assert decision.args_result.missing_required == ("query",)
     assert decision.route == ROUTE_ASK
     assert fake_tool.call_count == 0

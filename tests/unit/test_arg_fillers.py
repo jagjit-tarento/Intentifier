@@ -1,0 +1,63 @@
+"""Unit tests for type fillers (INIT-008 W3)."""
+
+from __future__ import annotations
+
+from intentifier.args.fillers.clock import fill_clock_or_datetime
+from intentifier.args.fillers.number import fill_number
+from intentifier.args.fillers.place import fill_place
+from intentifier.args.fillers.text import fill_text
+from intentifier.args.schema import ArgDef
+
+
+def _arg(type_: str, name: str = "x") -> ArgDef:
+    return ArgDef(name=name, type=type_, required=True)
+
+
+def test_fill_number_percent() -> None:
+    assert fill_number("Set the volume to 50 percent", _arg("number"), name="level") == "50"
+
+
+def test_fill_number_word_fifty() -> None:
+    assert fill_number("Set volume to fifty", _arg("number"), name="level") == "50"
+
+
+def test_fill_number_degrees() -> None:
+    assert (
+        fill_number("Set the temperature to 22 degrees", _arg("number"), name="temperature") == "22"
+    )
+
+
+def test_fill_number_volume_up_none() -> None:
+    assert fill_number("Volume up", _arg("number"), name="level") is None
+
+
+def test_fill_place_how_far() -> None:
+    assert (
+        fill_place("How far is church street from here?", _arg("place"), name="destination")
+        == "church street"
+    )
+
+
+def test_fill_place_near_me_none() -> None:
+    assert fill_place("Find Tesla nearby", _arg("place"), name="near") is None
+
+
+def test_fill_text_contact() -> None:
+    assert fill_text("Call Neha", _arg("text"), name="contact") == "Neha"
+
+
+def test_fill_text_place_type_charging() -> None:
+    assert (
+        fill_text("Find charging stations near me", _arg("text"), name="place_type")
+        == "charging stations"
+    )
+
+
+def test_fill_text_query_tesla() -> None:
+    assert fill_text("Find Tesla nearby", _arg("text"), name="query") == "Tesla"
+
+
+def test_fill_clock_tomorrow() -> None:
+    assert (
+        fill_clock_or_datetime("flights to Delhi tomorrow", _arg("clock_or_datetime")) == "tomorrow"
+    )

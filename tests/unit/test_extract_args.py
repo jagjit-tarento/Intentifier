@@ -83,10 +83,17 @@ def test_zero_arg_strength(schema_bank) -> None:
 
 
 def test_default_weak_strength(schema_bank) -> None:
-    result = extract_args("Play some jazz", "music_play", schema_bank)
+    # No type cue → still empty default weak
+    result = extract_args("Cancel my reminder", "cancel_reminder", schema_bank)
     assert result.args == {}
-    assert result.missing_required == ("query",)
     assert result.rule_strength == STRENGTH_DEFAULT_WEAK
+
+
+def test_type_platform_complete_strength(schema_bank) -> None:
+    result = extract_args("Set volume to fifty", "set_volume", schema_bank)
+    assert result.args == {"level": "50"}
+    assert result.missing_required == ()
+    assert result.rule_strength == STRENGTH_STRONG_COMPLETE
 
 
 def test_strong_complete_strength(schema_bank) -> None:

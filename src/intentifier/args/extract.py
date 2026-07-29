@@ -60,16 +60,22 @@ def extract_args(
             rule_strength=strength,
         )
 
-    # Default weak path — never raise for known schema ids
+    # Type-platform path (INIT-008 W3) — never raise for known schema ids
     filled = dict(default_fill(text, intent_schema))
     filled, missing = _apply_schema_constraints(filled, intent_schema)
+    if not filled:
+        strength = STRENGTH_DEFAULT_WEAK
+    elif missing:
+        strength = STRENGTH_STRONG_INCOMPLETE
+    else:
+        strength = STRENGTH_STRONG_COMPLETE
     return ArgsResult(
         intent_id=intent_id,
         cara_action=intent_schema.cara_action,
         args=filled,
         missing_required=missing,
         unused_spans=(),
-        rule_strength=STRENGTH_DEFAULT_WEAK,
+        rule_strength=strength,
     )
 
 

@@ -69,8 +69,23 @@ Where am I	user_location	{}
 What is my profile	read_profile	{}	
 Lock the doors	lock_doors	{}	
 Tell me a joke	tell_joke	{}	
-Find restaurants on the way	on_route_places	{}	place_type
-Play some jazz	music_play	{}	query
-Set volume to fifty	set_volume	{}	level
-Call Mom	make_call	{}	contact
+Find restaurants on the way	on_route_places	{"place_type":"restaurants"}	
+Play some jazz	music_play	{"query":"jazz"}	
+Set volume to fifty	set_volume	{"level":"50"}	
+Call Mom	make_call	{"contact":"Mom"}	
 What is the weather today	current_weather	{}	
+Find Tesla nearby	places_search_text	{"query":"Tesla"}	
+Which is the nearest mall?	places_search_text	{"query":"mall"}	
+Find McDonald's near me	places_search_text	{"query":"McDonald's"}	
+Please suggest some good restaurants around me.	places_search_type	{"place_type":"restaurants"}	
+Find charging stations near me	places_search_type	{"place_type":"charging stations"}	
+Set the volume to 50 percent	set_volume	{"level":"50"}	
+Set volume to 10	set_volume	{"level":"10"}	
+Volume up	set_volume	{}	level
+Set the temperature to 22 degrees	set_cabin_temperature	{"temperature":"22"}	
+Set cabin temp to 24	set_cabin_temperature	{"temperature":"24"}	
+Call Neha	make_call	{"contact":"Neha"}	
+What time is it in Tokyo?	time_in_location	{"location":"Tokyo"}	
+Will it rain tomorrow in Bangalore?	rain_forecast	{"location":"Bangalore"}	
+What's the status of a flight EY233?	flight_status	{"flight":"EY233"}	
+Search flights to Delhi tomorrow	flight_search	{"destination":"Delhi","when":"tomorrow"}	

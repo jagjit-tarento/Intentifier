@@ -1,13 +1,11 @@
-"""Default weak slot fill when no dedicated rule module (INIT-007 W2)."""
+"""Type-platform fill when no dedicated intent rule (INIT-008 W3)."""
 
 from __future__ import annotations
 
+from intentifier.args.fillers import fill_by_schema
 from intentifier.args.schema import IntentArgSchema
 
 
-def default_fill(_text: str, _schema: IntentArgSchema) -> dict[str, str]:
-    """Conservative default: leave slots empty; completeness marks missing_required.
-
-    Prefer empty+missing over brittle heuristics (Implementation-Plan W2).
-    """
-    return {}
+def default_fill(text: str, schema: IntentArgSchema) -> dict[str, str]:
+    """Schema-driven type fillers for intents without a dedicated ``_RULES`` entry."""
+    return fill_by_schema(text, schema)

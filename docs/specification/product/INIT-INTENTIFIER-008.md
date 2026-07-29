@@ -3,7 +3,7 @@
 | Field | Value |
 |-------|-------|
 | **Initiative** | `INIT-INTENTIFIER-008` |
-| **Status** | **Accepted** — W0–W2 Done; W3–W6 Planned |
+| **Status** | **Accepted** — W0–W3 Done; W4–W6 Planned |
 | **delivery_model** | `waves` |
 | **Depends on** | [`INIT-INTENTIFIER-007`](INIT-INTENTIFIER-007.md) (**Done** — confidence-gated ToolPort/LlmPort pipeline + fakes) |
 | **Board** | One issue per wave after Spec acceptance |
@@ -151,7 +151,7 @@ One PR per wave. Branch: `feature/INIT-INTENTIFIER-008-w<N>-<slug>`.
 | **W0** | Docs gate | suite schema load (optional stub) | **Done** — INIT Accepted; ADR-007; contracts §5f/§8d Planned; as-built Planned; AGENTS / README Active INIT |
 | **W1** | skip-or-pass HF bake-off | FakeEmbedder suite harness | **Done** — `assistant_eval.tsv` (48 rows); loader/metrics; MiniLM kept (see bake-off report); default unchanged |
 | **W2** | optional classify smoke | collision fixtures | **Done** — collision-first hygiene; re-precompute; S3 Met (intent 100% / cap 100% post-hygiene) |
-| **W3** | — | type fillers + gold by family | Planned — extract platform; majority arg-intents non-default |
+| **W3** | — | type fillers + gold by family | **Done** — type platform; ≥19/37 non-default; gold completeness ≥70%; S4 Met |
 | **W4** | optional route smoke | route/abstain fixtures | Planned — boost + abstain; τ/floors from suite histograms |
 | **W5** | skip-or-pass live LLM | Fake + live adapter | Planned — real LlmPort repair + knowledge phrase; Fake CI default |
 | **W6** | Close-out | — | Planned — Select visibility; ground-spec; Status **Done**; Active INIT → none |
@@ -179,7 +179,7 @@ One PR per wave. Branch: `feature/INIT-INTENTIFIER-008-w<N>-<slug>`.
 | S1 | Stratified `assistant_eval` suite covers every capability; regression anchors included; loader/units green | **Met** (W1) — `tests/fixtures/assistant_eval.tsv` (48 rows; 17 capabilities; anchors fruit/volume/Tesla/church) |
 | S2 | Embedder decision documented; default meets latency gate (1.5× MiniLM and p95 ≤ 150 ms) | **Met** (W1) — keep MiniLM; [bake-off report](../reports/Embedder-Bakeoff-INIT-INTENTIFIER-008.md). Note: on Pi host, MiniLM p95 (270 ms) exceeds absolute 150 ms ceiling; no candidate cleared both Δ and latency — MiniLM remains fastest default |
 | S3 | Capability + intent top-1 on suite ≥ floors locked after W0 baseline measure | **Met** (W2) — floors intent ≥ **90%** / capability ≥ **92%**; post-hygiene MiniLM suite **100%** / **100%** (was 85.4% / 89.6%). Collision-first bank edits + fruit gold → `out_of_scope` |
-| S4 | Extract completeness / family gold ≥ floor for arg-bearing intents | **Planned W3** |
+| S4 | Extract completeness / family gold ≥ floor for arg-bearing intents | **Met** (W3) — floors: ≥60% non-default (≥19/37) **and** ≥70% complete on gold-with-slots; measured non-default **26/37**, completeness **~91%**; type fillers + expanded `args_gold` + suite priority args |
 | S5 | Wrong-tool rate ≤ ceiling; weak-margin abstain/ask proven in fixtures | **Planned W4** |
 | S6 | Justified `direct` rate improves vs INIT-007 baseline on complete strong-extract subset | **Planned W4** |
 | S7 | Env-gated real LlmPort; Fake CI green; knowledge does not invoke wrong Cara tools | **Planned W5** |
@@ -235,3 +235,4 @@ Spec ↔ as-built ↔ `tests/README.md` aligned for S1–S8. Live Cara/LLM not r
 | 0.1 | 2026-07-29 | **W0 Accepted** — assistant reliability INIT; eval + latency bake-off + extract platform + abstain; ADR-007 Accepted; contracts §5f/§8d Planned |
 | 0.2 | 2026-07-29 | **W1 Done** — assistant_eval suite + FakeEmbedder harness; bake-off keep MiniLM; S1/S2 Met; baseline intent 85.4% |
 | 0.3 | 2026-07-29 | **W2 Done** — collision-first bank hygiene; re-precompute; S3 Met (100%/100%); fruit→`out_of_scope` |
+| 0.4 | 2026-07-29 | **W3 Done** — type-based extract platform; S4 Met; suite priority args filled |

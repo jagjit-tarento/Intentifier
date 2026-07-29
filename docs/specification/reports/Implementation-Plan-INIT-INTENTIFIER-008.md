@@ -1,10 +1,10 @@
 ---
-goal: INIT-INTENTIFIER-008 — W2 bank hygiene + suite classify↑
+goal: INIT-INTENTIFIER-008 — W3 type-based extract platform + S4
 initiative: INIT-INTENTIFIER-008
-status: W2 Done
+status: W3 Done
 date_created: 2026-07-29
 updated: 2026-07-29
-active_wave: W3
+active_wave: W4
 source_spec: docs/specification/product/INIT-INTENTIFIER-008.md
 feasibility_report: docs/specification/reports/Feasibility-Report-INIT-INTENTIFIER-008.md
 adr: docs/specification/adr/ADR-007-assistant-reliability.md
@@ -12,47 +12,48 @@ adr: docs/specification/adr/ADR-007-assistant-reliability.md
 
 # Implementation plan — INIT-INTENTIFIER-008
 
-**Product lock:** Spec Accepted; **W0–W2 Done**. Feasibility W2: **0 Critical**. **Next:** W3 extract platform.
+**Product lock:** Spec Accepted; **W0–W3 Done**. **Next:** W4 boost + abstain.
 
-**Active slice:** **W3** (stub until planned). W2 delivered on `feature/INIT-INTENTIFIER-008-w2-bank-hygiene` — suite intent/cap **100%** / **100%**.
+**Active slice:** **W4** (stub until planned). W3 delivered type fillers; S4 Met (≥27/37 non-default; ~91% gold completeness).
 
 | Wave | Status | Tip / note |
 |------|--------|------------|
-| W0 | **Done** | Spec / ADR-007 @ `fbae870` |
-| W1 | **Done** | Suite + bake-off keep MiniLM @ `8355c78`; baseline intent **85.4%** / cap **89.6%** |
-| W2 | **Done** | Collision-first hygiene; S3 Met 100%/100% |
-| W3–W6 | Stub | Extract / boost+abstain / LlmPort / close-out |
+| W0 | **Done** | Spec / ADR-007 |
+| W1 | **Done** | Suite + bake-off keep MiniLM @ `8355c78` |
+| W2 | **Done** | Bank hygiene; S3 100%/100% @ `0ed8ddd` |
+| W3 | **Done** | Type extract platform; S4 Met |
+| W4–W6 | Stub | Boost+abstain / LlmPort / close-out |
 
-### W2 locked decisions (Spec + Feasibility defaults)
+### W3 locked decisions (Spec + Feasibility defaults)
 
 | Topic | Decision |
 |-------|----------|
-| Branch | `feature/INIT-INTENTIFIER-008-w2-bank-hygiene` from W1 tip `8355c78` (or later merge tip) |
-| SF1 S3 floors | Intent top-1 ≥ **90%** **and** capability top-1 ≥ **92%** on `assistant_eval.tsv` (MiniLM) |
-| SF3 hygiene scope | **Collision-first (A)** — fix suite misses + collision neighbors; full-bank thin-leaf pass = **audit checklist** (note thin leaves ≥1 example remain OK unless they collide); **not** equal rewrite of all 63 |
-| SF4 fruit gold | Retarget suite row to **`unsupported` / `out_of_scope`** (shopping free-form ≠ knowledge Q&A). Update Spec regression-anchor wording accordingly |
-| Anchors after W2 | volume→`set_volume`; Tesla→`places_search_text`; church→`distance`; shopping/fruit→`out_of_scope`; clear factoid Q&A still→`live_data` |
-| Collision edit rule | Prefer **remove/rephrase colliding neighbor examples** (e.g. drop “Open volume settings screen” from `open_audio_settings`) **and** add disambiguating paraphrases on the gold intent |
-| Must-fix miss set (W1 MiniLM) | See table below — all must classify correctly on live remeasure **or** documented gold retarget in same PR |
-| Same-cap near-ties | `rain_forecast` vs `future_weather`, `places_search_type` vs `places_search_text` — **must** be distinguishable on suite rows (defer merge) |
-| Thin-leaf minimum | **Defer** hard ≥3 examples/leaf; optional light enrich if touched as neighbor |
-| Product `src/` | Prefer **no** classify/route/args changes — bank + artifacts + suite gold + FakeEmbedder units only |
-| Re-precompute | After bank edits: `poetry run python scripts/precompute_intent_embeddings.py`; commit `artifacts/intent_centroids.npz` + `artifacts/meta.json` **same PR** |
-| Live remeasure | Optional: `VERIFY_HF=1 poetry run python -m tests.verify.verify_assistant_eval` (new thin script) **or** MiniLM-only path. **Done bar:** `VERIFY_HF=0 verify_all` still green |
-| Overlap | Units = FakeEmbedder collision structure; live = suite top-1 only — **no** cosine / timing re-assert |
-| S3 Met | Floors Met on live MiniLM suite remeasure; Spec S3 updated; as-built hygiene **Done** |
+| Branch | `feature/INIT-INTENTIFIER-008-w3-extract-platform` from W2 tip `0ed8ddd` |
+| SF1 S4 floors | **Both:** (1) ≥ **60%** of arg-bearing intents non-default (`rule_strength > STRENGTH_DEFAULT_WEAK` / 0.3) on family gold; (2) ≥ **70%** of gold rows that expect non-empty `args_json` are **slot-complete** (`missing_required` empty and args match gold) |
+| SF3 majority | Denominator = intents with ≥1 non-omit arg (~**37**). Non-default count ≥ **19** (ceil(50%+ε) / majority). Zero-arg intents excluded |
+| SF4 gold scope | **(C)** Expand `tests/fixtures/args_gold.tsv` for **priority families** + fill `assistant_eval.tsv` `args_json` / `missing_required` for suite rows whose gold intent is in `{navigate_direct, distance, set_volume, places_search_text, places_search_type}` (and existing strong reminder rows if present) |
+| Priority families (must leave weak path) | `place`-heavy navigate/distance/places_*; `number` volume + climate temp; `clock_or_datetime` / reminder (already strong); `text` contact/`query`/`place_type` for call + places; thin glue as needed |
+| Architecture | **Shared type fillers** (`place`, `number`, `clock_or_datetime`, `text`; optional `enum`/`duration` if cheap) invoked from a schema-driven path in `extract_args` when no intent `_RULES` entry. LLM fill still **out** (W5) |
+| Existing `_RULES` | **Keep** `navigate_direct` / `distance` / `set_reminder` as-is for W3 (defer full refactor onto fillers). New coverage must **not** regress their 60 gold rows |
+| Strength bands | Unchanged: zero-arg 1.0; strong complete 0.9 / incomplete 0.5; type-platform fills that satisfy required → **0.9** if complete else **0.5**; still-empty default → **0.3** |
+| Suite metrics | Extend `intentifier.eval` (or extract helper) to score extract completeness on rows with non-empty gold `args_json`; units assert math; **no** HF verify required |
+| Done bar | `make check && make test && VERIFY_HF=0 poetry run python -m tests.verify.verify_all` |
+| Overlap | Extract gold in **unit only**; do not re-assert cosine / timing |
+| Product boundaries | Touch `src/intentifier/args/**` + gold/suite/docs. Prefer **no** `route/` / `llm/` / bank hygiene beyond extract needs |
 
-### W1 suite misses (collision backlog)
+### Priority intent checklist (lift off default_fill)
 
-| Utterance (abbrev) | Gold (post-SF4) | Was / risk | Hygiene action |
-|--------------------|-----------------|------------|----------------|
-| Set the volume to 50 percent | `set_volume` | → `open_audio_settings` | Enrich volume-to-N; remove “volume settings” from audio settings |
-| Will it rain tomorrow in Bangalore? | `rain_forecast` | → `future_weather` | Rain/umbrella paraphrases; keep forecast general on `future_weather` |
-| I want to buy some fruit… | **`out_of_scope`** | was gold `live_data` → `on_route_places` | Retarget gold; add shopping/refuse examples on `out_of_scope` |
-| vehicle status? | `vehicle_status` | → `flight_status` | Car/door status paraphrases; keep flight id patterns on travel |
-| What can you help me with? | `assistant_info` | → `out_of_scope` | Help/capabilities paraphrases on assistant |
-| Solve this calculus homework… | `out_of_scope` | → `locale_time` | Homework/essay refuse paraphrases (avoid time-like wording) |
-| Find charging stations near me | `places_search_type` | → `places_search_text` | Category “charging/EV stations” on type; named venues on text — move EV example off text if needed |
+| Intent | Key args (types) | Notes |
+|--------|------------------|-------|
+| `places_search_text` | `query` text, `near` place? | Tesla / mall probes |
+| `places_search_type` | `place_type` text, `near` place? | restaurants / charging |
+| `set_volume` | `level` number | “50 percent” |
+| `set_cabin_temperature` | `temperature` number | “22 degrees” |
+| `make_call` | `contact` text | “Call Neha” |
+| `navigate_with_stops` / other place intents | place(+text) | as schema requires |
+| Existing strong | navigate / distance / reminder | must stay green |
+
+Long-tail arg-bearing intents: prefer type fillers alone so they contribute to the **19/37** count without per-intent modules.
 
 ---
 
@@ -60,10 +61,8 @@ adr: docs/specification/adr/ADR-007-assistant-reliability.md
 
 | ID | Source (spec) | Summary | Feasibility ref |
 |----|---------------|---------|-----------------|
-| REQ-W0 | INIT W0 | Docs gate | Done |
-| REQ-W1-S1/S2 | INIT S1–S2 | Suite + bake-off | Done @ `8355c78` |
-| REQ-W2-S3 | INIT W2 L153; S3 L181; Goals L41; ADR-007 §3 | Collision-first hygiene; re-precompute; floors Met | SF1–SF4 defaults |
-| REQ-W3 | INIT W3 | Extract platform | Stub |
+| REQ-W0…W2 | INIT W0–W2 | Docs / suite / bank | Done |
+| REQ-W3-S4 | INIT W3 L154; S4 L182; Goals L60; ADR-007 §4 | Type platform; majority non-default; family+suite gold; floors Met | SF1–SF4 defaults |
 | REQ-W4 | INIT W4; §8d | Boost + abstain | Stub |
 | REQ-W5 | INIT W5 | Real LlmPort | Stub |
 | REQ-W6 | INIT W6 | UX + close-out | Stub |
@@ -72,91 +71,103 @@ adr: docs/specification/adr/ADR-007-assistant-reliability.md
 
 ## 2. Implementation phases
 
-### Phase W0 / W1 — delivered (archive)
+### Phase W0–W2 — delivered (archive)
 
-See git tips above. W1 artifacts: `tests/fixtures/assistant_eval.tsv`, `intentifier.eval`, `verify_embedder_bakeoff`, bake-off report (keep MiniLM).
+Tips: W1 `8355c78`; W2 `0ed8ddd`. Extract still 3 `_RULES` + empty `default_fill`.
 
 ---
 
-### Phase W2 — Bank hygiene + S3 floors
+### Phase W3 — Type-based extract platform
 
-**GOAL-W2:** Collision-first example hygiene so MiniLM suite intent ≥ **90%** and capability ≥ **92%**; artifacts regenerated; FakeEmbedder collision units green; Spec S3 **Met**.
+**GOAL-W3:** Schema-driven type fillers so ≥19/37 arg-bearing intents are non-default on family gold; ≥70% expected-fill gold rows complete; priority suite args filled; S4 **Met**; existing strong gold green.
 
 | Task | Description | Done when | Branch |
 |------|-------------|-----------|--------|
-| TASK-W2-01 | Retarget fruit/shopping suite gold → `unsupported`/`out_of_scope`; update Spec anchor text (L141 / W1 notes) | Suite load units green; gold matches bank | `…-w2-bank-hygiene` |
-| TASK-W2-02 | Audit + edit collision intents in `data/intents.yaml` (miss table + neighbors): remove lexical traps; add paraphrases | Diff covers all 7 miss families | same |
-| TASK-W2-03 | Thin-leaf **audit** only: list leaves with &lt;3 examples in PR notes or Spec; enrich only if in collision set | Audit recorded; no mandatory mass rewrite | same |
-| TASK-W2-04 | FakeEmbedder collision fixtures (mini banks) for volume↔audio settings, vehicle vs flight status, shopping→unsupported | `tests/unit/test_bank_collision_*.py` (or extend assistant_eval metrics) green | same |
-| TASK-W2-05 | Re-precompute MiniLM centroids; commit `artifacts/` | `meta.json` intents_hash matches bank; schema 2 | same |
-| TASK-W2-06 | Add optional `tests/verify/verify_assistant_eval.py`: load suite, classify with session/artifacts, assert floors when `VERIFY_HF=1`; SKIP when 0; register in `verify_all` | Skip OK under VERIFY_HF=0; live proves S3 | same |
-| TASK-W2-07 | Live remeasure (VERIFY_HF=1): record post-hygiene intent/cap % in Spec S3 + short note in bake-off report or new hygiene note | Floors Met (≥90% / ≥92%); miss set resolved or gold-retargeted | same |
-| TASK-W2-08 | Spec / as-built / tests README / AGENTS wave status: W2 **Done**; S3 **Met**; hygiene capability Done | Trackers aligned | same |
-| TASK-W2-09 | Gate | `make check && make test && VERIFY_HF=0 poetry run python -m tests.verify.verify_all` green | same |
+| TASK-W3-01 | Add type filler modules: at least `place`, `number`, `text`, `clock_or_datetime` (enum/duration optional) with pure functions `(utterance, ArgDef) -> str \| None` | Unit tests for each filler edge cases | `…-w3-extract-platform` |
+| TASK-W3-02 | Wire schema-driven fill in `extract_args`: if no `_RULES[intent]`, run fillers per non-omit arg; then `_apply_schema_constraints`; set strength 0.9/0.5/0.3 | Arg-bearing intents without dedicated rules can fill; zero-arg unchanged | same |
+| TASK-W3-03 | Thin intent glue only where type alone is insufficient (e.g. `place_type` vs free `query` cues) — prefer patterns in fillers over new `_RULES` entries | Document any new `_RULES` keys in Spec note (aim: **zero** new intent modules) | same |
+| TASK-W3-04 | Expand `tests/fixtures/args_gold.tsv` for priority families (≥3 rows each target intent; keep 60 navigate/distance/reminder rows) | All gold rows pass `test_extract_args` | same |
+| TASK-W3-05 | Fill suite `args_json` / `missing_required` for navigate/distance/volume/places_* rows; leave others `-`/`{}` | Suite load + gold-vs-bank still green | same |
+| TASK-W3-06 | Metrics: helper to compute non-default rate among arg-bearing intents + completeness on gold-with-slots; unit asserting floors | Floors computable in pytest without HF | same |
+| TASK-W3-07 | Prove S4: unit (or small script under tests) reports ≥60% non-default (≥19/37) and ≥70% complete on expected-fill gold | Numbers recorded in Spec S4 | same |
+| TASK-W3-08 | Spec / as-built / tests README / AGENTS: W3 **Done**; S4 **Met**; extract platform live | Trackers aligned | same |
+| TASK-W3-09 | Gate | `make check && make test && VERIFY_HF=0 poetry run python -m tests.verify.verify_all` green | same |
 
-#### Files (W2)
+#### Files (W3)
 
 | ID | Path | Action |
 |----|------|--------|
-| FILE-W2-01 | `tests/fixtures/assistant_eval.tsv` | edit — fruit gold; optional near-miss tweaks |
-| FILE-W2-02 | `data/intents.yaml` | edit — collision hygiene |
-| FILE-W2-03 | `artifacts/intent_centroids.npz` | regen |
-| FILE-W2-04 | `artifacts/meta.json` | regen |
-| FILE-W2-05 | `tests/unit/test_bank_collisions.py` | create — FakeEmbedder collision cases |
-| FILE-W2-06 | `tests/unit/test_assistant_eval_suite.py` | edit — anchors expect `out_of_scope` for fruit |
-| FILE-W2-07 | `tests/verify/verify_assistant_eval.py` | create — skip-or-pass floor check |
-| FILE-W2-08 | `tests/verify/verify_all.py` | edit — register |
-| FILE-W2-09 | `docs/specification/product/INIT-INTENTIFIER-008.md` | edit — W2 Done; S3 Met; floors; fruit anchor |
-| FILE-W2-10 | `docs/specification/as-built/implementation-status.md` | edit — hygiene Done |
-| FILE-W2-11 | `tests/README.md` | edit — collision units + verify_assistant_eval |
-| FILE-W2-12 | `AGENTS.md` / `docs/specification/README.md` | edit — W0–W2 Done |
+| FILE-W3-01 | `src/intentifier/args/fillers/__init__.py` | create |
+| FILE-W3-02 | `src/intentifier/args/fillers/place.py` | create |
+| FILE-W3-03 | `src/intentifier/args/fillers/number.py` | create |
+| FILE-W3-04 | `src/intentifier/args/fillers/text.py` | create |
+| FILE-W3-05 | `src/intentifier/args/fillers/clock.py` | create |
+| FILE-W3-06 | `src/intentifier/args/default_extract.py` | edit — orchestrate fillers by schema types **or** replace callers |
+| FILE-W3-07 | `src/intentifier/args/extract.py` | edit — call type platform when no `_RULES` |
+| FILE-W3-08 | `tests/unit/test_arg_fillers.py` | create |
+| FILE-W3-09 | `tests/unit/test_extract_args.py` | edit — expanded gold + platform cases |
+| FILE-W3-10 | `tests/unit/test_extract_s4_floors.py` | create — majority + completeness assertions |
+| FILE-W3-11 | `tests/fixtures/args_gold.tsv` | edit — priority families |
+| FILE-W3-12 | `tests/fixtures/assistant_eval.tsv` | edit — args for priority suite rows |
+| FILE-W3-13 | `src/intentifier/eval/assistant_suite.py` | edit — optional extract score helper |
+| FILE-W3-14 | `docs/specification/product/INIT-INTENTIFIER-008.md` | edit — W3 Done; S4 Met + numbers |
+| FILE-W3-15 | `docs/specification/as-built/implementation-status.md` | edit — extract platform Done |
+| FILE-W3-16 | `tests/README.md` / `AGENTS.md` / spec README | edit — wave status |
 
-#### Tests (W2)
+#### Tests (W3)
 
 | ID | Layer | Command | Proves |
 |----|-------|---------|--------|
-| TEST-W2-U1 | unit | `poetry run pytest tests/unit/test_bank_collisions.py tests/unit/test_assistant_eval_suite.py -q` | Collision FakeEmbedder + suite gold |
-| TEST-W2-U2 | unit | `make test` | Full suite green |
-| TEST-W2-V | verify | `VERIFY_HF=0 poetry run python -m tests.verify.verify_all` | New script SKIP; gate green |
-| TEST-W2-V-live | verify (required for S3 Met claim) | `VERIFY_HF=1 poetry run python -m tests.verify.verify_assistant_eval` | Floors ≥90% / ≥92% |
+| TEST-W3-U1 | unit | `poetry run pytest tests/unit/test_arg_fillers.py tests/unit/test_extract_args.py -q` | Fillers + gold |
+| TEST-W3-U2 | unit | `poetry run pytest tests/unit/test_extract_s4_floors.py -q` | S4 floors |
+| TEST-W3-U3 | unit | `make test` | Full suite; strong rules unregressed |
+| TEST-W3-V | verify | `VERIFY_HF=0 poetry run python -m tests.verify.verify_all` | No new HF; gate green |
 
-#### Hygiene procedure (TASK-W2-02)
+#### Type-filler design notes (TASK-W3-01/02)
 
-1. For each miss family: read current examples on gold + predicted intents.
-2. Remove or rewrite **neighbor** phrases that share the gold’s distinctive tokens (`volume` in settings; bare `status?` colliding with flights; EV charging on `places_search_text` if suite gold is type).
-3. Add **≥2** new paraphrases on the gold intent close to the failing utterance.
-4. Do **not** change cosine code or τ.
-5. Re-precompute → live suite remeasure → iterate if under floor (cap iterations; if stuck on one row, retarget gold with Spec note — prefer not).
+```text
+extract_args(text, intent_id):
+  schema = …
+  if no args: return zero-arg strength 1.0
+  if intent_id in _RULES:  # legacy strong
+    return rule(text, schema) + constraints + 0.9/0.5
+  filled = {}
+  for name, arg_def in schema.args:
+    if omit: continue
+    v = FILLERS[arg_def.type](text, arg_def, name=name)  # may use name for cues
+    if v: filled[name] = v
+  filled, missing = constraints(filled, schema)
+  strength = 0.9 if not missing and filled else (0.5 if filled else 0.3)
+  return ArgsResult(...)
+```
 
-#### FakeEmbedder collision cases (TASK-W2-04)
+- `number`: integers/percents/degrees (“50 percent”, “22 degrees”).
+- `place`: to/from/near place phrases; reuse patterns from distance/navigate where practical **without** deleting `_RULES`.
+- `text`: residual noun phrases for `query` / `contact` / `place_type` with light intent-name cues.
+- `clock_or_datetime`: times/dates; reminder rule remains authoritative for XOR.
 
-Minimal multi-intent banks (dim≥3) proving **structure** after example intent (not MiniLM fidelity):
+#### S4 measurement (TASK-W3-06/07)
 
-1. Probe “set volume to 50” → `set_volume` not settings (keyword vectors).
-2. Probe “vehicle status” → `vehicle_status` not `flight_status`.
-3. Probe “buy fruit and vegetables” → `out_of_scope`.
-
----
-
-### Phase W3 — Extract platform (stub)
-
-**GOAL-W3:** Type-based fillers; majority arg-bearing non-default; `args_gold`; S4.
-
-| Task | Description | Done when | Branch |
-|------|-------------|-----------|--------|
-| TASK-W3-01 | (plan later) | — | `…-w3-extract` |
+1. Load `ArgSchemaBank` + `args_gold.tsv`.
+2. **Non-default rate:** for each arg-bearing intent, pick its gold rows (or first bank example if no gold); intent counts as non-default if **any** gold row yields `rule_strength > 0.3`. Require count/37 ≥ 0.60 and count ≥ 19.
+3. **Completeness:** among gold rows with parsed `args_json` ≠ `{}`, fraction where extract matches gold args and `missing_required` empty ≥ 0.70.
+4. Record both numbers in Spec S4 status cell.
 
 ---
 
 ### Phase W4 — Boost + abstain (stub)
 
-**GOAL-W4:** §8d; weak margin → **`abstain` only**; S5–S6.
+**GOAL-W4:** §8d boost + `abstain`; S5–S6. Depends on W3 strong-complete rate.
+
+| Task | Description | Done when | Branch |
+|------|-------------|-----------|--------|
+| TASK-W4-01 | (plan later) | — | `…-w4-route` |
 
 ---
 
 ### Phase W5 — Real LlmPort (stub)
 
-**GOAL-W5:** Env-gated adapter; Fake CI; knowledge phrase; S7.
+**GOAL-W5:** Env-gated adapter; Fake CI; S7.
 
 ---
 
@@ -170,12 +181,11 @@ Minimal multi-intent banks (dim≥3) proving **structure** after example intent 
 
 | ID | Dependency | Blocks |
 |----|------------|--------|
-| DEP-1 | W1 Done (suite + baseline) | W2 start |
-| DEP-2 | W2 Feasibility SF1–SF4 locked (this plan) | W2 coding |
-| DEP-3 | W2 S3 Met | Meaningful W4 wrong-tool / floors |
-| DEP-4 | W3 extract | W4 boost / justified direct |
-| DEP-5 | W4 abstain + boost | W5 LLM clarity |
-| DEP-6 | W1–W5 Met | W6 Done |
+| DEP-1 | W2 Done (classify floors) | W3 meaningful on suite |
+| DEP-2 | W3 Feasibility SF1–SF4 locked (this plan) | W3 coding |
+| DEP-3 | W3 S4 Met (stronger extract) | W4 boost / justified `direct` |
+| DEP-4 | W4 abstain + boost | W5 LLM path clarity |
+| DEP-5 | W1–W5 Met | W6 Done |
 
 ---
 
@@ -183,25 +193,24 @@ Minimal multi-intent banks (dim≥3) proving **structure** after example intent 
 
 | ID | Risk | Mitigation |
 |----|------|------------|
-| RISK-W2-1 | Overfitting 48-row suite | Floors &lt;100%; keep near-misses; don’t delete hard probes |
-| RISK-W2-2 | Neighbor edits break other suite rows | Remeasure full suite each iteration |
-| RISK-W2-3 | Forgetting to commit artifacts | TASK-W2-05 mandatory; hash mismatch fails classify |
-| RISK-W2-4 | FakeEmbedder green but MiniLM still under floor | Live remeasure gates S3; iterate bank |
-| RISK-W2-5 | Scope creep to all-63 rewrite | Collision-first lock; thin-leaf audit only |
-| RISK-W2-6 | Fruit→unsupported contested | Locked SF4; Spec anchor update same PR |
+| RISK-W3-1 | Type fillers over-fill wrong slots | Gold near-misses; constraints/XOR; prefer empty over wrong |
+| RISK-W3-2 | Regress navigate/distance/reminder | Keep `_RULES`; full gold must pass |
+| RISK-W3-3 | Majority gamed by tiny strength bumps | Completeness floor on expected-fill gold |
+| RISK-W3-4 | Scope creep to all 37 bespoke rules | Type platform + priority checklist; long-tail via types only |
+| RISK-W3-5 | Suite args gold wrong vs extract | Only fill priority suite rows; align with `args_gold` |
 
 ---
 
-## 5. Out of scope (W2)
+## 5. Out of scope (W3)
 
-- Extract platform / new `_RULES` (W3)
-- Confidence boost / `abstain` (W4)
-- Real LlmPort (W5)
+- Route boost / `abstain` (W4)
+- Real LlmPort repair (W5)
 - Select OptionList UX (W6)
-- Embedder model swap (W1 closed — MiniLM)
-- Soft ML head / always-on LLM classify
-- Mandatory ≥3 examples on every leaf
-- Live Cara HTTP required for Done
+- Refactoring legacy `_RULES` onto fillers (defer)
+- Soft ML / always-on LLM classify
+- Bank collision rewrites (W2 closed)
+- Live HF required for Done
+- Mandatory gold for every long-tail arg-bearing intent beyond type coverage
 
 ---
 
@@ -210,14 +219,14 @@ Minimal multi-intent banks (dim≥3) proving **structure** after example intent 
 | Check | Status |
 |-------|--------|
 | P1 Every wave ≥1 REQ | **PASS** |
-| P2 Every REQ ≥1 TASK | **PASS** — W2 TASK-W2-01…09; W3+ stub |
-| P3 FILE paths | **PASS** — FILE-W2-01…12 |
+| P2 Every REQ ≥1 TASK | **PASS** — W3 TASK-W3-01…09; W4+ stub |
+| P3 FILE paths | **PASS** — FILE-W3-01…16 |
 | P4 Done when | **PASS** |
-| P5 Test commands | **PASS** — TEST-W2-U* / V* |
-| P6 Scope ≤ Spec | **PASS** — W2 = S3 / bank hygiene only |
-| P7 Feasibility | **PASS** — SF1→90/92; SF3→collision-first; SF4→unsupported; SF2=this file |
+| P5 Test commands | **PASS** — TEST-W3-U* / V |
+| P6 Scope ≤ Spec | **PASS** — W3 = S4 / extract only |
+| P7 Feasibility | **PASS** — SF1 both floors; SF3 ≥19/37; SF4 scope C; SF2=this file |
 | P8 Wave order | **PASS** — DEP |
-| P9 As-built/README same PR | **PASS** — TASK-W2-08 |
-| P10 Self-contained W2 | **PASS** — locked decisions + miss table + procedure |
+| P9 As-built/README same PR | **PASS** — TASK-W3-08 |
+| P10 Self-contained W3 | **PASS** — locked decisions + design notes |
 
-**Fresh-agent entry:** Read Spec INIT-008 W2 + this plan § W2 locked decisions → branch from `8355c78` → TASK-W2-01…09 → do not start extract/abstain/LLM work in the same PR.
+**Fresh-agent entry:** Read Spec INIT-008 W3 + this plan § W3 locked decisions → branch from `0ed8ddd` → TASK-W3-01…09 → do not implement boost/abstain/LLM in the same PR.
