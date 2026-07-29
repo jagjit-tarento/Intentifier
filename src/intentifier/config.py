@@ -11,7 +11,8 @@ from dotenv import dotenv_values
 ALLOWED_EMBEDDERS = frozenset({"hf", "openai_compat"})
 ALLOWED_COMPARISON_METHODS = frozenset({"cosine_distance"})
 ALLOWED_TOOL_PORTS = frozenset({"fake"})
-ALLOWED_LLM_PORTS = frozenset({"fake"})
+ALLOWED_LLM_PORTS = frozenset({"fake", "openai_compat"})
+DEFAULT_LLM_MODEL = "gpt-4o-mini"
 
 
 class ConfigError(ValueError):
@@ -38,6 +39,7 @@ class Settings:
     route_abstain_distance_max: float
     tool_port: str
     llm_port: str
+    llm_model: str
     env_path: Path
 
     @classmethod
@@ -86,6 +88,10 @@ class Settings:
             raise ConfigError(
                 f"Invalid LLM_PORT={llm_port!r}; allowed: {sorted(ALLOWED_LLM_PORTS)}"
             )
+        if llm_port == "openai_compat" and not openai_api_key:
+            raise ConfigError("OPENAI_API_KEY is required when LLM_PORT=openai_compat")
+
+        llm_model = merged.get("LLM_MODEL", DEFAULT_LLM_MODEL).strip() or DEFAULT_LLM_MODEL
 
         return cls(
             embedder=embedder,
@@ -106,6 +112,7 @@ class Settings:
             route_abstain_distance_max=_float_env(merged, "ROUTE_ABSTAIN_DISTANCE_MAX", 0.55),
             tool_port=tool_port,
             llm_port=llm_port,
+            llm_model=llm_model,
             env_path=path,
         )
 
@@ -130,6 +137,7 @@ _ENV_KEYS = frozenset(
         "ROUTE_ABSTAIN_DISTANCE_MAX",
         "TOOL_PORT",
         "LLM_PORT",
+        "LLM_MODEL",
     }
 )
 

@@ -22,6 +22,12 @@ def format_abstain_message() -> str:
     return "Weak match — please rephrase"
 
 
+def format_knowledge_phrase(intent_id: str, args: dict[str, str], text: str) -> str:
+    """Deterministic Fake knowledge reply (INIT-008 W5) — no ToolPort."""
+    query = args.get("query") or text.strip()
+    return f"Knowledge ({intent_id}): {query}"
+
+
 def format_phrase(cara_action: str, args: dict[str, str], tool_result: dict) -> str:
     """Deterministic FakeLlmPort.phrase after tool on llm-ready path."""
     _ = tool_result

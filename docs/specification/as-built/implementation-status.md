@@ -42,7 +42,7 @@
 | Full-bank intent hygiene | **Done** | INIT-008 W2 — collision-first; suite 100%/100% |
 | Type-based extract platform | **Done** | INIT-008 W3 — fillers + S4 Met |
 | Route boost + abstain | **Done** | INIT-008 W4 — boost + `abstain`; S5–S6 Met |
-| Real LlmPort (env-gated) + knowledge phrase | **Planned** | INIT-008 W5 |
+| Real LlmPort (env-gated) + knowledge phrase | **Done** | INIT-008 W5 — openai_compat; knowledge no-tool; S7 Met |
 | Assistant reliability (INIT-008 close) | **Planned** | INIT-008 W6 |
 
 ## Verification matrix
@@ -74,6 +74,7 @@
 | Type-based extract platform (INIT-008) | yes | n/a | INIT-008 W3; `test_arg_fillers` / `test_extract_s4_floors`; no HF |
 | Confidence / route + TSV §5e | yes | n/a (optional header) | INIT-007 W3; `test_route_score` / `test_route_pipeline`; no cosine re-assert |
 | Route boost + abstain (INIT-008) | yes | n/a | INIT-008 W4; `test_route_s5_s6_floors`; histogram report; no HF |
+| Real LlmPort + knowledge phrase (INIT-008) | yes | skip-or-pass | INIT-008 W5; `test_llm_openai_compat` / knowledge pipeline; `verify_llm_openai_compat` |
 | ToolPort direct invoke | yes | n/a | INIT-007 W4; FakeToolPort call counts; live Cara OOS |
 | LlmPort + response + TUI route/reply | yes | yes | INIT-007 W5; FakeLlmPort; Pilot labels; live Type/Select PASS (`VERIFY_HF=1`); live LLM OOS |
 | classify→extract + TSV args cols | yes | skip-or-pass | INIT-006 W3/W4; units + live header asserts |
@@ -84,7 +85,7 @@
 
 ## Testing harness
 
-Domain: [`INIT-INTENTIFIER-001`](../product/INIT-INTENTIFIER-001.md). Surface: [`INIT-INTENTIFIER-002`](../product/INIT-INTENTIFIER-002.md) (**Done** on `main`). Hierarchy: [`INIT-INTENTIFIER-003`](../product/INIT-INTENTIFIER-003.md) (**Done**). Latency: [`INIT-INTENTIFIER-004`](../product/INIT-INTENTIFIER-004.md) (**Done**). Runtime session: [`INIT-INTENTIFIER-005`](../product/INIT-INTENTIFIER-005.md) (**Done**). Arg extract: [`INIT-INTENTIFIER-006`](../product/INIT-INTENTIFIER-006.md) (**Done**). Confidence-gated tool path: [`INIT-INTENTIFIER-007`](../product/INIT-INTENTIFIER-007.md) (**Done**). Assistant reliability: [`INIT-INTENTIFIER-008`](../product/INIT-INTENTIFIER-008.md) (**Accepted** — W0–W4 Done; W5–W6 Planned). Feature map: [`tests/README.md`](../../../tests/README.md).
+Domain: [`INIT-INTENTIFIER-001`](../product/INIT-INTENTIFIER-001.md). Surface: [`INIT-INTENTIFIER-002`](../product/INIT-INTENTIFIER-002.md) (**Done** on `main`). Hierarchy: [`INIT-INTENTIFIER-003`](../product/INIT-INTENTIFIER-003.md) (**Done**). Latency: [`INIT-INTENTIFIER-004`](../product/INIT-INTENTIFIER-004.md) (**Done**). Runtime session: [`INIT-INTENTIFIER-005`](../product/INIT-INTENTIFIER-005.md) (**Done**). Arg extract: [`INIT-INTENTIFIER-006`](../product/INIT-INTENTIFIER-006.md) (**Done**). Confidence-gated tool path: [`INIT-INTENTIFIER-007`](../product/INIT-INTENTIFIER-007.md) (**Done**). Assistant reliability: [`INIT-INTENTIFIER-008`](../product/INIT-INTENTIFIER-008.md) (**Accepted** — W0–W5 Done; W6 Planned). Feature map: [`tests/README.md`](../../../tests/README.md).
 
 | Item | Value |
 |------|-------|
@@ -130,7 +131,7 @@ Domain: [`INIT-INTENTIFIER-001`](../product/INIT-INTENTIFIER-001.md). Surface: [
 | Absolute latency SLOs in CI | Out of INIT-004 |
 | Hot-reload embedder without TUI restart | Out of INIT-005 v1 — change `.env`, re-precompute, restart |
 | Live Cara tool execute / HTTP adapter | Optional behind `TOOL_PORT`; FakeToolPort for Done (INIT-007/008) |
-| LLM slot-fill / repair | Fake **live** INIT-007 W5; real adapter **Planned** INIT-008 W5 |
+| LLM slot-fill / repair | Fake **live**; real `openai_compat` adapter **live-optional** INIT-008 W5 |
 | Arg schemas for full intent bank | **Delivered** INIT-007 W1 (was OOS INIT-006) |
 | Ask-for-missing → merge → re-check dialogue | Still out — single-shot `ask` / `abstain` only |
 | Pipe-delimited Cara formatter that invokes tools | **Deferred** — live Cara HTTP still optional |

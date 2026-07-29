@@ -85,3 +85,23 @@ def test_format_route_display_abstain() -> None:
     assert route == "route: abstain"
     assert outcome == "outcome: abstain"
     assert response == "response: Weak match — please rephrase"
+
+
+def test_format_route_display_llm_knowledge() -> None:
+    decision = RouteDecision(
+        prediction=_pred(),
+        args_result=ArgsResult(
+            intent_id="live_data",
+            cara_action="knowledge.live_data",
+            args={"query": "x"},
+            missing_required=(),
+        ),
+        extract_confidence=0.8,
+        route="llm",
+        tool_result=None,
+        response_text="Knowledge (live_data): x",
+        llm_used=True,
+    )
+    _, route, outcome, _ = format_route_display(decision)
+    assert route == "route: llm"
+    assert outcome == "outcome: llm"

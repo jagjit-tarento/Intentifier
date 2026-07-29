@@ -9,7 +9,7 @@ from intentifier.args import ArgsResult, extract_args
 from intentifier.artifacts import ArtifactBundle
 from intentifier.classify import Prediction, classify
 from intentifier.config import Settings
-from intentifier.llm import LlmPort, build_llm_port
+from intentifier.llm import LlmPort, build_llm_port, is_knowledge_intent
 from intentifier.logging_tsv import append_run
 from intentifier.response import format_abstain_message, format_direct_response
 from intentifier.route import (
@@ -116,7 +116,7 @@ def classify_and_route(
     tools = tool_port if tool_port is not None else build_tool_port(settings)
     llms = llm_port if llm_port is not None else build_llm_port(settings)
 
-    if initial_route == ROUTE_DIRECT:
+    if initial_route == ROUTE_DIRECT and not is_knowledge_intent(prediction.intent_id):
         tool_result = tools.invoke(args_result.cara_action, dict(args_result.args))
         return RouteDecision(
             prediction=prediction,
@@ -139,7 +139,18 @@ def classify_and_route(
             llm_used=False,
         )
 
-    # initial_route == llm
+    # llm path, or knowledge diverted from direct (never ToolPort for knowledge)
+    if initial_route == ROUTE_DIRECT and is_knowledge_intent(prediction.intent_id):
+        return RouteDecision(
+            prediction=prediction,
+            args_result=args_result,
+            extract_confidence=confidence,
+            route=ROUTE_LLM,
+            tool_result=None,
+            response_text=llms.phrase_knowledge(text, prediction, args_result),
+            llm_used=True,
+        )
+
     repair = llms.repair_or_decide(text, prediction, args_result)
     if not repair.ready:
         return RouteDecision(
@@ -153,6 +164,17 @@ def classify_and_route(
         )
 
     args_result = repair.args_result
+    if is_knowledge_intent(prediction.intent_id):
+        return RouteDecision(
+            prediction=prediction,
+            args_result=args_result,
+            extract_confidence=confidence,
+            route=ROUTE_LLM,
+            tool_result=None,
+            response_text=llms.phrase_knowledge(text, prediction, args_result),
+            llm_used=True,
+        )
+
     tool_result = tools.invoke(args_result.cara_action, dict(args_result.args))
     return RouteDecision(
         prediction=prediction,

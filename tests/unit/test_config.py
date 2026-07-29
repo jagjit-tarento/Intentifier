@@ -106,10 +106,31 @@ def test_bad_tool_port_rejected(tmp_path: Path, monkeypatch: pytest.MonkeyPatch)
 
 def test_bad_llm_port_rejected(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("LLM_PORT", raising=False)
-    body = HF_ENV + "LLM_PORT=openai_compat\n"
+    body = HF_ENV + "LLM_PORT=magic_llm\n"
     env = _write_env(tmp_path / ".env", body)
     with pytest.raises(ConfigError, match="Invalid LLM_PORT"):
         Settings.load(env)
+
+
+def test_llm_openai_compat_requires_api_key(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    for key in ("LLM_PORT", "OPENAI_API_KEY"):
+        monkeypatch.delenv(key, raising=False)
+    body = HF_ENV + "LLM_PORT=openai_compat\n"
+    env = _write_env(tmp_path / ".env", body)
+    with pytest.raises(ConfigError, match="OPENAI_API_KEY"):
+        Settings.load(env)
+
+
+def test_llm_openai_compat_loads_model(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    for key in ("LLM_PORT", "OPENAI_API_KEY", "LLM_MODEL"):
+        monkeypatch.delenv(key, raising=False)
+    body = HF_ENV + "LLM_PORT=openai_compat\nOPENAI_API_KEY=sk-test\nLLM_MODEL=gpt-test\n"
+    env = _write_env(tmp_path / ".env", body)
+    settings = Settings.load(env)
+    assert settings.llm_port == "openai_compat"
+    assert settings.llm_model == "gpt-test"
 
 
 def test_openai_compat_requires_api_key(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

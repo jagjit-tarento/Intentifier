@@ -186,3 +186,42 @@ def test_classify_and_route_low_llm_then_tool(
         {"destination": "Mysore"},
         decision.tool_result,
     )
+
+
+def test_classify_and_route_knowledge_no_tool(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    settings = _settings(tmp_path)
+    monkeypatch.setattr(
+        "intentifier.pipeline.classify",
+        lambda text, **kwargs: _prediction(
+            intent_id="live_data",
+            capability_id="knowledge",
+            intent_top_k=[("live_data", 0.05), ("trivia", 0.25)],
+            capability_top_k=[("knowledge", 0.05), ("media", 0.25)],
+        ),
+    )
+    monkeypatch.setattr(
+        "intentifier.pipeline.extract_args",
+        lambda text, intent_id: ArgsResult(
+            intent_id=intent_id,
+            cara_action="knowledge.live_data",
+            args={"query": "Prime Minister of India"},
+            missing_required=(),
+            rule_strength=0.9,
+        ),
+    )
+    fake_tool = FakeToolPort()
+    fake_llm = FakeLlmPort()
+    decision = classify_and_route(
+        "Who is the Prime Minister of India?",
+        settings,
+        tool_port=fake_tool,
+        llm_port=fake_llm,
+    )
+    assert decision.route == ROUTE_LLM
+    assert fake_tool.call_count == 0
+    assert fake_llm.knowledge_call_count == 1
+    assert decision.tool_result is None
+    assert decision.llm_used is True
+    assert "Knowledge (live_data)" in decision.response_text

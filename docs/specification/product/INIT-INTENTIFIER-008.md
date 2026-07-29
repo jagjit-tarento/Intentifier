@@ -3,7 +3,7 @@
 | Field | Value |
 |-------|-------|
 | **Initiative** | `INIT-INTENTIFIER-008` |
-| **Status** | **Accepted** — W0–W4 Done; W5–W6 Planned |
+| **Status** | **Accepted** — W0–W5 Done; W6 Planned |
 | **delivery_model** | `waves` |
 | **Depends on** | [`INIT-INTENTIFIER-007`](INIT-INTENTIFIER-007.md) (**Done** — confidence-gated ToolPort/LlmPort pipeline + fakes) |
 | **Board** | One issue per wave after Spec acceptance |
@@ -153,7 +153,7 @@ One PR per wave. Branch: `feature/INIT-INTENTIFIER-008-w<N>-<slug>`.
 | **W2** | optional classify smoke | collision fixtures | **Done** — collision-first hygiene; re-precompute; S3 Met (intent 100% / cap 100% post-hygiene) |
 | **W3** | — | type fillers + gold by family | **Done** — type platform; ≥19/37 non-default; gold completeness ≥70%; S4 Met |
 | **W4** | optional route smoke | route/abstain fixtures | **Done** — boost + `abstain`; S5–S6 Met; defaults confirmed |
-| **W5** | skip-or-pass live LLM | Fake + live adapter | Planned — real LlmPort repair + knowledge phrase; Fake CI default |
+| **W5** | skip-or-pass live LLM | Fake + live adapter | **Done** — openai_compat LlmPort; knowledge no-tool; S7 Met |
 | **W6** | Close-out | — | Planned — Select visibility; ground-spec; Status **Done**; Active INIT → none |
 
 ### Unit vs verify ownership
@@ -182,7 +182,7 @@ One PR per wave. Branch: `feature/INIT-INTENTIFIER-008-w<N>-<slug>`.
 | S4 | Extract completeness / family gold ≥ floor for arg-bearing intents | **Met** (W3) — floors: ≥60% non-default (≥19/37) **and** ≥70% complete on gold-with-slots; measured non-default **26/37**, completeness **~91%**; type fillers + expanded `args_gold` + suite priority args |
 | S5 | Wrong-tool rate ≤ ceiling; weak-margin abstain/ask proven in fixtures | **Met** (W4) — abstain+ask fixtures; collision-like weak-margin → 0 tools; gold `route_class=abstain` exemplars; wrong-tool helper; see [histogram report](../reports/Route-Histogram-INIT-INTENTIFIER-008.md) |
 | S6 | Justified `direct` rate improves vs INIT-007 baseline on complete strong-extract subset | **Met** (W4) — strong-complete synthetic subset: pre-boost `direct` 50% → post-boost **100%** (≥ +10 pp and ≥70%) |
-| S7 | Env-gated real LlmPort; Fake CI green; knowledge does not invoke wrong Cara tools | **Planned W5** |
+| S7 | Env-gated real LlmPort; Fake CI green; knowledge does not invoke wrong Cara tools | **Met** (W5) — `LLM_PORT=openai_compat` optional; Fake default; `live_data`/`trivia` never ToolPort; units + `verify_llm_openai_compat` skip-or-pass |
 | S8 | `make check && make test && VERIFY_HF=0 verify_all` green; as-built marks INIT-008 **Done** | **Planned W6** |
 
 **Baseline rule:** Numeric floors for S3–S6 are locked in W0/W1 after measuring INIT-007 tip on the new suite — Spec must not invent % before baseline.
@@ -237,3 +237,4 @@ Spec ↔ as-built ↔ `tests/README.md` aligned for S1–S8. Live Cara/LLM not r
 | 0.3 | 2026-07-29 | **W2 Done** — collision-first bank hygiene; re-precompute; S3 Met (100%/100%); fruit→`out_of_scope` |
 | 0.4 | 2026-07-29 | **W3 Done** — type-based extract platform; S4 Met; suite priority args filled |
 | 0.5 | 2026-07-29 | **W4 Done** — strong-complete boost + `abstain`; S5–S6 Met; §8d live; defaults confirmed |
+| 0.6 | 2026-07-29 | **W5 Done** — openai_compat LlmPort; knowledge no-tool; S7 Met |

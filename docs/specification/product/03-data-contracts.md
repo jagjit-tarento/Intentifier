@@ -1,6 +1,6 @@
 # 03 — Data contracts
 
-Canonical schemas for Intentifier. **Runtime (INIT-INTENTIFIER-003 W1+):** schema **version 2** only (`capabilities → intents`). Flat v1 banks are **rejected**. **Classify (W3+):** hard hierarchy — capability then intent. **Logging (W4+):** `runs.tsv` and Type/Select/Random TUI expose capability + intent. **Latency (INIT-INTENTIFIER-004):** `embed_ms` / `classify_ms` / `total_ms` on `Prediction` (**live** W1+) and `runs.tsv` (**live** W2+; contracts §5c). **Arg extract (INIT-INTENTIFIER-006):** per-intent arg schemas + `ArgsResult` (**live** W1–W2; contracts §7); `runs.tsv` `args_json` / `missing_required` (**live** W3+; §5d); TUI Type/Select/Random args + missing (**live** W4+). **Confidence-gated tool path (INIT-INTENTIFIER-007):** full-bank schemas (**live** W1; contracts §7); `RouteDecision` score+route (**live** W3; §8a–§8b); ToolPort (**live** W4; §8c); LlmPort (**live** W5; §8c); `runs.tsv` route/tool/llm cols (**live** W3–W5; §5e). **Assistant reliability (INIT-INTENTIFIER-008):** stratified eval (§5f **live** W1); routing boost + `abstain` (§8d **live** W4); real LlmPort **Planned** W5.
+Canonical schemas for Intentifier. **Runtime (INIT-INTENTIFIER-003 W1+):** schema **version 2** only (`capabilities → intents`). Flat v1 banks are **rejected**. **Classify (W3+):** hard hierarchy — capability then intent. **Logging (W4+):** `runs.tsv` and Type/Select/Random TUI expose capability + intent. **Latency (INIT-INTENTIFIER-004):** `embed_ms` / `classify_ms` / `total_ms` on `Prediction` (**live** W1+) and `runs.tsv` (**live** W2+; contracts §5c). **Arg extract (INIT-INTENTIFIER-006):** per-intent arg schemas + `ArgsResult` (**live** W1–W2; contracts §7); `runs.tsv` `args_json` / `missing_required` (**live** W3+; §5d); TUI Type/Select/Random args + missing (**live** W4+). **Confidence-gated tool path (INIT-INTENTIFIER-007):** full-bank schemas (**live** W1; contracts §7); `RouteDecision` score+route (**live** W3; §8a–§8b); ToolPort (**live** W4; §8c); LlmPort (**live** W5; §8c); `runs.tsv` route/tool/llm cols (**live** W3–W5; §5e). **Assistant reliability (INIT-INTENTIFIER-008):** stratified eval (§5f **live** W1); routing boost + `abstain` (§8d **live** W4); real LlmPort **live-optional** W5.
 
 Draft references: [`drafts/intents-v2-capabilities.yaml`](drafts/intents-v2-capabilities.yaml) (promoted in INIT-003 W1); [`drafts/arg_schemas_v1.yaml`](drafts/arg_schemas_v1.yaml) + [`drafts/args_gold_v1.tsv`](drafts/args_gold_v1.tsv) (promoted in INIT-006 W1–W2); [`drafts/arg_schemas_v2.yaml`](drafts/arg_schemas_v2.yaml) (full bank — **promoted** INIT-007 W1).
 
@@ -410,7 +410,8 @@ INIT-006: ~20 rows per slice intent. INIT-007 S2: expanded gold must all pass un
 | `ROUTE_STRONG_COMPLETE_BOOST` | `0.15` | Added to score when complete and `rule_strength ≥ 0.9` — **live** INIT-008 W4 |
 | `ROUTE_ABSTAIN_DISTANCE_MAX` | `0.55` | If margins &lt; floors and top-1 distance &gt; this → `abstain` — **live** INIT-008 W4 |
 | `TOOL_PORT` | `fake` | `fake` \| later `cara_http` (env-gated; not required for Done) — **live** INIT-007 W4 |
-| `LLM_PORT` | `fake` | `fake` \| `openai_compat` (env-gated; not required for Done) — Fake **live** INIT-007 W5; real adapter **Planned** INIT-008 W5 |
+| `LLM_PORT` | `fake` | `fake` \| `openai_compat` (env-gated; not required for Done) — Fake **live** INIT-007 W5; real adapter **live-optional** INIT-008 W5 |
+| `LLM_MODEL` | `gpt-4o-mini` | Chat model when `LLM_PORT=openai_compat` — **live** INIT-008 W5 |
 
 ### 8b. RouteDecision (library)
 
@@ -433,9 +434,10 @@ ToolPort.invoke(cara_action: str, args: dict[str, str]) -> dict
 LlmPort.repair_or_decide(text, prediction, args_result) -> RepairDecision
   # RepairDecision: updated args_result, ready: bool, ask_message: str | None
 LlmPort.phrase(cara_action, args, tool_result) -> str
+LlmPort.phrase_knowledge(text, prediction, args_result) -> str  # INIT-008 W5; no tool
 ```
 
-**FakeToolPort** is **live** (INIT-007 W4). **FakeLlmPort** is **live** (INIT-007 W5). Live adapters are optional and must not be required by `make test` / `verify_all` default gate.
+**FakeToolPort** is **live** (INIT-007 W4). **FakeLlmPort** is **live** (INIT-007 W5). **OpenAICompatLlmPort** is **live-optional** (INIT-008 W5). Knowledge intents `live_data` / `trivia` phrase via `LlmPort.phrase_knowledge` and **never** invoke `ToolPort`. Live adapters must not be required by `make test` / default `VERIFY_HF=0 verify_all`.
 
 FakeToolPort Done payload: `{ "ok": true, "cara_action": <str>, "args": <dict> }`.
 

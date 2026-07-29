@@ -1,4 +1,4 @@
-"""In-repo FakeLlmPort for Done (INIT-007 W5)."""
+"""In-repo FakeLlmPort for Done (INIT-007 W5; INIT-008 W5 knowledge)."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 from intentifier.args.types import ArgsResult
 from intentifier.classify import Prediction
 from intentifier.llm.types import RepairDecision
-from intentifier.response import format_ask_message, format_phrase
+from intentifier.response import format_ask_message, format_knowledge_phrase, format_phrase
 
 
 @dataclass
@@ -16,6 +16,7 @@ class FakeLlmPort:
 
     repair_calls: list[tuple[str, str]] = field(default_factory=list)
     phrase_calls: list[tuple[str, dict[str, str]]] = field(default_factory=list)
+    knowledge_calls: list[tuple[str, str]] = field(default_factory=list)
 
     def repair_or_decide(
         self,
@@ -36,6 +37,15 @@ class FakeLlmPort:
         self.phrase_calls.append((cara_action, dict(args)))
         return format_phrase(cara_action, args, tool_result)
 
+    def phrase_knowledge(
+        self,
+        text: str,
+        prediction: Prediction,
+        args_result: ArgsResult,
+    ) -> str:
+        self.knowledge_calls.append((text, prediction.intent_id))
+        return format_knowledge_phrase(prediction.intent_id, dict(args_result.args), text)
+
     @property
     def repair_call_count(self) -> int:
         return len(self.repair_calls)
@@ -43,3 +53,7 @@ class FakeLlmPort:
     @property
     def phrase_call_count(self) -> int:
         return len(self.phrase_calls)
+
+    @property
+    def knowledge_call_count(self) -> int:
+        return len(self.knowledge_calls)

@@ -6,6 +6,7 @@ from intentifier.response import (
     format_abstain_message,
     format_ask_message,
     format_direct_response,
+    format_knowledge_phrase,
     format_phrase,
 )
 
@@ -23,6 +24,13 @@ def test_format_ask_message() -> None:
 
 def test_format_abstain_message() -> None:
     assert format_abstain_message() == "Weak match — please rephrase"
+
+
+def test_format_knowledge_phrase() -> None:
+    assert (
+        format_knowledge_phrase("trivia", {"query": "science"}, "Give me a fact")
+        == "Knowledge (trivia): science"
+    )
 
 
 def test_format_phrase() -> None:

@@ -63,6 +63,24 @@ def test_fake_phrase_deterministic() -> None:
     assert port.phrase_call_count == 1
 
 
+def test_fake_phrase_knowledge() -> None:
+    port = FakeLlmPort()
+    args = ArgsResult(
+        intent_id="live_data",
+        cara_action="knowledge.live_data",
+        args={"query": "Prime Minister of India"},
+        missing_required=(),
+        rule_strength=0.9,
+    )
+    text = port.phrase_knowledge(
+        "Who is the Prime Minister of India?",
+        _prediction("live_data"),
+        args,
+    )
+    assert text == "Knowledge (live_data): Prime Minister of India"
+    assert port.knowledge_call_count == 1
+
+
 def test_build_llm_port_fake(tmp_path: Path) -> None:
     env = tmp_path / ".env"
     env.write_text(
