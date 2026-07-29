@@ -11,8 +11,9 @@ from intentifier.classify import Prediction, classify
 from intentifier.config import Settings
 from intentifier.llm import LlmPort, build_llm_port
 from intentifier.logging_tsv import append_run
-from intentifier.response import format_direct_response
+from intentifier.response import format_abstain_message, format_direct_response
 from intentifier.route import (
+    ROUTE_ABSTAIN,
     ROUTE_ASK,
     ROUTE_DIRECT,
     ROUTE_LLM,
@@ -97,7 +98,11 @@ def classify_and_route(
         embedder=embedder,
         bundle=bundle,
     )
-    confidence = extract_confidence(prediction, args_result)
+    confidence = extract_confidence(
+        prediction,
+        args_result,
+        strong_complete_boost=settings.route_strong_complete_boost,
+    )
     initial_route = choose_route(
         prediction,
         args_result,
@@ -105,6 +110,8 @@ def classify_and_route(
         tau=settings.route_confidence_tau,
         intent_margin_min=settings.route_intent_margin_min,
         capability_margin_min=settings.route_capability_margin_min,
+        abstain_distance_max=settings.route_abstain_distance_max,
+        strong_complete_boost=settings.route_strong_complete_boost,
     )
     tools = tool_port if tool_port is not None else build_tool_port(settings)
     llms = llm_port if llm_port is not None else build_llm_port(settings)
@@ -118,6 +125,17 @@ def classify_and_route(
             route=ROUTE_DIRECT,
             tool_result=tool_result,
             response_text=format_direct_response(args_result.cara_action, args_result.args),
+            llm_used=False,
+        )
+
+    if initial_route == ROUTE_ABSTAIN:
+        return RouteDecision(
+            prediction=prediction,
+            args_result=args_result,
+            extract_confidence=confidence,
+            route=ROUTE_ABSTAIN,
+            tool_result=None,
+            response_text=format_abstain_message(),
             llm_used=False,
         )
 

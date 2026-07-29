@@ -41,7 +41,7 @@
 | Latency-gated embedder bake-off | **Done** | INIT-008 W1 — keep MiniLM |
 | Full-bank intent hygiene | **Done** | INIT-008 W2 — collision-first; suite 100%/100% |
 | Type-based extract platform | **Done** | INIT-008 W3 — fillers + S4 Met |
-| Route boost + abstain | **Planned** | INIT-008 W4 |
+| Route boost + abstain | **Done** | INIT-008 W4 — boost + `abstain`; S5–S6 Met |
 | Real LlmPort (env-gated) + knowledge phrase | **Planned** | INIT-008 W5 |
 | Assistant reliability (INIT-008 close) | **Planned** | INIT-008 W6 |
 
@@ -73,6 +73,7 @@
 | Arg extract (full bank + rule_strength) | yes | n/a | INIT-007 W2; gold + strength units; no HF |
 | Type-based extract platform (INIT-008) | yes | n/a | INIT-008 W3; `test_arg_fillers` / `test_extract_s4_floors`; no HF |
 | Confidence / route + TSV §5e | yes | n/a (optional header) | INIT-007 W3; `test_route_score` / `test_route_pipeline`; no cosine re-assert |
+| Route boost + abstain (INIT-008) | yes | n/a | INIT-008 W4; `test_route_s5_s6_floors`; histogram report; no HF |
 | ToolPort direct invoke | yes | n/a | INIT-007 W4; FakeToolPort call counts; live Cara OOS |
 | LlmPort + response + TUI route/reply | yes | yes | INIT-007 W5; FakeLlmPort; Pilot labels; live Type/Select PASS (`VERIFY_HF=1`); live LLM OOS |
 | classify→extract + TSV args cols | yes | skip-or-pass | INIT-006 W3/W4; units + live header asserts |
@@ -83,7 +84,7 @@
 
 ## Testing harness
 
-Domain: [`INIT-INTENTIFIER-001`](../product/INIT-INTENTIFIER-001.md). Surface: [`INIT-INTENTIFIER-002`](../product/INIT-INTENTIFIER-002.md) (**Done** on `main`). Hierarchy: [`INIT-INTENTIFIER-003`](../product/INIT-INTENTIFIER-003.md) (**Done**). Latency: [`INIT-INTENTIFIER-004`](../product/INIT-INTENTIFIER-004.md) (**Done**). Runtime session: [`INIT-INTENTIFIER-005`](../product/INIT-INTENTIFIER-005.md) (**Done**). Arg extract: [`INIT-INTENTIFIER-006`](../product/INIT-INTENTIFIER-006.md) (**Done**). Confidence-gated tool path: [`INIT-INTENTIFIER-007`](../product/INIT-INTENTIFIER-007.md) (**Done**). Assistant reliability: [`INIT-INTENTIFIER-008`](../product/INIT-INTENTIFIER-008.md) (**Accepted** — W0–W3 Done; W4–W6 Planned). Feature map: [`tests/README.md`](../../../tests/README.md).
+Domain: [`INIT-INTENTIFIER-001`](../product/INIT-INTENTIFIER-001.md). Surface: [`INIT-INTENTIFIER-002`](../product/INIT-INTENTIFIER-002.md) (**Done** on `main`). Hierarchy: [`INIT-INTENTIFIER-003`](../product/INIT-INTENTIFIER-003.md) (**Done**). Latency: [`INIT-INTENTIFIER-004`](../product/INIT-INTENTIFIER-004.md) (**Done**). Runtime session: [`INIT-INTENTIFIER-005`](../product/INIT-INTENTIFIER-005.md) (**Done**). Arg extract: [`INIT-INTENTIFIER-006`](../product/INIT-INTENTIFIER-006.md) (**Done**). Confidence-gated tool path: [`INIT-INTENTIFIER-007`](../product/INIT-INTENTIFIER-007.md) (**Done**). Assistant reliability: [`INIT-INTENTIFIER-008`](../product/INIT-INTENTIFIER-008.md) (**Accepted** — W0–W4 Done; W5–W6 Planned). Feature map: [`tests/README.md`](../../../tests/README.md).
 
 | Item | Value |
 |------|-------|
@@ -121,7 +122,7 @@ Domain: [`INIT-INTENTIFIER-001`](../product/INIT-INTENTIFIER-001.md). Surface: [
 | Full artifacts-health status dashboard | polish beyond W5 minimal status |
 | Mid-batch cancel | deferred |
 | Committed `data/sentences_gold.tsv` | optional; fixture gold used in verify |
-| Abstain / weak-margin thresholds | **In scope** INIT-008 W4 (`route=abstain`) |
+| Abstain / weak-margin thresholds | **Done** INIT-008 W4 (`route=abstain`; defaults confirmed) |
 | Soft capability re-rank / ML classifier heads | Deferred past INIT-008 (hard hierarchy only unless Spec expands) |
 | Live full-bank MiniLM S6 paraphrase | Not required — S6 satisfied by FakeEmbedder cascade gold fixture (W3/W5) |
 | Latency aggregates in `summary_*.tsv` | Confirmed skip in INIT-004 W5; not required for S-criteria |

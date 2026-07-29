@@ -17,6 +17,11 @@ def format_ask_message(missing_required: Sequence[str]) -> str:
     return f"Missing required: {names}"
 
 
+def format_abstain_message() -> str:
+    """Fixed clarifying copy for route=abstain (INIT-008 W4)."""
+    return "Weak match — please rephrase"
+
+
 def format_phrase(cara_action: str, args: dict[str, str], tool_result: dict) -> str:
     """Deterministic FakeLlmPort.phrase after tool on llm-ready path."""
     _ = tool_result

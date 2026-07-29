@@ -1,18 +1,18 @@
-# INIT-008 assistant_eval — contracts §5f. Priority navigate/distance/volume/places args filled in W3.
+# INIT-008 assistant_eval — contracts §5f. Priority args (W3); route_class exemplars (W4).
 utterance	expected_capability	expected_intent	args_json	missing_required	route_class
-Navigate me to Marina Beach	navigation	navigate_direct	{"destination":"Marina Beach"}	-	-
-How far is church street from here?	navigation	distance	{"destination":"church street"}	-	-
+Navigate me to Marina Beach	navigation	navigate_direct	{"destination":"Marina Beach"}	-	direct
+How far is church street from here?	navigation	distance	{"destination":"church street"}	-	direct
 How long would it take me to reach Nandi Hills?	navigation	distance	{"destination":"Nandi Hills"}	-	-
 How is traffic on my route?	navigation	traffic	{}	-	-
-Find Tesla nearby	places	places_search_text	{"query":"Tesla"}	-	-
+Find Tesla nearby	places	places_search_text	{"query":"Tesla"}	-	direct
 Which is the nearest mall?	places	places_search_text	{"query":"mall"}	-	-
 Please suggest some good restaurants around me.	places	places_search_type	{"place_type":"restaurants"}	-	-
 Find McDonald's near me	places	places_search_text	{"query":"McDonald's"}	-	-
 Play a song on Spotify	media	music_play	{}	-	-
 Can you suggest some songs from Arijit Singh?	media	music_play	{}	-	-
-Set the volume to 50 percent	media	set_volume	{"level":"50"}	-	-
-Volume up	media	set_volume	{}	level	-
-Turn the volume down	media	set_volume	{}	level	-
+Set the volume to 50 percent	media	set_volume	{"level":"50"}	-	direct
+Volume up	media	set_volume	{}	level	ask
+Turn the volume down	media	set_volume	{}	level	ask
 Pause the music	media	pause_media	{}	-	-
 Remind me to call mom at 5 pm	reminders	set_reminder	{}	-	-
 Can you list out reminders today?	reminders	list_reminders	{}	-	-
@@ -25,8 +25,8 @@ What's my current location?	location	user_location	{}	-	-
 Where am I right now?	location	user_location	{}	-	-
 What is my name?	profile	read_profile	{}	-	-
 Save my favorite restaurant as Barbecue Nation.	profile	save_preferences	{}	-	-
-I want to buy some fruit and vegetables for dinner	unsupported	out_of_scope	{}	-	-
-Who is the Prime Minister of India?	knowledge	live_data	{}	-	-
+I want to buy some fruit and vegetables for dinner	unsupported	out_of_scope	{}	-	abstain
+Who is the Prime Minister of India?	knowledge	live_data	{}	-	llm_tool
 Give me a science trivia fact	knowledge	trivia	{}	-	-
 What's the status of a flight EY233?	travel	flight_status	{}	-	-
 Search flights to Delhi tomorrow	travel	flight_search	{}	-	-
@@ -44,7 +44,7 @@ Tell me a joke	entertainment	tell_joke	{}	-	-
 Play something funny	entertainment	tell_joke	{}	-	-
 Hey Kara, who are you?	assistant	assistant_info	{}	-	-
 What can you help me with?	assistant	assistant_info	{}	-	-
-Write me a novel	unsupported	out_of_scope	{}	-	-
+Write me a novel	unsupported	out_of_scope	{}	-	abstain
 Solve this calculus homework for me	unsupported	out_of_scope	{}	-	-
 How far is Lal Bagh from here?	navigation	distance	{"destination":"Lal Bagh"}	-	-
 Find charging stations near me	places	places_search_type	{"place_type":"charging stations"}	-	-

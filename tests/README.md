@@ -2,7 +2,7 @@
 
 Feature map and verify inventory for Intentifier. Must stay aligned with [as-built](../docs/specification/as-built/implementation-status.md).
 
-**Initiatives:** [INIT-INTENTIFIER-001](../docs/specification/product/INIT-INTENTIFIER-001.md) (domain — **Done**) · [INIT-INTENTIFIER-002](../docs/specification/product/INIT-INTENTIFIER-002.md) (TUI — **Done**) · [INIT-INTENTIFIER-003](../docs/specification/product/INIT-INTENTIFIER-003.md) (capability→intent — **Done**) · [INIT-INTENTIFIER-004](../docs/specification/product/INIT-INTENTIFIER-004.md) (latency — **Done**) · [INIT-INTENTIFIER-005](../docs/specification/product/INIT-INTENTIFIER-005.md) (runtime session — **Done**) · [INIT-INTENTIFIER-006](../docs/specification/product/INIT-INTENTIFIER-006.md) (arg extract — **Done**) · [INIT-INTENTIFIER-007](../docs/specification/product/INIT-INTENTIFIER-007.md) (confidence-gated tool path — **Done**) · [INIT-INTENTIFIER-008](../docs/specification/product/INIT-INTENTIFIER-008.md) (assistant reliability — **Accepted**; W0–W3 Done; W4–W6 Planned)
+**Initiatives:** [INIT-INTENTIFIER-001](../docs/specification/product/INIT-INTENTIFIER-001.md) (domain — **Done**) · [INIT-INTENTIFIER-002](../docs/specification/product/INIT-INTENTIFIER-002.md) (TUI — **Done**) · [INIT-INTENTIFIER-003](../docs/specification/product/INIT-INTENTIFIER-003.md) (capability→intent — **Done**) · [INIT-INTENTIFIER-004](../docs/specification/product/INIT-INTENTIFIER-004.md) (latency — **Done**) · [INIT-INTENTIFIER-005](../docs/specification/product/INIT-INTENTIFIER-005.md) (runtime session — **Done**) · [INIT-INTENTIFIER-006](../docs/specification/product/INIT-INTENTIFIER-006.md) (arg extract — **Done**) · [INIT-INTENTIFIER-007](../docs/specification/product/INIT-INTENTIFIER-007.md) (confidence-gated tool path — **Done**) · [INIT-INTENTIFIER-008](../docs/specification/product/INIT-INTENTIFIER-008.md) (assistant reliability — **Accepted**; W0–W4 Done; W5–W6 Planned)
 
 ## Layout
 
@@ -85,6 +85,7 @@ poetry run python -m tests.verify.verify_all
 | Embedder bake-off (MiniLM vs bge/gte) | — | `verify_embedder_bakeoff` | `VERIFY_HF=0` SKIP (INIT-008 W1) |
 | Bank collision hygiene | `test_bank_collisions.py` | `verify_assistant_eval` (floors) | `VERIFY_HF=0` SKIP (INIT-008 W2) |
 | Type-based extract platform | `test_arg_fillers.py`, `test_extract_args.py`, `test_extract_s4_floors.py` | — | none (INIT-008 W3; no HF) |
+| Route boost / abstain (§8d) | `test_route_score.py`, `test_route_pipeline.py`, `test_route_s5_s6_floors.py` | — | none (INIT-008 W4; no HF) |
 
 ## Verify inventory
 

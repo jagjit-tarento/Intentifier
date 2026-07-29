@@ -1,6 +1,6 @@
 # 03 — Data contracts
 
-Canonical schemas for Intentifier. **Runtime (INIT-INTENTIFIER-003 W1+):** schema **version 2** only (`capabilities → intents`). Flat v1 banks are **rejected**. **Classify (W3+):** hard hierarchy — capability then intent. **Logging (W4+):** `runs.tsv` and Type/Select/Random TUI expose capability + intent. **Latency (INIT-INTENTIFIER-004):** `embed_ms` / `classify_ms` / `total_ms` on `Prediction` (**live** W1+) and `runs.tsv` (**live** W2+; contracts §5c). **Arg extract (INIT-INTENTIFIER-006):** per-intent arg schemas + `ArgsResult` (**live** W1–W2; contracts §7); `runs.tsv` `args_json` / `missing_required` (**live** W3+; §5d); TUI Type/Select/Random args + missing (**live** W4+). **Confidence-gated tool path (INIT-INTENTIFIER-007):** full-bank schemas (**live** W1; contracts §7); `RouteDecision` score+route (**live** W3; §8a–§8b); ToolPort (**live** W4; §8c); LlmPort (**live** W5; §8c); `runs.tsv` route/tool/llm cols (**live** W3–W5; §5e). **Assistant reliability (INIT-INTENTIFIER-008):** stratified eval (§5f **live** W1); routing boost + `abstain` (§8d **Planned** W4); real LlmPort **Planned** W5.
+Canonical schemas for Intentifier. **Runtime (INIT-INTENTIFIER-003 W1+):** schema **version 2** only (`capabilities → intents`). Flat v1 banks are **rejected**. **Classify (W3+):** hard hierarchy — capability then intent. **Logging (W4+):** `runs.tsv` and Type/Select/Random TUI expose capability + intent. **Latency (INIT-INTENTIFIER-004):** `embed_ms` / `classify_ms` / `total_ms` on `Prediction` (**live** W1+) and `runs.tsv` (**live** W2+; contracts §5c). **Arg extract (INIT-INTENTIFIER-006):** per-intent arg schemas + `ArgsResult` (**live** W1–W2; contracts §7); `runs.tsv` `args_json` / `missing_required` (**live** W3+; §5d); TUI Type/Select/Random args + missing (**live** W4+). **Confidence-gated tool path (INIT-INTENTIFIER-007):** full-bank schemas (**live** W1; contracts §7); `RouteDecision` score+route (**live** W3; §8a–§8b); ToolPort (**live** W4; §8c); LlmPort (**live** W5; §8c); `runs.tsv` route/tool/llm cols (**live** W3–W5; §5e). **Assistant reliability (INIT-INTENTIFIER-008):** stratified eval (§5f **live** W1); routing boost + `abstain` (§8d **live** W4); real LlmPort **Planned** W5.
 
 Draft references: [`drafts/intents-v2-capabilities.yaml`](drafts/intents-v2-capabilities.yaml) (promoted in INIT-003 W1); [`drafts/arg_schemas_v1.yaml`](drafts/arg_schemas_v1.yaml) + [`drafts/args_gold_v1.tsv`](drafts/args_gold_v1.tsv) (promoted in INIT-006 W1–W2); [`drafts/arg_schemas_v2.yaml`](drafts/arg_schemas_v2.yaml) (full bank — **promoted** INIT-007 W1).
 
@@ -238,7 +238,7 @@ See [`INIT-INTENTIFIER-006`](INIT-INTENTIFIER-006.md).
 | Column | Description | Wave |
 |--------|-------------|------|
 | `extract_confidence` | Engineered confidence `[0,1]` as decimal string | **live** W3 |
-| `route` | `direct` \| `llm` \| `ask` \| `abstain` (INIT-008) | **live** W3 (`ask` **live** W5); `abstain` **Planned** INIT-008 W4 |
+| `route` | `direct` \| `llm` \| `ask` \| `abstain` (INIT-008) | **live** W3 (`ask` **live** W5); `abstain` **live** INIT-008 W4 |
 | `tool_action` | `cara_action` invoked (empty if no tool) | **live** W4 |
 | `llm_used` | `true` / `false` | **live** W5 |
 | `response_text` | User-facing response (escape tabs/newlines) | **live** W5 |
@@ -407,8 +407,8 @@ INIT-006: ~20 rows per slice intent. INIT-007 S2: expanded gold must all pass un
 | `ROUTE_CONFIDENCE_TAU` | `0.75` | Min score for `direct` when complete — **live** INIT-007 W3 |
 | `ROUTE_INTENT_MARGIN_MIN` | `0.05` | Min intent top-1 vs top-2 distance gap for `direct` — **live** INIT-007 W3 |
 | `ROUTE_CAPABILITY_MARGIN_MIN` | `0.05` | Min capability margin for `direct` — **live** INIT-007 W3 |
-| `ROUTE_STRONG_COMPLETE_BOOST` | `0.15` | Added to score when complete and `rule_strength ≥ 0.9` — **Planned** INIT-008 W4 |
-| `ROUTE_ABSTAIN_DISTANCE_MAX` | `0.55` | If margins &lt; floors and top-1 distance &gt; this → `abstain` — **Planned** INIT-008 W4 |
+| `ROUTE_STRONG_COMPLETE_BOOST` | `0.15` | Added to score when complete and `rule_strength ≥ 0.9` — **live** INIT-008 W4 |
+| `ROUTE_ABSTAIN_DISTANCE_MAX` | `0.55` | If margins &lt; floors and top-1 distance &gt; this → `abstain` — **live** INIT-008 W4 |
 | `TOOL_PORT` | `fake` | `fake` \| later `cara_http` (env-gated; not required for Done) — **live** INIT-007 W4 |
 | `LLM_PORT` | `fake` | `fake` \| `openai_compat` (env-gated; not required for Done) — Fake **live** INIT-007 W5; real adapter **Planned** INIT-008 W5 |
 
@@ -419,7 +419,7 @@ INIT-006: ~20 rows per slice intent. INIT-007 S2: expanded gold must all pass un
 | `prediction` | `Prediction` | Unchanged classify result — **live** W3 |
 | `args_result` | `ArgsResult` | After extract (and optional LLM repair) — **live** W3 |
 | `extract_confidence` | `float` | Engineered `[0,1]` — **live** W3 |
-| `route` | `str` | `direct` \| `llm` \| `ask` \| `abstain` — `ask` **live** INIT-007 W5; `abstain` **Planned** INIT-008 W4 |
+| `route` | `str` | `direct` \| `llm` \| `ask` \| `abstain` — `ask` **live** INIT-007 W5; `abstain` **live** INIT-008 W4 |
 | `tool_result` | `dict \| None` | Structured tool payload when invoked — **live** W4 on `direct`; W5 also on llm-ready |
 | `response_text` | `str` | User-facing string — **live** W5 |
 | `llm_used` | `bool` | True if `LlmPort` was called — **live** W5 |
@@ -439,7 +439,7 @@ LlmPort.phrase(cara_action, args, tool_result) -> str
 
 FakeToolPort Done payload: `{ "ok": true, "cara_action": <str>, "args": <dict> }`.
 
-### 8d. INIT-008 routing extensions — **Planned** W4
+### 8d. INIT-008 routing extensions — **live** W4
 
 Normative score (extends INIT-007):
 

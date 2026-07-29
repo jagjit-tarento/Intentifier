@@ -75,6 +75,8 @@ def test_route_thresholds_override(tmp_path: Path, monkeypatch: pytest.MonkeyPat
         "ROUTE_CONFIDENCE_TAU",
         "ROUTE_INTENT_MARGIN_MIN",
         "ROUTE_CAPABILITY_MARGIN_MIN",
+        "ROUTE_STRONG_COMPLETE_BOOST",
+        "ROUTE_ABSTAIN_DISTANCE_MAX",
     ):
         monkeypatch.delenv(key, raising=False)
     body = (
@@ -82,12 +84,16 @@ def test_route_thresholds_override(tmp_path: Path, monkeypatch: pytest.MonkeyPat
         + "ROUTE_CONFIDENCE_TAU=0.8\n"
         + "ROUTE_INTENT_MARGIN_MIN=0.1\n"
         + "ROUTE_CAPABILITY_MARGIN_MIN=0.2\n"
+        + "ROUTE_STRONG_COMPLETE_BOOST=0.2\n"
+        + "ROUTE_ABSTAIN_DISTANCE_MAX=0.4\n"
     )
     env = _write_env(tmp_path / ".env", body)
     settings = Settings.load(env)
     assert settings.route_confidence_tau == 0.8
     assert settings.route_intent_margin_min == 0.1
     assert settings.route_capability_margin_min == 0.2
+    assert settings.route_strong_complete_boost == 0.2
+    assert settings.route_abstain_distance_max == 0.4
 
 
 def test_bad_tool_port_rejected(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

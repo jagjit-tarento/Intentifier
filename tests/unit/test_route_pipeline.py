@@ -11,8 +11,8 @@ from intentifier.classify import Prediction
 from intentifier.config import Settings
 from intentifier.llm import FakeLlmPort
 from intentifier.pipeline import classify_and_route
-from intentifier.response import format_direct_response, format_phrase
-from intentifier.route import ROUTE_ASK, ROUTE_DIRECT, ROUTE_LLM
+from intentifier.response import format_abstain_message, format_direct_response, format_phrase
+from intentifier.route import ROUTE_ABSTAIN, ROUTE_ASK, ROUTE_DIRECT, ROUTE_LLM
 from intentifier.tools import FakeToolPort
 
 
@@ -110,6 +110,41 @@ def test_classify_and_route_incomplete_ask(tmp_path: Path, monkeypatch: pytest.M
     assert decision.tool_result is None
     assert decision.llm_used is True
     assert decision.response_text == "Missing required: query"
+
+
+def test_classify_and_route_abstain(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    settings = _settings(tmp_path)
+    monkeypatch.setattr(
+        "intentifier.pipeline.classify",
+        lambda text, **kwargs: _prediction(
+            intent_id="out_of_scope",
+            capability_id="unsupported",
+            intent_top_k=[("out_of_scope", 0.60), ("live_data", 0.61)],
+            capability_top_k=[("unsupported", 0.60), ("knowledge", 0.61)],
+        ),
+    )
+
+    def _complete_zero_arg(text: str, intent_id: str) -> ArgsResult:
+        return ArgsResult(
+            intent_id=intent_id,
+            cara_action="unsupported.out_of_scope",
+            args={},
+            missing_required=(),
+            rule_strength=1.0,
+        )
+
+    monkeypatch.setattr("intentifier.pipeline.extract_args", _complete_zero_arg)
+    fake_tool = FakeToolPort()
+    fake_llm = FakeLlmPort()
+    decision = classify_and_route(
+        "I want to buy some fruit", settings, tool_port=fake_tool, llm_port=fake_llm
+    )
+    assert decision.route == ROUTE_ABSTAIN
+    assert fake_tool.call_count == 0
+    assert fake_llm.repair_call_count == 0
+    assert decision.tool_result is None
+    assert decision.llm_used is False
+    assert decision.response_text == format_abstain_message()
 
 
 def test_classify_and_route_low_llm_then_tool(

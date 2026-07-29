@@ -34,6 +34,8 @@ class Settings:
     route_confidence_tau: float
     route_intent_margin_min: float
     route_capability_margin_min: float
+    route_strong_complete_boost: float
+    route_abstain_distance_max: float
     tool_port: str
     llm_port: str
     env_path: Path
@@ -100,6 +102,8 @@ class Settings:
             route_confidence_tau=_float_env(merged, "ROUTE_CONFIDENCE_TAU", 0.75),
             route_intent_margin_min=_float_env(merged, "ROUTE_INTENT_MARGIN_MIN", 0.05),
             route_capability_margin_min=_float_env(merged, "ROUTE_CAPABILITY_MARGIN_MIN", 0.05),
+            route_strong_complete_boost=_float_env(merged, "ROUTE_STRONG_COMPLETE_BOOST", 0.15),
+            route_abstain_distance_max=_float_env(merged, "ROUTE_ABSTAIN_DISTANCE_MAX", 0.55),
             tool_port=tool_port,
             llm_port=llm_port,
             env_path=path,
@@ -122,6 +126,8 @@ _ENV_KEYS = frozenset(
         "ROUTE_CONFIDENCE_TAU",
         "ROUTE_INTENT_MARGIN_MIN",
         "ROUTE_CAPABILITY_MARGIN_MIN",
+        "ROUTE_STRONG_COMPLETE_BOOST",
+        "ROUTE_ABSTAIN_DISTANCE_MAX",
         "TOOL_PORT",
         "LLM_PORT",
     }

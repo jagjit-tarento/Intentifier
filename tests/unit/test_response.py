@@ -2,7 +2,12 @@
 
 from __future__ import annotations
 
-from intentifier.response import format_ask_message, format_direct_response, format_phrase
+from intentifier.response import (
+    format_abstain_message,
+    format_ask_message,
+    format_direct_response,
+    format_phrase,
+)
 
 
 def test_format_direct_response() -> None:
@@ -14,6 +19,10 @@ def test_format_direct_response() -> None:
 
 def test_format_ask_message() -> None:
     assert format_ask_message(("query", "artist")) == "Missing required: query;artist"
+
+
+def test_format_abstain_message() -> None:
+    assert format_abstain_message() == "Weak match — please rephrase"
 
 
 def test_format_phrase() -> None:

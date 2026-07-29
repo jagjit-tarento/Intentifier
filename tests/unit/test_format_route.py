@@ -63,3 +63,25 @@ def test_format_route_display_ask() -> None:
     assert route == "route: ask"
     assert outcome == "outcome: ask"
     assert response == "response: Missing required: query"
+
+
+def test_format_route_display_abstain() -> None:
+    decision = RouteDecision(
+        prediction=_pred(),
+        args_result=ArgsResult(
+            intent_id="out_of_scope",
+            cara_action="unsupported.out_of_scope",
+            args={},
+            missing_required=(),
+            rule_strength=1.0,
+        ),
+        extract_confidence=0.5,
+        route="abstain",
+        tool_result=None,
+        response_text="Weak match — please rephrase",
+        llm_used=False,
+    )
+    _, route, outcome, response = format_route_display(decision)
+    assert route == "route: abstain"
+    assert outcome == "outcome: abstain"
+    assert response == "response: Weak match — please rephrase"

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from intentifier.route import ROUTE_ASK, RouteDecision
+from intentifier.route import ROUTE_ABSTAIN, ROUTE_ASK, RouteDecision
 
 
 def format_route_display(decision: RouteDecision) -> tuple[str, str, str, str]:
@@ -13,6 +13,8 @@ def format_route_display(decision: RouteDecision) -> tuple[str, str, str, str]:
         outcome = "tool"
     elif decision.route == ROUTE_ASK:
         outcome = "ask"
+    elif decision.route == ROUTE_ABSTAIN:
+        outcome = "abstain"
     else:
         outcome = "none"
     outcome_line = f"outcome: {outcome}"

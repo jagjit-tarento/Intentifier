@@ -20,7 +20,7 @@
 | TUI runtime session preload (INIT-005) | Hot-reload embedder without restart |
 | Arg schemas + rule extract + missing-required (INIT-006) | — |
 | Full-bank schemas + confidence route + ToolPort/LlmPort fakes (INIT-007 **Done**) | Live Cara/LLM **required** for Done; multi-turn ask-merge |
-| Assistant reliability: eval suite, latency bake-off, extract platform, abstain (INIT-008 **Accepted**; W0 Done; W1–W6 Planned) | Always-on LLM classify; soft ML re-rank head; large embedders that break latency budget |
+| Assistant reliability: eval suite, latency bake-off, extract platform, abstain (INIT-008 **Accepted**; W0–W4 Done; W5–W6 Planned) | Always-on LLM classify; soft ML re-rank head; large embedders that break latency budget |
 | Textual TUI: type / select / random / batch | **Typer / Click CLI** (removed by INIT-002) |
 | Tabular run logs + batch summary (`results/`) | Shipping embedding artifacts in git |
 | Library APIs for TUI + tests (`classify`, `run_batch`, …) | Multi-tenant HTTP service |

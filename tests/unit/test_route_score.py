@@ -1,4 +1,4 @@
-"""Unit tests for engineered confidence + route choice (INIT-007 W3)."""
+"""Unit tests for engineered confidence + route choice (INIT-007 W3; INIT-008 W4)."""
 
 from __future__ import annotations
 
@@ -10,6 +10,7 @@ from intentifier.args.types import ArgsResult
 from intentifier.classify import Prediction
 from intentifier.route.score import (
     MARGIN_SOFT_CAP,
+    ROUTE_ABSTAIN,
     ROUTE_DIRECT,
     ROUTE_LLM,
     choose_route,
@@ -68,13 +69,34 @@ def test_norm_margin_cap_and_inf() -> None:
 
 
 def test_extract_confidence_weights() -> None:
-    # intent margin 0.20 → 1.0; cap margin 0.20 → 1.0; strength 1.0 → score 1.0
+    # intent margin 0.20 → 1.0; cap margin 0.20 → 1.0; strength 1.0 + boost → 1.0
     pred = _prediction(
         intent_top_k=[("distance", 0.05), ("eta", 0.25)],
         capability_top_k=[("navigation", 0.05), ("media", 0.25)],
     )
     args = _args(rule_strength=1.0)
     assert extract_confidence(pred, args) == pytest.approx(1.0)
+    assert extract_confidence(pred, args, strong_complete_boost=0.0) == pytest.approx(1.0)
+
+
+def test_strong_complete_boost_applied() -> None:
+    pred = _prediction(
+        intent_top_k=[("distance", 0.05), ("eta", 0.25)],
+        capability_top_k=[("navigation", 0.05), ("media", 0.25)],
+    )
+    args = _args(rule_strength=0.9)
+    # base 0.96; +0.15 → clamp 1.0
+    assert extract_confidence(pred, args, strong_complete_boost=0.0) == pytest.approx(0.96)
+    assert extract_confidence(pred, args, strong_complete_boost=0.15) == pytest.approx(1.0)
+
+
+def test_boost_skipped_when_incomplete() -> None:
+    pred = _prediction(
+        intent_top_k=[("distance", 0.05), ("eta", 0.25)],
+        capability_top_k=[("navigation", 0.05), ("media", 0.25)],
+    )
+    args = _args(missing=("destination",), rule_strength=0.9)
+    assert extract_confidence(pred, args, strong_complete_boost=0.15) == pytest.approx(0.96)
 
 
 def test_incomplete_never_direct_even_if_high_score() -> None:
@@ -83,7 +105,6 @@ def test_incomplete_never_direct_even_if_high_score() -> None:
         capability_top_k=[("navigation", 0.05), ("media", 0.25)],
     )
     args = _args(missing=("destination",), rule_strength=1.0)
-    assert extract_confidence(pred, args) == pytest.approx(1.0)
     assert choose_route(pred, args) == ROUTE_LLM
 
 
@@ -93,9 +114,22 @@ def test_high_complete_routes_direct() -> None:
         capability_top_k=[("navigation", 0.05), ("media", 0.25)],
     )
     args = _args(rule_strength=0.9)
-    # 0.4*1 + 0.2*1 + 0.4*0.9 = 0.96 >= 0.75
-    assert extract_confidence(pred, args) == pytest.approx(0.96)
+    assert extract_confidence(pred, args) == pytest.approx(1.0)
     assert choose_route(pred, args) == ROUTE_DIRECT
+
+
+def test_boost_can_flip_llm_to_direct() -> None:
+    # margins OK (0.12); base score 0.72 < 0.75; +boost → direct
+    pred = _prediction(
+        intent_top_k=[("distance", 0.10), ("eta", 0.22)],
+        capability_top_k=[("navigation", 0.10), ("media", 0.22)],
+    )
+    args = _args(rule_strength=0.9)
+    base = extract_confidence(pred, args, strong_complete_boost=0.0)
+    boosted = extract_confidence(pred, args, strong_complete_boost=0.15)
+    assert base < 0.75 <= boosted
+    assert choose_route(pred, args, strong_complete_boost=0.0) == ROUTE_LLM
+    assert choose_route(pred, args, strong_complete_boost=0.15) == ROUTE_DIRECT
 
 
 def test_low_score_routes_llm() -> None:
@@ -106,6 +140,7 @@ def test_low_score_routes_llm() -> None:
     args = _args(rule_strength=0.3)
     score = extract_confidence(pred, args)
     assert score < 0.75
+    # margins fail but d1=0.10 ≤ abstain max → llm not abstain
     assert choose_route(pred, args) == ROUTE_LLM
 
 
@@ -115,8 +150,16 @@ def test_margin_floor_blocks_direct() -> None:
         capability_top_k=[("navigation", 0.05), ("media", 0.25)],
     )
     args = _args(rule_strength=1.0)
-    # score may still be high, but intent floor fails
     assert choose_route(pred, args) == ROUTE_LLM
+
+
+def test_weak_margin_high_distance_abstains() -> None:
+    pred = _prediction(
+        intent_top_k=[("distance", 0.60), ("eta", 0.61)],  # margin 0.01; d1=0.60
+        capability_top_k=[("navigation", 0.60), ("media", 0.61)],
+    )
+    args = _args(rule_strength=0.9)
+    assert choose_route(pred, args) == ROUTE_ABSTAIN
 
 
 def test_single_top_k_max_margin_can_direct() -> None:

@@ -1,10 +1,10 @@
 ---
-goal: INIT-INTENTIFIER-008 — W3 type-based extract platform + S4
+goal: INIT-INTENTIFIER-008 — W4 route boost + abstain + S5/S6
 initiative: INIT-INTENTIFIER-008
-status: W3 Done
+status: W4 Done
 date_created: 2026-07-29
 updated: 2026-07-29
-active_wave: W4
+active_wave: W5
 source_spec: docs/specification/product/INIT-INTENTIFIER-008.md
 feasibility_report: docs/specification/reports/Feasibility-Report-INIT-INTENTIFIER-008.md
 adr: docs/specification/adr/ADR-007-assistant-reliability.md
@@ -12,48 +12,58 @@ adr: docs/specification/adr/ADR-007-assistant-reliability.md
 
 # Implementation plan — INIT-INTENTIFIER-008
 
-**Product lock:** Spec Accepted; **W0–W3 Done**. **Next:** W4 boost + abstain.
+**Product lock:** Spec Accepted; **W0–W4 Done**. **Next:** W5 real LlmPort.
 
-**Active slice:** **W4** (stub until planned). W3 delivered type fillers; S4 Met (≥27/37 non-default; ~91% gold completeness).
+**Active slice:** **W5** (stub until planned). W4 delivered boost + `abstain`; S5–S6 Met; defaults confirmed.
 
 | Wave | Status | Tip / note |
 |------|--------|------------|
 | W0 | **Done** | Spec / ADR-007 |
 | W1 | **Done** | Suite + bake-off keep MiniLM @ `8355c78` |
 | W2 | **Done** | Bank hygiene; S3 100%/100% @ `0ed8ddd` |
-| W3 | **Done** | Type extract platform; S4 Met |
-| W4–W6 | Stub | Boost+abstain / LlmPort / close-out |
+| W3 | **Done** | Type extract; S4 Met (26/37; ~91%) @ `dfe3aca` |
+| W4 | **Done** | Boost + abstain; S5–S6 Met; §8d live |
+| W5–W6 | Stub | Real LlmPort / close-out |
 
-### W3 locked decisions (Spec + Feasibility defaults)
+### W4 locked decisions (Spec + Feasibility A1–A4 + defer defaults)
 
 | Topic | Decision |
 |-------|----------|
-| Branch | `feature/INIT-INTENTIFIER-008-w3-extract-platform` from W2 tip `0ed8ddd` |
-| SF1 S4 floors | **Both:** (1) ≥ **60%** of arg-bearing intents non-default (`rule_strength > STRENGTH_DEFAULT_WEAK` / 0.3) on family gold; (2) ≥ **70%** of gold rows that expect non-empty `args_json` are **slot-complete** (`missing_required` empty and args match gold) |
-| SF3 majority | Denominator = intents with ≥1 non-omit arg (~**37**). Non-default count ≥ **19** (ceil(50%+ε) / majority). Zero-arg intents excluded |
-| SF4 gold scope | **(C)** Expand `tests/fixtures/args_gold.tsv` for **priority families** + fill `assistant_eval.tsv` `args_json` / `missing_required` for suite rows whose gold intent is in `{navigate_direct, distance, set_volume, places_search_text, places_search_type}` (and existing strong reminder rows if present) |
-| Priority families (must leave weak path) | `place`-heavy navigate/distance/places_*; `number` volume + climate temp; `clock_or_datetime` / reminder (already strong); `text` contact/`query`/`place_type` for call + places; thin glue as needed |
-| Architecture | **Shared type fillers** (`place`, `number`, `clock_or_datetime`, `text`; optional `enum`/`duration` if cheap) invoked from a schema-driven path in `extract_args` when no intent `_RULES` entry. LLM fill still **out** (W5) |
-| Existing `_RULES` | **Keep** `navigate_direct` / `distance` / `set_reminder` as-is for W3 (defer full refactor onto fillers). New coverage must **not** regress their 60 gold rows |
-| Strength bands | Unchanged: zero-arg 1.0; strong complete 0.9 / incomplete 0.5; type-platform fills that satisfy required → **0.9** if complete else **0.5**; still-empty default → **0.3** |
-| Suite metrics | Extend `intentifier.eval` (or extract helper) to score extract completeness on rows with non-empty gold `args_json`; units assert math; **no** HF verify required |
+| Branch | `feature/INIT-INTENTIFIER-008-w4-route-boost-abstain` from W3 tip `dfe3aca` |
+| Algorithm | Spec L76–101 / contracts §8d **as written**: incomplete → `llm`; else if margins &lt; floors **and** `d(intent_1) > ROUTE_ABSTAIN_DISTANCE_MAX` → `abstain`; else if score≥τ **and** margins≥floors → `direct`; else `llm` |
+| Boost | If complete ∧ `rule_strength ≥ 0.9`, add `ROUTE_STRONG_COMPLETE_BOOST` (default **0.15**) inside `extract_confidence` **before** clamp01; margin floors still required for `direct` |
+| Env | Add `ROUTE_STRONG_COMPLETE_BOOST` (0.15) and `ROUTE_ABSTAIN_DISTANCE_MAX` (0.55) to Settings + `.env.example`; keep τ **0.75**, margin mins **0.05** |
+| Histogram (PM Q4 / A4) | Measure suite (or FakeEmbedder) distance/margin/score histograms; **confirm Spec defaults** in a short report under `docs/specification/reports/` unless distribution is pathological — retune only if needed, then lock in §8d |
+| S5 wrong-tool (SF1 / A1) | **Met** when all hold: (1) ≥1 unit fixture proves `abstain` (no tool, `llm_used=false`); (2) ≥1 unit fixture proves incomplete → `ask` still; (3) FakeEmbedder **collision** fixtures (volume / fruit / similar) yield **0** wrong-tool invokes (no `direct` tool with mismatched gold intent); (4) on suite rows with filled gold `route_class=abstain`, tool invoke count **0**; optional labeled subset wrong-tool ≤ **5%** if scored |
+| S6 justified direct (SF2 / A2) | On suite (or FakeEmbedder) rows where extract is complete ∧ `rule_strength ≥ 0.9`: measure **pre-boost** `direct` rate (boost=0), then **post-boost**. **Met** if post ≥ pre **+10 pp** **or** post ≥ **70%** absolute (whichever is used, record both numbers in Spec S6) |
+| Suite `route_class` (SF4 / A3) | Fill **(C)** regression anchors + weak-margin / strong-complete **exemplars** only; leave other rows `-`. Gold tokens: `direct` \| `llm_tool` \| `ask` \| `abstain`. Runtime map: `llm_tool` ↔ `route=llm` |
+| Abstain copy (defer) | Fixed template: `Weak match — please rephrase` via `format_abstain_message()` (or equivalent) |
+| TUI outcome (defer) | `outcome: abstain` when `route=abstain` |
+| Live verify (defer) | **No** new verify module; Done bar = units + `VERIFY_HF=0 verify_all` |
+| Docs drift | Fix `00-service-profile` wave line; correct any “27/37” → **26/37** in this plan / trackers |
+| Product boundaries | Touch `route/`, `pipeline.py`, `config`, `response`, TUI `format_route`, suite/eval helpers, docs. **Do not** implement real LlmPort (W5) or Select UX close (W6) |
+| Overlap | Route enum + boost/abstain in **unit** (synthetic `Prediction` / FakeEmbedder); do not re-assert cosine / timing formulas |
 | Done bar | `make check && make test && VERIFY_HF=0 poetry run python -m tests.verify.verify_all` |
-| Overlap | Extract gold in **unit only**; do not re-assert cosine / timing |
-| Product boundaries | Touch `src/intentifier/args/**` + gold/suite/docs. Prefer **no** `route/` / `llm/` / bank hygiene beyond extract needs |
 
-### Priority intent checklist (lift off default_fill)
+### Normative score (copy for implementers)
 
-| Intent | Key args (types) | Notes |
-|--------|------------------|-------|
-| `places_search_text` | `query` text, `near` place? | Tesla / mall probes |
-| `places_search_type` | `place_type` text, `near` place? | restaurants / charging |
-| `set_volume` | `level` number | “50 percent” |
-| `set_cabin_temperature` | `temperature` number | “22 degrees” |
-| `make_call` | `contact` text | “Call Neha” |
-| `navigate_with_stops` / other place intents | place(+text) | as schema requires |
-| Existing strong | navigate / distance / reminder | must stay green |
+```text
+score = clamp01(
+  0.40 * norm_margin(intent_margin)
++ 0.20 * norm_margin(capability_margin)
++ 0.40 * rule_strength
++ (ROUTE_STRONG_COMPLETE_BOOST if complete and rule_strength >= 0.9 else 0)
+)
 
-Long-tail arg-bearing intents: prefer type fillers alone so they contribute to the **19/37** count without per-intent modules.
+if not complete:
+  route = llm                    # → ask after FakeLlmPort if still incomplete
+elif margins < floors and d(intent_1) > ROUTE_ABSTAIN_DISTANCE_MAX:
+  route = abstain                # no tool; llm_used=false
+elif score >= τ and margins ≥ floors:
+  route = direct
+else:
+  route = llm
+```
 
 ---
 
@@ -61,9 +71,14 @@ Long-tail arg-bearing intents: prefer type fillers alone so they contribute to t
 
 | ID | Source (spec) | Summary | Feasibility ref |
 |----|---------------|---------|-----------------|
-| REQ-W0…W2 | INIT W0–W2 | Docs / suite / bank | Done |
-| REQ-W3-S4 | INIT W3 L154; S4 L182; Goals L60; ADR-007 §4 | Type platform; majority non-default; family+suite gold; floors Met | SF1–SF4 defaults |
-| REQ-W4 | INIT W4; §8d | Boost + abstain | Stub |
+| REQ-W0…W3 | INIT W0–W3 | Docs / suite / bank / extract | Done |
+| REQ-W4-BOOST | INIT L62, L84–88; §8a/§8d; ADR-007 §5 | Strong-complete boost in score | G1; SF3 |
+| REQ-W4-ABSTAIN | INIT L63–64, L93–94, L115; §8d | `ROUTE_ABSTAIN`; pipeline no tool / no LLM | G2–G5 |
+| REQ-W4-S5 | INIT S5 L183 | Wrong-tool ceiling + abstain/ask fixtures | SF1 / A1 |
+| REQ-W4-S6 | INIT S6 L184 | Justified `direct` ↑ on strong-complete subset | SF2 / A2 |
+| REQ-W4-SUITE | INIT L155, §5f | `route_class` exemplars + optional score helper | SF4 / A3 |
+| REQ-W4-HIST | INIT L101, L155 | Histogram measure; lock or confirm defaults | A4 / PM Q4 |
+| REQ-W4-DOCS | INIT L155; as-built; contracts §8d | W4 Done; S5–S6 Met; §8d live | G7 |
 | REQ-W5 | INIT W5 | Real LlmPort | Stub |
 | REQ-W6 | INIT W6 | UX + close-out | Stub |
 
@@ -71,103 +86,99 @@ Long-tail arg-bearing intents: prefer type fillers alone so they contribute to t
 
 ## 2. Implementation phases
 
-### Phase W0–W2 — delivered (archive)
+### Phase W0–W3 — delivered (archive)
 
-Tips: W1 `8355c78`; W2 `0ed8ddd`. Extract still 3 `_RULES` + empty `default_fill`.
+Tips: W1 `8355c78`; W2 `0ed8ddd`; W3 `dfe3aca`. Extract type platform + S4 Met. Route still INIT-007 (no boost / abstain).
+
+W3 tasks/files: see git history / prior plan revision; not re-executed.
 
 ---
 
-### Phase W3 — Type-based extract platform
+### Phase W4 — Boost + abstain
 
-**GOAL-W3:** Schema-driven type fillers so ≥19/37 arg-bearing intents are non-default on family gold; ≥70% expected-fill gold rows complete; priority suite args filled; S4 **Met**; existing strong gold green.
+**GOAL-W4:** Implement §8d; prove S5–S6 under locked floors; fill suite `route_class` exemplars; histogram report; Spec/as-built/contracts trackers **Done** for W4.
 
 | Task | Description | Done when | Branch |
 |------|-------------|-----------|--------|
-| TASK-W3-01 | Add type filler modules: at least `place`, `number`, `text`, `clock_or_datetime` (enum/duration optional) with pure functions `(utterance, ArgDef) -> str \| None` | Unit tests for each filler edge cases | `…-w3-extract-platform` |
-| TASK-W3-02 | Wire schema-driven fill in `extract_args`: if no `_RULES[intent]`, run fillers per non-omit arg; then `_apply_schema_constraints`; set strength 0.9/0.5/0.3 | Arg-bearing intents without dedicated rules can fill; zero-arg unchanged | same |
-| TASK-W3-03 | Thin intent glue only where type alone is insufficient (e.g. `place_type` vs free `query` cues) — prefer patterns in fillers over new `_RULES` entries | Document any new `_RULES` keys in Spec note (aim: **zero** new intent modules) | same |
-| TASK-W3-04 | Expand `tests/fixtures/args_gold.tsv` for priority families (≥3 rows each target intent; keep 60 navigate/distance/reminder rows) | All gold rows pass `test_extract_args` | same |
-| TASK-W3-05 | Fill suite `args_json` / `missing_required` for navigate/distance/volume/places_* rows; leave others `-`/`{}` | Suite load + gold-vs-bank still green | same |
-| TASK-W3-06 | Metrics: helper to compute non-default rate among arg-bearing intents + completeness on gold-with-slots; unit asserting floors | Floors computable in pytest without HF | same |
-| TASK-W3-07 | Prove S4: unit (or small script under tests) reports ≥60% non-default (≥19/37) and ≥70% complete on expected-fill gold | Numbers recorded in Spec S4 | same |
-| TASK-W3-08 | Spec / as-built / tests README / AGENTS: W3 **Done**; S4 **Met**; extract platform live | Trackers aligned | same |
-| TASK-W3-09 | Gate | `make check && make test && VERIFY_HF=0 poetry run python -m tests.verify.verify_all` green | same |
+| TASK-W4-01 | Add `ROUTE_ABSTAIN = "abstain"`; export from `route` package; extend `RouteDecision` comment | Constant importable; `__all__` updated | `…-w4-route-boost-abstain` |
+| TASK-W4-02 | Settings + `.env.example`: `route_strong_complete_boost`, `route_abstain_distance_max` with Spec defaults | `test_config` override round-trip | same |
+| TASK-W4-03 | `extract_confidence(..., boost=…)`: add boost when complete ∧ strength ≥ 0.9; clamp01 | Unit: complete+0.9 raises score by ~boost vs incomplete/weak; clamp at 1.0 | same |
+| TASK-W4-04 | `choose_route`: implement abstain branch **before** direct; pass abstain max + margins; accept confidence already boosted | Units: weak margin + high d1 → abstain; incomplete → llm; high score+margins → direct; boost can flip llm→direct when margins OK | same |
+| TASK-W4-05 | `classify_and_route`: if `abstain` → no ToolPort, no LlmPort; `response_text=format_abstain_message()`; `llm_used=false` | Pipeline unit asserts tool_count=0, repair_count=0 | same |
+| TASK-W4-06 | `format_abstain_message` + TUI `format_route_display`: `outcome: abstain` | `test_response` / `test_format_route` | same |
+| TASK-W4-07 | Fill `assistant_eval.tsv` `route_class` for anchors + exemplars (C); document `llm_tool`↔`llm` in loader or metrics helper | Suite load green; ≥1 row each of `direct` / `abstain` / `ask` or `llm_tool` as applicable | same |
+| TASK-W4-08 | Eval helpers: map runtime route→`route_class`; wrong-tool rate; strong-complete `direct` rate (pre/post boost) | Unit math tests without HF | same |
+| TASK-W4-09 | Prove S5: abstain+ask fixtures; collision FakeEmbedder → 0 wrong tool; gold-abstain rows → 0 tool | `test_route_s5_floors` (or extend `test_route_*`) green; numbers → Spec S5 | same |
+| TASK-W4-10 | Prove S6: FakeEmbedder (or synthetic suite) strong-complete subset pre/post boost; Met A2 | Numbers recorded in Spec S6 | same |
+| TASK-W4-11 | Histogram report: intent distances / margins / scores on suite with FakeEmbedder; confirm or retune defaults; note in Spec L101 / §8d | Report file committed; defaults locked or change table updated | same |
+| TASK-W4-12 | Spec / contracts §8d **live**; as-built boost+abstain **Done**; tests README / AGENTS / `00-service-profile` wave line | Trackers aligned | same |
+| TASK-W4-13 | Gate | `make check && make test && VERIFY_HF=0 poetry run python -m tests.verify.verify_all` green | same |
 
-#### Files (W3)
+#### Files (W4)
 
 | ID | Path | Action |
 |----|------|--------|
-| FILE-W3-01 | `src/intentifier/args/fillers/__init__.py` | create |
-| FILE-W3-02 | `src/intentifier/args/fillers/place.py` | create |
-| FILE-W3-03 | `src/intentifier/args/fillers/number.py` | create |
-| FILE-W3-04 | `src/intentifier/args/fillers/text.py` | create |
-| FILE-W3-05 | `src/intentifier/args/fillers/clock.py` | create |
-| FILE-W3-06 | `src/intentifier/args/default_extract.py` | edit — orchestrate fillers by schema types **or** replace callers |
-| FILE-W3-07 | `src/intentifier/args/extract.py` | edit — call type platform when no `_RULES` |
-| FILE-W3-08 | `tests/unit/test_arg_fillers.py` | create |
-| FILE-W3-09 | `tests/unit/test_extract_args.py` | edit — expanded gold + platform cases |
-| FILE-W3-10 | `tests/unit/test_extract_s4_floors.py` | create — majority + completeness assertions |
-| FILE-W3-11 | `tests/fixtures/args_gold.tsv` | edit — priority families |
-| FILE-W3-12 | `tests/fixtures/assistant_eval.tsv` | edit — args for priority suite rows |
-| FILE-W3-13 | `src/intentifier/eval/assistant_suite.py` | edit — optional extract score helper |
-| FILE-W3-14 | `docs/specification/product/INIT-INTENTIFIER-008.md` | edit — W3 Done; S4 Met + numbers |
-| FILE-W3-15 | `docs/specification/as-built/implementation-status.md` | edit — extract platform Done |
-| FILE-W3-16 | `tests/README.md` / `AGENTS.md` / spec README | edit — wave status |
+| FILE-W4-01 | `src/intentifier/route/score.py` | edit — boost + abstain + `ROUTE_ABSTAIN` |
+| FILE-W4-02 | `src/intentifier/route/__init__.py` | edit — export |
+| FILE-W4-03 | `src/intentifier/route/types.py` | edit — route comment includes abstain |
+| FILE-W4-04 | `src/intentifier/config.py` | edit — two new settings |
+| FILE-W4-05 | `.env.example` | edit — document env vars |
+| FILE-W4-06 | `src/intentifier/pipeline.py` | edit — abstain branch |
+| FILE-W4-07 | `src/intentifier/response.py` | edit — `format_abstain_message` |
+| FILE-W4-08 | `src/intentifier/tui/format_route.py` | edit — outcome abstain |
+| FILE-W4-09 | `src/intentifier/eval/assistant_suite.py` (and/or new `route_metrics.py`) | edit — route map + S5/S6 helpers |
+| FILE-W4-10 | `tests/fixtures/assistant_eval.tsv` | edit — `route_class` exemplars |
+| FILE-W4-11 | `tests/unit/test_route_score.py` | edit — boost + abstain cases |
+| FILE-W4-12 | `tests/unit/test_route_pipeline.py` | edit — abstain path |
+| FILE-W4-13 | `tests/unit/test_config.py` | edit — new env |
+| FILE-W4-14 | `tests/unit/test_response.py` / `test_format_route.py` | edit |
+| FILE-W4-15 | `tests/unit/test_route_s5_s6_floors.py` | create — S5/S6 floors |
+| FILE-W4-16 | `docs/specification/reports/Route-Histogram-INIT-INTENTIFIER-008.md` | create — histogram + threshold lock |
+| FILE-W4-17 | `docs/specification/product/INIT-INTENTIFIER-008.md` | edit — W4 Done; S5–S6 Met + numbers |
+| FILE-W4-18 | `docs/specification/product/03-data-contracts.md` | edit — §8d / §8a / §5e abstain **live** |
+| FILE-W4-19 | `docs/specification/as-built/implementation-status.md` | edit — boost+abstain Done |
+| FILE-W4-20 | `tests/README.md` / `AGENTS.md` / `docs/specification/README.md` / `00-service-profile.md` | edit — wave status |
+| FILE-W4-21 | `docs/specification/reports/Implementation-Plan-INIT-INTENTIFIER-008.md` | edit — W4 Done when closing | 
 
-#### Tests (W3)
+#### Tests (W4)
 
 | ID | Layer | Command | Proves |
 |----|-------|---------|--------|
-| TEST-W3-U1 | unit | `poetry run pytest tests/unit/test_arg_fillers.py tests/unit/test_extract_args.py -q` | Fillers + gold |
-| TEST-W3-U2 | unit | `poetry run pytest tests/unit/test_extract_s4_floors.py -q` | S4 floors |
-| TEST-W3-U3 | unit | `make test` | Full suite; strong rules unregressed |
-| TEST-W3-V | verify | `VERIFY_HF=0 poetry run python -m tests.verify.verify_all` | No new HF; gate green |
+| TEST-W4-U1 | unit | `poetry run pytest tests/unit/test_route_score.py tests/unit/test_config.py -q` | Boost + abstain choice + env |
+| TEST-W4-U2 | unit | `poetry run pytest tests/unit/test_route_pipeline.py tests/unit/test_response.py tests/unit/test_format_route.py -q` | Pipeline abstain; copy; TUI outcome |
+| TEST-W4-U3 | unit | `poetry run pytest tests/unit/test_route_s5_s6_floors.py tests/unit/test_assistant_eval_suite.py -q` | S5/S6 floors; suite load |
+| TEST-W4-U4 | unit | `make test` | Full suite; no INIT-007 regressions |
+| TEST-W4-V | verify | `VERIFY_HF=0 poetry run python -m tests.verify.verify_all` | Gate green; no new HF |
 
-#### Type-filler design notes (TASK-W3-01/02)
+#### Design notes (TASK-W4-03…06)
 
-```text
-extract_args(text, intent_id):
-  schema = …
-  if no args: return zero-arg strength 1.0
-  if intent_id in _RULES:  # legacy strong
-    return rule(text, schema) + constraints + 0.9/0.5
-  filled = {}
-  for name, arg_def in schema.args:
-    if omit: continue
-    v = FILLERS[arg_def.type](text, arg_def, name=name)  # may use name for cues
-    if v: filled[name] = v
-  filled, missing = constraints(filled, schema)
-  strength = 0.9 if not missing and filled else (0.5 if filled else 0.3)
-  return ArgsResult(...)
-```
+1. **Pass boost into score:** Prefer `extract_confidence(..., strong_complete_boost=settings…)` and have `classify_and_route` pass Settings values so units can set `boost=0` for S6 baseline without editing code paths twice.
+2. **Abstain vs llm:** When margins fail but `d(intent_1) ≤ abstain_max`, fall through → score gate fails on margins → `llm` (not abstain). Only **high** absolute distance + weak margins refuse.
+3. **Ask unchanged:** Incomplete still `choose_route` → `llm` → FakeLlmPort → `ask`. Do not map incomplete to `abstain`.
+4. **Logging:** `runs.tsv` `route=abstain`; `tool_action` empty; `llm_used=false`.
+5. **dispatch.py:** Already direct-only — keep; pipeline must not call invoke on abstain.
 
-- `number`: integers/percents/degrees (“50 percent”, “22 degrees”).
-- `place`: to/from/near place phrases; reuse patterns from distance/navigate where practical **without** deleting `_RULES`.
-- `text`: residual noun phrases for `query` / `contact` / `place_type` with light intent-name cues.
-- `clock_or_datetime`: times/dates; reminder rule remains authoritative for XOR.
+#### S5 / S6 measurement (TASK-W4-08…10)
 
-#### S4 measurement (TASK-W3-06/07)
+1. **S5 fixtures:** Construct `Prediction` with intent margins &lt; 0.05 and `distance` (top-1) &gt; 0.55, complete args → `abstain`. Incomplete music/`Play` → `ask`. Collision: reuse bank-collision utterances with FakeEmbedder; assert no tool when predicted intent ≠ gold (or route is abstain/llm/ask).
+2. **S6:** Select suite rows (FakeEmbedder classify + real extract) where `missing_required` empty and `rule_strength ≥ 0.9`. Run routing with `boost=0` then `boost=0.15`. Record `direct` rates; assert Met criterion.
+3. Write measured numbers into Spec S5/S6 status cells in TASK-W4-12.
 
-1. Load `ArgSchemaBank` + `args_gold.tsv`.
-2. **Non-default rate:** for each arg-bearing intent, pick its gold rows (or first bank example if no gold); intent counts as non-default if **any** gold row yields `rule_strength > 0.3`. Require count/37 ≥ 0.60 and count ≥ 19.
-3. **Completeness:** among gold rows with parsed `args_json` ≠ `{}`, fraction where extract matches gold args and `missing_required` empty ≥ 0.70.
-4. Record both numbers in Spec S4 status cell.
+#### Histogram (TASK-W4-11)
 
----
-
-### Phase W4 — Boost + abstain (stub)
-
-**GOAL-W4:** §8d boost + `abstain`; S5–S6. Depends on W3 strong-complete rate.
-
-| Task | Description | Done when | Branch |
-|------|-------------|-----------|--------|
-| TASK-W4-01 | (plan later) | — | `…-w4-route` |
+- Collect on FakeEmbedder suite (no HF required): intent top-1 distance, intent/cap margins, extract_confidence with Spec boost.
+- If p50/p95 look compatible with floors 0.05, τ 0.75, abstain 0.55 → **confirm defaults**.
+- Only change env defaults if many true-positive completes abstain or many weak zero-arg still `direct`.
 
 ---
 
 ### Phase W5 — Real LlmPort (stub)
 
-**GOAL-W5:** Env-gated adapter; Fake CI; S7.
+**GOAL-W5:** Env-gated adapter; Fake CI; S7. Depends on W4 abstain clarity for knowledge refuse path.
+
+| Task | Description | Done when | Branch |
+|------|-------------|-----------|--------|
+| TASK-W5-01 | (plan later) | — | `…-w5-llm` |
 
 ---
 
@@ -175,16 +186,20 @@ extract_args(text, intent_id):
 
 **GOAL-W6:** Select visibility; ground-spec; Status Done; S8.
 
+| Task | Description | Done when | Branch |
+|------|-------------|-----------|--------|
+| TASK-W6-01 | (plan later) | — | `…-w6-close` |
+
 ---
 
 ## 3. Dependencies (DEP)
 
 | ID | Dependency | Blocks |
 |----|------------|--------|
-| DEP-1 | W2 Done (classify floors) | W3 meaningful on suite |
-| DEP-2 | W3 Feasibility SF1–SF4 locked (this plan) | W3 coding |
-| DEP-3 | W3 S4 Met (stronger extract) | W4 boost / justified `direct` |
-| DEP-4 | W4 abstain + boost | W5 LLM path clarity |
+| DEP-1 | W3 Done @ `dfe3aca` (S4 Met) | Meaningful strong-complete boost population |
+| DEP-2 | W4 Feasibility SF1–SF4 locked (this plan A1–A4) | W4 coding |
+| DEP-3 | TASK-W4-03…05 (score + pipeline) | S5/S6 measurement |
+| DEP-4 | W4 S5–S6 Met | W5 LLM path / knowledge refuse clarity |
 | DEP-5 | W1–W5 Met | W6 Done |
 
 ---
@@ -193,24 +208,26 @@ extract_args(text, intent_id):
 
 | ID | Risk | Mitigation |
 |----|------|------------|
-| RISK-W3-1 | Type fillers over-fill wrong slots | Gold near-misses; constraints/XOR; prefer empty over wrong |
-| RISK-W3-2 | Regress navigate/distance/reminder | Keep `_RULES`; full gold must pass |
-| RISK-W3-3 | Majority gamed by tiny strength bumps | Completeness floor on expected-fill gold |
-| RISK-W3-4 | Scope creep to all 37 bespoke rules | Type platform + priority checklist; long-tail via types only |
-| RISK-W3-5 | Suite args gold wrong vs extract | Only fill priority suite rows; align with `args_gold` |
+| RISK-W4-1 | Boost over-promotes wrong completes → wrong `direct` | Boost only complete+≥0.9; margins still required; S5 collision fixtures |
+| RISK-W4-2 | Abstain too aggressive on soft but valid matches | Histogram; default 0.55; confirm before retune |
+| RISK-W4-3 | Pipeline forgets abstain → LLM/tool | Explicit branch + pipeline unit |
+| RISK-W4-4 | S6 gamed by tiny suite subset | Define strong-complete subset from extract on suite; record N in Spec |
+| RISK-W4-5 | `route_class` gold disagrees with runtime after tune | Exemplars only (C); leave rest `-`; map `llm_tool`↔`llm` |
+| RISK-W3-* | (closed) | See W3 tip |
 
 ---
 
-## 5. Out of scope (W3)
+## 5. Out of scope (W4)
 
-- Route boost / `abstain` (W4)
-- Real LlmPort repair (W5)
-- Select OptionList UX (W6)
-- Refactoring legacy `_RULES` onto fillers (defer)
-- Soft ML / always-on LLM classify
-- Bank collision rewrites (W2 closed)
-- Live HF required for Done
-- Mandatory gold for every long-tail arg-bearing intent beyond type coverage
+- Real `LlmPort` / openai_compat adapter (W5)
+- Knowledge phrase via live LLM (W5)
+- Select OptionList / clipping UX close (W6)
+- Soft ML re-rank / always-on LLM classify
+- Bank hygiene / embedder bake-off re-open
+- Filling `route_class` for all 48 suite rows
+- New live HF verify module
+- Multi-turn ask-merge
+- Changing Spec algorithm order (incomplete / abstain / direct / llm)
 
 ---
 
@@ -218,15 +235,15 @@ extract_args(text, intent_id):
 
 | Check | Status |
 |-------|--------|
-| P1 Every wave ≥1 REQ | **PASS** |
-| P2 Every REQ ≥1 TASK | **PASS** — W3 TASK-W3-01…09; W4+ stub |
-| P3 FILE paths | **PASS** — FILE-W3-01…16 |
-| P4 Done when | **PASS** |
-| P5 Test commands | **PASS** — TEST-W3-U* / V |
-| P6 Scope ≤ Spec | **PASS** — W3 = S4 / extract only |
-| P7 Feasibility | **PASS** — SF1 both floors; SF3 ≥19/37; SF4 scope C; SF2=this file |
+| P1 Every wave ≥1 REQ | **PASS** — REQ-W4-* + stubs W5/W6 |
+| P2 Every REQ ≥1 TASK | **PASS** — TASK-W4-01…13; W5/W6 stub tasks |
+| P3 FILE paths | **PASS** — FILE-W4-01…21 |
+| P4 Done when | **PASS** — observable per task |
+| P5 Test commands | **PASS** — TEST-W4-U1…U4 / V |
+| P6 Scope ≤ Spec | **PASS** — W4 = §8d / S5–S6 only |
+| P7 Feasibility blockers | **PASS** — SF1–SF4 locked via A1–A4 + defer defaults in § W4 locked decisions |
 | P8 Wave order | **PASS** — DEP |
-| P9 As-built/README same PR | **PASS** — TASK-W3-08 |
-| P10 Self-contained W3 | **PASS** — locked decisions + design notes |
+| P9 As-built/README same PR | **PASS** — TASK-W4-12 |
+| P10 Self-contained W4 | **PASS** — locked decisions + algorithm + design notes |
 
-**Fresh-agent entry:** Read Spec INIT-008 W3 + this plan § W3 locked decisions → branch from `0ed8ddd` → TASK-W3-01…09 → do not implement boost/abstain/LLM in the same PR.
+**Fresh-agent entry:** Read Spec INIT-008 W4 + ADR-007 §5 + contracts §8d + this plan § W4 locked decisions → branch from `dfe3aca` → TASK-W4-01…13 → do **not** implement real LlmPort or W6 UX in the same PR.

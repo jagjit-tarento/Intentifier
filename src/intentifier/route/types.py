@@ -13,7 +13,7 @@ class RouteDecision:
     prediction: Prediction
     args_result: ArgsResult
     extract_confidence: float
-    route: str  # direct | llm | ask
+    route: str  # direct | llm | ask | abstain
     tool_result: dict | None = None
     response_text: str = ""
     llm_used: bool = False
