@@ -1,0 +1,50 @@
+# INIT-008 assistant_eval — contracts §5f. args_json / missing_required / route_class optional until W3–W4.
+utterance	expected_capability	expected_intent	args_json	missing_required	route_class
+Navigate me to Marina Beach	navigation	navigate_direct	{}	-	-
+How far is church street from here?	navigation	distance	{}	-	-
+How long would it take me to reach Nandi Hills?	navigation	distance	{}	-	-
+How is traffic on my route?	navigation	traffic	{}	-	-
+Find Tesla nearby	places	places_search_text	{}	-	-
+Which is the nearest mall?	places	places_search_text	{}	-	-
+Please suggest some good restaurants around me.	places	places_search_type	{}	-	-
+Find McDonald's near me	places	places_search_text	{}	-	-
+Play a song on Spotify	media	music_play	{}	-	-
+Can you suggest some songs from Arijit Singh?	media	music_play	{}	-	-
+Set the volume to 50 percent	media	set_volume	{}	-	-
+Volume up	media	set_volume	{}	-	-
+Turn the volume down	media	set_volume	{}	-	-
+Pause the music	media	pause_media	{}	-	-
+Remind me to call mom at 5 pm	reminders	set_reminder	{}	-	-
+Can you list out reminders today?	reminders	list_reminders	{}	-	-
+Cancel my reminder about groceries	reminders	cancel_reminder	{}	-	-
+Call Neha	communication	make_call	{}	-	-
+Call emergency SOS	communication	sos	{}	-	-
+How is the weather today?	weather	current_weather	{}	-	-
+Will it rain tomorrow in Bangalore?	weather	rain_forecast	{}	-	-
+What's my current location?	location	user_location	{}	-	-
+Where am I right now?	location	user_location	{}	-	-
+What is my name?	profile	read_profile	{}	-	-
+Save my favorite restaurant as Barbecue Nation.	profile	save_preferences	{}	-	-
+I want to buy some fruit and vegetables for dinner	knowledge	live_data	{}	-	-
+Who is the Prime Minister of India?	knowledge	live_data	{}	-	-
+Give me a science trivia fact	knowledge	trivia	{}	-	-
+What's the status of a flight EY233?	travel	flight_status	{}	-	-
+Search flights to Delhi tomorrow	travel	flight_search	{}	-	-
+vehicle status?	vehicle_control	vehicle_status	{}	-	-
+Lock the doors	vehicle_control	lock_doors	{}	-	-
+Open the windows	vehicle_control	open_windows	{}	-	-
+Take me to the page where I can refine drive settings	vehicle_settings	open_drive_settings	{}	-	-
+Open audio settings	vehicle_settings	open_audio_settings	{}	-	-
+Open sound settings page	vehicle_settings	open_audio_settings	{}	-	-
+Set the temperature to 22 degrees	climate	set_cabin_temperature	{}	-	-
+Turn on the AC	climate	toggle_ac	{}	-	-
+What is the current time?	time	locale_time	{}	-	-
+What time is it in Tokyo?	time	time_in_location	{}	-	-
+Tell me a joke	entertainment	tell_joke	{}	-	-
+Play something funny	entertainment	tell_joke	{}	-	-
+Hey Kara, who are you?	assistant	assistant_info	{}	-	-
+What can you help me with?	assistant	assistant_info	{}	-	-
+Write me a novel	unsupported	out_of_scope	{}	-	-
+Solve this calculus homework for me	unsupported	out_of_scope	{}	-	-
+How far is Lal Bagh from here?	navigation	distance	{}	-	-
+Find charging stations near me	places	places_search_type	{}	-	-

@@ -14,6 +14,7 @@ REGISTERED = (
     "tests.verify.verify_tui_type_classify",
     "tests.verify.verify_tui_select_random",
     "tests.verify.verify_tui_batch_summary",
+    "tests.verify.verify_embedder_bakeoff",
 )
 
 

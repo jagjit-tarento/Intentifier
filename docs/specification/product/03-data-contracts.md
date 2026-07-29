@@ -1,6 +1,6 @@
 # 03 — Data contracts
 
-Canonical schemas for Intentifier. **Runtime (INIT-INTENTIFIER-003 W1+):** schema **version 2** only (`capabilities → intents`). Flat v1 banks are **rejected**. **Classify (W3+):** hard hierarchy — capability then intent. **Logging (W4+):** `runs.tsv` and Type/Select/Random TUI expose capability + intent. **Latency (INIT-INTENTIFIER-004):** `embed_ms` / `classify_ms` / `total_ms` on `Prediction` (**live** W1+) and `runs.tsv` (**live** W2+; contracts §5c). **Arg extract (INIT-INTENTIFIER-006):** per-intent arg schemas + `ArgsResult` (**live** W1–W2; contracts §7); `runs.tsv` `args_json` / `missing_required` (**live** W3+; §5d); TUI Type/Select/Random args + missing (**live** W4+). **Confidence-gated tool path (INIT-INTENTIFIER-007):** full-bank schemas (**live** W1; contracts §7); `RouteDecision` score+route (**live** W3; §8a–§8b); ToolPort (**live** W4; §8c); LlmPort (**live** W5; §8c); `runs.tsv` route/tool/llm cols (**live** W3–W5; §5e). **Assistant reliability (INIT-INTENTIFIER-008):** stratified eval (§5f **Planned**); routing boost + `abstain` (§8d **Planned** W4); embedder bake-off / real LlmPort **Planned**.
+Canonical schemas for Intentifier. **Runtime (INIT-INTENTIFIER-003 W1+):** schema **version 2** only (`capabilities → intents`). Flat v1 banks are **rejected**. **Classify (W3+):** hard hierarchy — capability then intent. **Logging (W4+):** `runs.tsv` and Type/Select/Random TUI expose capability + intent. **Latency (INIT-INTENTIFIER-004):** `embed_ms` / `classify_ms` / `total_ms` on `Prediction` (**live** W1+) and `runs.tsv` (**live** W2+; contracts §5c). **Arg extract (INIT-INTENTIFIER-006):** per-intent arg schemas + `ArgsResult` (**live** W1–W2; contracts §7); `runs.tsv` `args_json` / `missing_required` (**live** W3+; §5d); TUI Type/Select/Random args + missing (**live** W4+). **Confidence-gated tool path (INIT-INTENTIFIER-007):** full-bank schemas (**live** W1; contracts §7); `RouteDecision` score+route (**live** W3; §8a–§8b); ToolPort (**live** W4; §8c); LlmPort (**live** W5; §8c); `runs.tsv` route/tool/llm cols (**live** W3–W5; §5e). **Assistant reliability (INIT-INTENTIFIER-008):** stratified eval (§5f **live** W1); routing boost + `abstain` (§8d **Planned** W4); real LlmPort **Planned** W5.
 
 Draft references: [`drafts/intents-v2-capabilities.yaml`](drafts/intents-v2-capabilities.yaml) (promoted in INIT-003 W1); [`drafts/arg_schemas_v1.yaml`](drafts/arg_schemas_v1.yaml) + [`drafts/args_gold_v1.tsv`](drafts/args_gold_v1.tsv) (promoted in INIT-006 W1–W2); [`drafts/arg_schemas_v2.yaml`](drafts/arg_schemas_v2.yaml) (full bank — **promoted** INIT-007 W1).
 
@@ -249,9 +249,9 @@ Column order: **after** `missing_required` (end of row).
 
 See [`INIT-INTENTIFIER-007`](INIT-INTENTIFIER-007.md) and §8. INIT-008 routing extensions: §8d.
 
-### 5f. INIT-008 additions (assistant eval) — **Planned**
+### 5f. INIT-008 additions (assistant eval) — **live** (W1)
 
-Stratified eval fixture (path locked in W1; draft shape in W0):
+Stratified eval fixture: `tests/fixtures/assistant_eval.tsv`
 
 ```text
 utterance<TAB>expected_capability<TAB>expected_intent<TAB>args_json<TAB>missing_required<TAB>route_class
@@ -262,11 +262,11 @@ utterance<TAB>expected_capability<TAB>expected_intent<TAB>args_json<TAB>missing_
 | `utterance` | Probe string |
 | `expected_capability` | Gold capability id |
 | `expected_intent` | Gold intent id |
-| `args_json` | Expected filled args (may be empty `{}`) |
-| `missing_required` | `;`-joined expected missing names |
-| `route_class` | `direct` \| `llm_tool` \| `ask` \| `abstain` |
+| `args_json` | Expected filled args (may be empty `{}`; scored from W3) |
+| `missing_required` | `;`-joined expected missing names (`-` / blank until W3) |
+| `route_class` | `direct` \| `llm_tool` \| `ask` \| `abstain` (`-` / blank until W4) |
 
-Suite **must** include ≥1 row family per capability in `intents.yaml` plus regression anchors. Metrics: capability/intent top-1, extract completeness, route class match, `embed_ms`/`classify_ms` p50/p95. See [`INIT-INTENTIFIER-008`](INIT-INTENTIFIER-008.md).
+Suite **must** include ≥1 row family per capability in `intents.yaml` plus regression anchors. Metrics: capability/intent top-1, extract completeness (W3+), route class match (W4+), `embed_ms`/`classify_ms` p50/p95. Loader: `intentifier.eval.assistant_suite`. Bake-off: `tests.verify.verify_embedder_bakeoff`. See [`INIT-INTENTIFIER-008`](INIT-INTENTIFIER-008.md).
 
 ---
 
