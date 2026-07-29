@@ -36,7 +36,7 @@
 | Confidence scorer + RouteDecision + route TSV | **Done** | INIT-007 W3 |
 | ToolPort + FakeToolPort high-conf invoke | **Done** | INIT-007 W4 |
 | LlmPort fallback + response + TUI route/reply | **Done** | INIT-007 W5 |
-| Confidence-gated tool workflow (INIT-007 close) | **Planned** | INIT-007 W6 |
+| Confidence-gated tool workflow (INIT-007 close) | **Done** | INIT-007 W6 |
 
 ## Verification matrix
 
@@ -72,7 +72,7 @@
 
 ## Testing harness
 
-Domain: [`INIT-INTENTIFIER-001`](../product/INIT-INTENTIFIER-001.md). Surface: [`INIT-INTENTIFIER-002`](../product/INIT-INTENTIFIER-002.md) (**Done** on `main`). Hierarchy: [`INIT-INTENTIFIER-003`](../product/INIT-INTENTIFIER-003.md) (**Done**). Latency: [`INIT-INTENTIFIER-004`](../product/INIT-INTENTIFIER-004.md) (**Done**). Runtime session: [`INIT-INTENTIFIER-005`](../product/INIT-INTENTIFIER-005.md) (**Done**). Arg extract: [`INIT-INTENTIFIER-006`](../product/INIT-INTENTIFIER-006.md) (**Done**). Confidence-gated tool path: [`INIT-INTENTIFIER-007`](../product/INIT-INTENTIFIER-007.md) (**Accepted** — W0–W5 Done; W6 Planned). Feature map: [`tests/README.md`](../../../tests/README.md).
+Domain: [`INIT-INTENTIFIER-001`](../product/INIT-INTENTIFIER-001.md). Surface: [`INIT-INTENTIFIER-002`](../product/INIT-INTENTIFIER-002.md) (**Done** on `main`). Hierarchy: [`INIT-INTENTIFIER-003`](../product/INIT-INTENTIFIER-003.md) (**Done**). Latency: [`INIT-INTENTIFIER-004`](../product/INIT-INTENTIFIER-004.md) (**Done**). Runtime session: [`INIT-INTENTIFIER-005`](../product/INIT-INTENTIFIER-005.md) (**Done**). Arg extract: [`INIT-INTENTIFIER-006`](../product/INIT-INTENTIFIER-006.md) (**Done**). Confidence-gated tool path: [`INIT-INTENTIFIER-007`](../product/INIT-INTENTIFIER-007.md) (**Done**). Feature map: [`tests/README.md`](../../../tests/README.md).
 
 | Item | Value |
 |------|-------|
@@ -89,7 +89,7 @@ Domain: [`INIT-INTENTIFIER-001`](../product/INIT-INTENTIFIER-001.md). Surface: [
 | ToolPort | **Done** (INIT-007 W4) — `intentifier.tools`; FakeToolPort; invoke on `direct`; TSV `tool_action`; `TOOL_PORT` |
 | LlmPort + response | **Done** (INIT-007 W5) — `intentifier.llm`; FakeLlmPort; ask/llm→tool; templates; TSV `llm_used` / `response_text`; TUI widgets |
 | TUI args display | **Done** (W4) — `#result-args` / `#result-missing` on Type/Select/Random |
-| Full-bank schemas / route / ports | Schemas **Done** W1; extract **Done** W2; route **Done** W3; ToolPort **Done** W4; LlmPort **Done** W5 |
+| Full-bank schemas / route / ports | Schemas **Done** W1; extract **Done** W2; route **Done** W3; ToolPort **Done** W4; LlmPort **Done** W5; close **Done** W6 |
 | Batch | `run_batch` + optional `on_progress`; optional gold; `summary_<run_id>.tsv` |
 | Probe helpers | `intentifier.probes.pick_by_index` / `pick_random` |
 | Entrypoint | `intentifier` → Textual `IntentifierApp(preload=True)` |
@@ -119,7 +119,7 @@ Domain: [`INIT-INTENTIFIER-001`](../product/INIT-INTENTIFIER-001.md). Surface: [
 | Hot-reload embedder without TUI restart | Out of INIT-005 v1 — change `.env`, re-precompute, restart |
 | Live Cara tool execute / HTTP adapter | Optional behind `TOOL_PORT`; **not** required for INIT-007 Done (FakeToolPort) |
 | LLM slot-fill / repair | Via `LlmPort` on low-conf path (INIT-007 W5); FakeLlmPort for Done |
-| Arg schemas for full intent bank | **In scope** INIT-007 W1 (was OOS INIT-006) |
+| Arg schemas for full intent bank | **Delivered** INIT-007 W1 (was OOS INIT-006) |
 | Ask-for-missing → merge → re-check dialogue | Still out of INIT-007 — single-shot `ask` only |
 | Pipe-delimited Cara formatter that invokes tools | **Deferred** past W4 — live Cara HTTP still optional |
 | Live Cara/LLM required for Done | Out of INIT-007 — fakes satisfy S7 |

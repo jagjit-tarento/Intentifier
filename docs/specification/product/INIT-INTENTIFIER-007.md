@@ -3,7 +3,7 @@
 | Field | Value |
 |-------|-------|
 | **Initiative** | `INIT-INTENTIFIER-007` |
-| **Status** | **Accepted** — W0–W5 Done; W6 Planned |
+| **Status** | **Done** — W0–W6 complete; S1–S7 Met |
 | **delivery_model** | `waves` |
 | **Depends on** | [`INIT-INTENTIFIER-006`](INIT-INTENTIFIER-006.md) (**Done** — arg schemas + extract + missing-required slice) |
 | **Board** | One issue per wave after Spec acceptance |
@@ -16,9 +16,9 @@
 
 ## Problem
 
-INIT-006 delivers a decision frame (`ArgsResult`: args + `missing_required` + `cara_action`) for three intents and stops before tool execution. Every non-slice intent shows empty args. There is no confidence score, no tool invoke, and no LLM fallback — so the product cannot skip expensive LLM routing when the deterministic path is already solid, nor recover when rules are weak.
+INIT-006 delivered a decision frame (`ArgsResult`: args + `missing_required` + `cara_action`) for three intents and stopped before tool execution. Non-slice intents showed empty args; there was no confidence score, tool invoke, or LLM fallback.
 
-Without a gated path, the next step is either always-LLM (latency/cost) or brittle always-tool (wrong calls on ambiguous probes).
+This INIT closed that gap: full-bank schemas, engineered confidence + route, pluggable ToolPort/LlmPort (fakes for Done), and TUI/TSV observability — without always-LLM cost or brittle always-tool calls.
 
 ---
 
@@ -113,7 +113,7 @@ One PR per wave. Branch: `feature/INIT-INTENTIFIER-007-w<N>-<slug>`.
 | **W3** | optional smoke | FakeEmbedder route fixtures | **Done (this wave)** — scorer + `RouteDecision` + `classify_and_route`; TSV `extract_confidence` / `route` |
 | **W4** | — | FakeToolPort call counts | **Done (this wave)** — `ToolPort` + fake; high-conf invoke; TSV `tool_action` |
 | **W5** | skip-or-pass Type | FakeLlmPort + Pilot | **Done** — `LlmPort` + fake; low-conf path; templates/phrase; TUI confidence/route/response |
-| **W6** | Close-out | optional polish | Planned — as-built **Done**; S1–S7 Met; `/ground-spec`; Active INIT → none |
+| **W6** | Close-out | optional polish | **Done (this wave)** — as-built **Done**; S1–S7 Met; `/ground-spec`; Active INIT → none |
 
 ### Unit vs verify ownership
 
@@ -139,7 +139,7 @@ One PR per wave. Branch: `feature/INIT-INTENTIFIER-007-w<N>-<slug>`.
 | S4 | High-conf path invokes `ToolPort` without `LlmPort` | **Met** — `FakeToolPort`; `classify_and_route` invoke on `direct` only; TSV `tool_action` |
 | S5 | Low-conf path uses `LlmPort` before tool (or `ask`) | **Met** — `FakeLlmPort`; incomplete→`ask`; complete low-conf→tool+phrase; `llm_used` |
 | S6 | TUI Type/Select/Random show confidence, route, outcome, response | **Met** — widgets + `format_route_display`; Pilot label asserts |
-| S7 | `make check && make test && verify_all` green; as-built marks INIT-007 Done | **Planned W6** |
+| S7 | `make check && make test && verify_all` green; as-built marks INIT-007 Done | **Met** — `VERIFY_HF=0` gate; as-built Done; Active INIT none |
 
 ### Ground-spec (W6)
 
@@ -189,3 +189,4 @@ Spec ↔ as-built ↔ `tests/README.md` aligned for S1–S7. Live Cara/LLM not r
 | 0.4 | 2026-07-27 | **W3 Done** — scorer + `RouteDecision` + `classify_and_route`; TSV §5e; S3 Met |
 | 0.5 | 2026-07-27 | **W4 Done** — ToolPort + FakeToolPort; direct invoke; TSV `tool_action`; S4 Met |
 | 0.6 | 2026-07-27 | **W5 Done** — LlmPort + FakeLlmPort; ask/llm paths; response templates; TUI route/reply; S5–S6 Met |
+| 0.7 | 2026-07-29 | **W6 Done** — Status Done; ground-spec S1–S7; Active INIT → none |
