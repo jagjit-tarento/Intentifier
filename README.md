@@ -1,61 +1,77 @@
 # Intentifier
 
-**Textual TUI** to benchmark intent identification via embedding centroids (INIT-INTENTIFIER-002). Domain library from INIT-INTENTIFIER-001.
+Local **Textual TUI** (and library) for benchmarking hierarchical intent identification: probe embeddings vs precomputed capability → intent centroids, constrained arg extract, and confidence-gated tool invoke vs LLM fallback.
+
+Requires **Python 3.11+** and [Poetry](https://python-poetry.org/).
 
 ## Setup
 
 ```bash
+git clone git@github.com:anshita-tarento/Intentifier.git
+cd Intentifier
 poetry install
-cp -n .env.example .env   # required for classify/batch
+cp -n .env.example .env
+poetry run python scripts/precompute_intent_embeddings.py
 ```
 
-## Local gate (no GitHub Actions)
+Precompute writes `artifacts/intent_centroids.npz` + `artifacts/meta.json` (gitignored). Artifacts must be **schema_version 2**. Re-run after changing `EMBEDDER` / `EMBEDDING_MODEL` or `data/intents.yaml`, then restart the TUI (no hot-reload).
 
-```bash
-make check
-make test
-```
-
-## Launch TUI
+## Run
 
 ```bash
 poetry run intentifier
 # or: poetry run python -m intentifier
 ```
 
-When `TUI_PRELOAD=1`, the embedder + artifacts warm-load **before** the Textual app starts (Mac-safe HF init; avoids `fds_to_keep` under the TUI). Home shows `ready · …` when warm; probes are gated until ready. Set `TUI_PRELOAD=0` to skip the warm load (per-probe construct; Home shows `(preload off)`). HF construct also disables hub/tqdm progress bars by default. **Type** (`t`) / **Select** (`s`) / **Random** (`r`) / **Batch** (`b`) reuse that session when preloaded — classify/batch writes `results/runs.tsv` (+ `summary_*` for batch) including **predicted_capability**, **predicted_intent**, and **embed_ms** / **classify_ms** / **total_ms**. Type/Select/Random result panes show capability, intent, and embed/classify timings (steady-state after preload; construction is outside those clocks). Select uses the sentence bank list; Random requires an integer seed; Batch shows `i/n` progress and overall accuracy when gold is present. Precompute artifacts first. Press `q` to quit.
+Keys: **Type** `t` · **Select** `s` · **Random** `r` · **Batch** `b` · quit `q`.
 
-## Precompute
+With `TUI_PRELOAD=1` (default), the embedder and artifacts warm-load before the app starts. Home shows `ready` when warm; probes are gated until then. Set `TUI_PRELOAD=0` to skip. Type / Select / Random / Batch share that session and append `results/runs.tsv` (plus batch `summary_*`).
 
-```bash
-poetry run python scripts/precompute_intent_embeddings.py
-# writes artifacts/intent_centroids.npz + artifacts/meta.json (gitignored)
-```
+## Config
 
-Uses `EMBEDDER` / `EMBEDDING_MODEL` from `.env`. Default: Hugging Face MiniLM (`EMBEDDER=hf`).  
-Changing embedder/model **or** `data/intents.yaml` requires **re-precompute** (mismatch refused via `intents_hash`), then **restart the TUI** so startup reloads a new RuntimeSession (no hot-reload). Artifacts must be **schema_version 2** (capability + intent centroids).
+Copy `.env.example` → `.env`. Important knobs:
 
-`data/intents.yaml` is schema **v2** (capabilities → intents). Classify uses **hard hierarchy** (capability then intent). After upgrading past INIT-003 W4, **delete or rename** any old `results/runs.tsv` so the new header (with capability columns) is written cleanly.
+| Variable | Role |
+|----------|------|
+| `EMBEDDER` / `EMBEDDING_MODEL` | `hf` (default MiniLM) or `openai_compat` |
+| `TUI_PRELOAD` | Warm-load session at startup (`1` / `0`) |
+| `ROUTE_*` | Confidence gate, margins, boost, abstain |
+| `TOOL_PORT` | Tool invoke (`fake` by default) |
+| `LLM_PORT` / `LLM_MODEL` | LLM repair / knowledge (`fake` or `openai_compat`) |
+| `VERIFY_HF` | Live HF verify (`0` skips download/encode) |
 
-## Library APIs
-
-Domain APIs (`classify`, `run_batch`, `classify_and_log`, loaders) remain for the TUI and tests. There is **no** Typer/Click CLI.
+Full contract: [docs/specification/product/03-data-contracts.md](docs/specification/product/03-data-contracts.md).
 
 ## Verify
 
 ```bash
-poetry run python -m tests.verify.verify_tui_app_boots
-poetry run python -m tests.verify.verify_data_load_counts
+make check
+make test
 VERIFY_HF=0 poetry run python -m tests.verify.verify_all
+# Full live (needs HF / optional LLM):
 poetry run python -m tests.verify.verify_all
 ```
 
+Feature map: [tests/README.md](tests/README.md).
+
 ## Data
 
-- `data/intents.yaml` — schema v2 capabilities + intents + examples
-- `data/sentences.txt` — probe bank
-- `tests/fixtures/` — mini fixtures for HF / TUI verify
+| Path | Purpose |
+|------|---------|
+| `data/intents.yaml` | Schema v2 capabilities → intents + examples |
+| `data/arg_schemas.yaml` | Per-intent arg schemas (SSOT for extract) |
+| `data/sentences.txt` | Probe bank |
+| `tests/fixtures/` | Mini fixtures for unit / live verify |
+
+`artifacts/` and `results/` are local-only (gitignored). After upgrading past capability columns, delete or rename an old `results/runs.tsv` so the new header is written cleanly.
+
+## Library
+
+Domain APIs (`classify`, `classify_and_extract`, `run_batch`, loaders, route / tool / LLM ports) are for the TUI and tests. There is **no** Typer/Click CLI.
 
 ## Spec
 
-See [docs/specification/README.md](docs/specification/README.md).
+Product truth: [docs/specification/README.md](docs/specification/README.md).  
+As-built: [docs/specification/as-built/implementation-status.md](docs/specification/as-built/implementation-status.md).
+
+Initiatives **INIT-INTENTIFIER-001** through **008** are Done. No active INIT.
