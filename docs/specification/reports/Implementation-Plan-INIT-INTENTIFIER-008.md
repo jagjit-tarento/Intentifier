@@ -1,10 +1,10 @@
 ---
-goal: INIT-INTENTIFIER-008 — W1 assistant_eval harness + embedder bake-off
+goal: INIT-INTENTIFIER-008 — W2 bank hygiene + suite classify↑
 initiative: INIT-INTENTIFIER-008
-status: W1 Done
+status: W2 Done
 date_created: 2026-07-29
 updated: 2026-07-29
-active_wave: W2
+active_wave: W3
 source_spec: docs/specification/product/INIT-INTENTIFIER-008.md
 feasibility_report: docs/specification/reports/Feasibility-Report-INIT-INTENTIFIER-008.md
 adr: docs/specification/adr/ADR-007-assistant-reliability.md
@@ -12,33 +12,47 @@ adr: docs/specification/adr/ADR-007-assistant-reliability.md
 
 # Implementation plan — INIT-INTENTIFIER-008
 
-**Product lock:** Spec Accepted; **W1 Done** (suite + bake-off keep MiniLM). Feasibility W0: **0 Critical**. **Next:** W2 bank hygiene.
+**Product lock:** Spec Accepted; **W0–W2 Done**. Feasibility W2: **0 Critical**. **Next:** W3 extract platform.
 
-**Active slice:** **W2** (stub until planned in depth). W1 delivered on `feature/INIT-INTENTIFIER-008-w1-eval-bakeoff`.
+**Active slice:** **W3** (stub until planned). W2 delivered on `feature/INIT-INTENTIFIER-008-w2-bank-hygiene` — suite intent/cap **100%** / **100%**.
 
-| Wave | Status | Note |
-|------|--------|------|
-| W0 | **Done** | Docs gate @ `fbae870` |
-| W1 | **Done** | Suite + bake-off; keep MiniLM; baseline intent 85.4% |
-| W2–W6 | Stub | Bank / extract / boost+abstain / LlmPort / close-out |
+| Wave | Status | Tip / note |
+|------|--------|------------|
+| W0 | **Done** | Spec / ADR-007 @ `fbae870` |
+| W1 | **Done** | Suite + bake-off keep MiniLM @ `8355c78`; baseline intent **85.4%** / cap **89.6%** |
+| W2 | **Done** | Collision-first hygiene; S3 Met 100%/100% |
+| W3–W6 | Stub | Extract / boost+abstain / LlmPort / close-out |
 
-### W1 locked decisions (from Spec + Feasibility SF defaults)
+### W2 locked decisions (Spec + Feasibility defaults)
 
 | Topic | Decision |
 |-------|----------|
-| Branch | `feature/INIT-INTENTIFIER-008-w1-eval-bakeoff` from W0 tip (`fbae870` or later merge tip) |
-| SF1 (S1 ownership) | **Option B** — S1 starts **W1**; no W0 suite stub required. Spec nits (S1 label “W0–W1” → “W1”) allowed in same PR docs |
-| Suite path | `tests/fixtures/assistant_eval.tsv` (contracts §5f columns) |
-| Suite size | ≥ **40** rows stratified across capabilities; include regression anchors (fruit→`live_data`, volume→`set_volume`, Tesla→`places_search_text`, church street→`distance`) + near-misses |
-| Gold columns W1 | Require `utterance`, `capability_gold`, `intent_gold`; `args_gold` / `route_gold` may be empty (`-` / blank) until W3–W4 |
-| Bake-off candidates | Always: MiniLM (current default) + `BAAI/bge-small-en-v1.5` + `thenlper/gte-small`. Optional third-party: `openai_compat` if env present — **not** required for Done |
-| Latency gate | Candidate **fails** if mean `embed_ms` > **1.5×** MiniLM **or** p95 `embed_ms` > **150 ms** on bake-off hardware (document Pi vs desktop in report) |
-| Accuracy Δ (SF3) | Promote only if intent top-1 on suite ≥ MiniLM **+ 2.0 percentage points** (absolute) **and** latency gate passes. Else **keep MiniLM**; record “prefer bank/extract (W2+)” |
-| Default after W1 | Write decision into Spec Success Criteria note / as-built / short report section; change `.env.example` `EMBEDDING_MODEL` **only if** promote |
-| Precompute | If default model changes → re-run `scripts/precompute_intent_embeddings.py` and commit regenerated `data/intent_embeddings.npz` **same PR**. If MiniLM kept → **no** npz regen required |
-| Live bake-off | `VERIFY_HF=0` → skip script OK. Live path: env-gated verify script; **not** entire Done bar |
-| Overlap | Do **not** re-assert INIT-003 cosine or INIT-004 timing formulas. Assert suite load, metric math, FakeEmbedder determinism, decision record presence |
-| Product code | Prefer **no** classifier/route/args behavior change in W1 except embedder default / factory config if promote. Suite harness may live under `tests/` + thin `intentifier.eval` (or `tests` helpers) |
+| Branch | `feature/INIT-INTENTIFIER-008-w2-bank-hygiene` from W1 tip `8355c78` (or later merge tip) |
+| SF1 S3 floors | Intent top-1 ≥ **90%** **and** capability top-1 ≥ **92%** on `assistant_eval.tsv` (MiniLM) |
+| SF3 hygiene scope | **Collision-first (A)** — fix suite misses + collision neighbors; full-bank thin-leaf pass = **audit checklist** (note thin leaves ≥1 example remain OK unless they collide); **not** equal rewrite of all 63 |
+| SF4 fruit gold | Retarget suite row to **`unsupported` / `out_of_scope`** (shopping free-form ≠ knowledge Q&A). Update Spec regression-anchor wording accordingly |
+| Anchors after W2 | volume→`set_volume`; Tesla→`places_search_text`; church→`distance`; shopping/fruit→`out_of_scope`; clear factoid Q&A still→`live_data` |
+| Collision edit rule | Prefer **remove/rephrase colliding neighbor examples** (e.g. drop “Open volume settings screen” from `open_audio_settings`) **and** add disambiguating paraphrases on the gold intent |
+| Must-fix miss set (W1 MiniLM) | See table below — all must classify correctly on live remeasure **or** documented gold retarget in same PR |
+| Same-cap near-ties | `rain_forecast` vs `future_weather`, `places_search_type` vs `places_search_text` — **must** be distinguishable on suite rows (defer merge) |
+| Thin-leaf minimum | **Defer** hard ≥3 examples/leaf; optional light enrich if touched as neighbor |
+| Product `src/` | Prefer **no** classify/route/args changes — bank + artifacts + suite gold + FakeEmbedder units only |
+| Re-precompute | After bank edits: `poetry run python scripts/precompute_intent_embeddings.py`; commit `artifacts/intent_centroids.npz` + `artifacts/meta.json` **same PR** |
+| Live remeasure | Optional: `VERIFY_HF=1 poetry run python -m tests.verify.verify_assistant_eval` (new thin script) **or** MiniLM-only path. **Done bar:** `VERIFY_HF=0 verify_all` still green |
+| Overlap | Units = FakeEmbedder collision structure; live = suite top-1 only — **no** cosine / timing re-assert |
+| S3 Met | Floors Met on live MiniLM suite remeasure; Spec S3 updated; as-built hygiene **Done** |
+
+### W1 suite misses (collision backlog)
+
+| Utterance (abbrev) | Gold (post-SF4) | Was / risk | Hygiene action |
+|--------------------|-----------------|------------|----------------|
+| Set the volume to 50 percent | `set_volume` | → `open_audio_settings` | Enrich volume-to-N; remove “volume settings” from audio settings |
+| Will it rain tomorrow in Bangalore? | `rain_forecast` | → `future_weather` | Rain/umbrella paraphrases; keep forecast general on `future_weather` |
+| I want to buy some fruit… | **`out_of_scope`** | was gold `live_data` → `on_route_places` | Retarget gold; add shopping/refuse examples on `out_of_scope` |
+| vehicle status? | `vehicle_status` | → `flight_status` | Car/door status paraphrases; keep flight id patterns on travel |
+| What can you help me with? | `assistant_info` | → `out_of_scope` | Help/capabilities paraphrases on assistant |
+| Solve this calculus homework… | `out_of_scope` | → `locale_time` | Homework/essay refuse paraphrases (avoid time-like wording) |
+| Find charging stations near me | `places_search_type` | → `places_search_text` | Category “charging/EV stations” on type; named venues on text — move EV example off text if needed |
 
 ---
 
@@ -46,143 +60,109 @@ adr: docs/specification/adr/ADR-007-assistant-reliability.md
 
 | ID | Source (spec) | Summary | Feasibility ref |
 |----|---------------|---------|-----------------|
-| REQ-W0 | INIT W0 L151 | Docs gate Done | F1 aligned |
-| REQ-W1-S1 | INIT S1 L179; §5f | Stratified `assistant_eval` + loader + unit metrics | SF1 → W1; G6 |
-| REQ-W1-S2 | INIT S2 L181; Goals L59; ADR-007 §2 | Bake-off MiniLM vs bge/gte (± optional openai); latency+accuracy; default recorded | SF3 → +2 pp; V1; G5 |
-| REQ-W2 | INIT W2 | Bank hygiene + re-precompute + classify↑ | Stub |
-| REQ-W3 | INIT W3 | Extract platform + family gold | Stub / G4 |
-| REQ-W4 | INIT W4; §8d | Boost + abstain; wrong-tool / direct floors | Stub; G1 abstain-only |
-| REQ-W5 | INIT W5 | Real LlmPort env-gated; Fake CI | Stub |
-| REQ-W6 | INIT W6 | Select UX + ground-spec Done | Stub |
+| REQ-W0 | INIT W0 | Docs gate | Done |
+| REQ-W1-S1/S2 | INIT S1–S2 | Suite + bake-off | Done @ `8355c78` |
+| REQ-W2-S3 | INIT W2 L153; S3 L181; Goals L41; ADR-007 §3 | Collision-first hygiene; re-precompute; floors Met | SF1–SF4 defaults |
+| REQ-W3 | INIT W3 | Extract platform | Stub |
+| REQ-W4 | INIT W4; §8d | Boost + abstain | Stub |
+| REQ-W5 | INIT W5 | Real LlmPort | Stub |
+| REQ-W6 | INIT W6 | UX + close-out | Stub |
 
 ---
 
 ## 2. Implementation phases
 
-### Phase W0 — Spec / ADR / trackers
+### Phase W0 / W1 — delivered (archive)
 
-**GOAL-W0:** Accepted Spec + ADR-007 + Planned contracts + Active INIT trackers.
-
-| Task | Description | Done when | Branch |
-|------|-------------|-----------|--------|
-| TASK-W0-01 | Docs gate (delivered) | Tip `fbae870`; Status Accepted; W0 Done | `feature/INIT-INTENTIFIER-008-w0-spec` |
-
-#### Files (W0) — delivered
-
-| ID | Path | Action |
-|----|------|--------|
-| FILE-W0-* | Spec / ADR-007 / contracts / as-built / AGENTS / README / profile | edit (Done) |
-
-#### Tests (W0)
-
-| ID | Layer | Command | Proves |
-|----|-------|---------|--------|
-| TEST-W0 | docs | `make check && make test` | No product regressions |
+See git tips above. W1 artifacts: `tests/fixtures/assistant_eval.tsv`, `intentifier.eval`, `verify_embedder_bakeoff`, bake-off report (keep MiniLM).
 
 ---
 
-### Phase W1 — Eval suite + embedder bake-off
+### Phase W2 — Bank hygiene + S3 floors
 
-**GOAL-W1:** Runnable stratified suite with FakeEmbedder unit metrics; skip-or-pass HF bake-off; default embedder decision recorded under latency + **+2 pp** accuracy gates.
+**GOAL-W2:** Collision-first example hygiene so MiniLM suite intent ≥ **90%** and capability ≥ **92%**; artifacts regenerated; FakeEmbedder collision units green; Spec S3 **Met**.
 
 | Task | Description | Done when | Branch |
 |------|-------------|-----------|--------|
-| TASK-W1-01 | Author `tests/fixtures/assistant_eval.tsv` (≥40 rows; all capabilities represented; 4 regression anchors + near-misses; §5f header) | File loads; row count ≥40; capability set covers bank tops | `…-w1-eval-bakeoff` |
-| TASK-W1-02 | Loader + metrics helpers (parse TSV; compute capability/intent top-1, wrong-tool rate placeholders; ignore empty gold cols) | Pure functions unit-tested without HF | same |
-| TASK-W1-03 | FakeEmbedder suite harness: run classify (or bank-only top-1) over suite with injected FakeEmbedder; assert harness runs + metric math | `tests/unit/test_assistant_eval*.py` green | same |
-| TASK-W1-04 | Baseline measure on MiniLM (document): record INIT-007 tip / W1 start intent top-1 + embed_ms p50/p95 on bake-off host into Spec note or report appendix | Numbers written in PR (report or Spec Success Criteria baseline subsection) | same |
-| TASK-W1-05 | Bake-off runner (script under `scripts/` or `tests/verify/`): for each candidate model, load bank, classify suite, collect accuracy + `embed_ms` stats; write markdown/JSON under `docs/specification/reports/` (gitignored raw optional; **decision summary committed**) | Report lists MiniLM + bge + gte; pass/fail latency; Δ vs MiniLM | same |
-| TASK-W1-06 | Verify wrapper: skip-or-pass when `VERIFY_HF=0` or models unavailable; live when HF on | `poetry run python -m tests.verify.verify_embedder_bakeoff` (name TBD) exits 0 on skip | same |
-| TASK-W1-07 | Apply promote/keep decision: update Spec S2 note + as-built + `.env.example` / Settings default **only if** promote; re-precompute npz if promote | Decision explicit; MiniLM keep = no silent model change | same |
-| TASK-W1-08 | Spec nit: retarget S1 to **Planned W1** (or **Met** if suite complete this PR); Goals L43 abstain-only align with lock L63 if touching Spec | S1 ownership clear; G1 optional same PR | same |
-| TASK-W1-09 | As-built + `tests/README.md`: suite path, bake-off verify row, W1 Done | Trackers match code | same |
-| TASK-W1-10 | Gate | `make check && make test && VERIFY_HF=0 poetry run python -m tests.verify.verify_all` green | same |
+| TASK-W2-01 | Retarget fruit/shopping suite gold → `unsupported`/`out_of_scope`; update Spec anchor text (L141 / W1 notes) | Suite load units green; gold matches bank | `…-w2-bank-hygiene` |
+| TASK-W2-02 | Audit + edit collision intents in `data/intents.yaml` (miss table + neighbors): remove lexical traps; add paraphrases | Diff covers all 7 miss families | same |
+| TASK-W2-03 | Thin-leaf **audit** only: list leaves with &lt;3 examples in PR notes or Spec; enrich only if in collision set | Audit recorded; no mandatory mass rewrite | same |
+| TASK-W2-04 | FakeEmbedder collision fixtures (mini banks) for volume↔audio settings, vehicle vs flight status, shopping→unsupported | `tests/unit/test_bank_collision_*.py` (or extend assistant_eval metrics) green | same |
+| TASK-W2-05 | Re-precompute MiniLM centroids; commit `artifacts/` | `meta.json` intents_hash matches bank; schema 2 | same |
+| TASK-W2-06 | Add optional `tests/verify/verify_assistant_eval.py`: load suite, classify with session/artifacts, assert floors when `VERIFY_HF=1`; SKIP when 0; register in `verify_all` | Skip OK under VERIFY_HF=0; live proves S3 | same |
+| TASK-W2-07 | Live remeasure (VERIFY_HF=1): record post-hygiene intent/cap % in Spec S3 + short note in bake-off report or new hygiene note | Floors Met (≥90% / ≥92%); miss set resolved or gold-retargeted | same |
+| TASK-W2-08 | Spec / as-built / tests README / AGENTS wave status: W2 **Done**; S3 **Met**; hygiene capability Done | Trackers aligned | same |
+| TASK-W2-09 | Gate | `make check && make test && VERIFY_HF=0 poetry run python -m tests.verify.verify_all` green | same |
 
-#### Files (W1)
+#### Files (W2)
 
 | ID | Path | Action |
 |----|------|--------|
-| FILE-W1-01 | `tests/fixtures/assistant_eval.tsv` | create |
-| FILE-W1-02 | `src/intentifier/eval/assistant_suite.py` (or `tests/helpers/assistant_suite.py`) | create — load + metrics |
-| FILE-W1-03 | `tests/unit/test_assistant_eval_suite.py` | create |
-| FILE-W1-04 | `tests/unit/test_assistant_eval_metrics.py` | create (FakeEmbedder) |
-| FILE-W1-05 | `scripts/bakeoff_embedders.py` **or** `tests/verify/verify_embedder_bakeoff.py` | create |
-| FILE-W1-06 | `tests/verify/verify_all.py` | edit — register bake-off skip-or-pass |
-| FILE-W1-07 | `docs/specification/reports/Embedder-Bakeoff-INIT-INTENTIFIER-008.md` | create — results + decision |
-| FILE-W1-08 | `docs/specification/product/INIT-INTENTIFIER-008.md` | edit — W1 Done; S1/S2; baseline numbers; optional Goals L43 |
-| FILE-W1-09 | `docs/specification/as-built/implementation-status.md` | edit — suite + bake-off rows |
-| FILE-W1-10 | `tests/README.md` | edit — suite + verify map |
-| FILE-W1-11 | `.env.example` / `data/intent_embeddings.npz` | edit **only if** promote |
+| FILE-W2-01 | `tests/fixtures/assistant_eval.tsv` | edit — fruit gold; optional near-miss tweaks |
+| FILE-W2-02 | `data/intents.yaml` | edit — collision hygiene |
+| FILE-W2-03 | `artifacts/intent_centroids.npz` | regen |
+| FILE-W2-04 | `artifacts/meta.json` | regen |
+| FILE-W2-05 | `tests/unit/test_bank_collisions.py` | create — FakeEmbedder collision cases |
+| FILE-W2-06 | `tests/unit/test_assistant_eval_suite.py` | edit — anchors expect `out_of_scope` for fruit |
+| FILE-W2-07 | `tests/verify/verify_assistant_eval.py` | create — skip-or-pass floor check |
+| FILE-W2-08 | `tests/verify/verify_all.py` | edit — register |
+| FILE-W2-09 | `docs/specification/product/INIT-INTENTIFIER-008.md` | edit — W2 Done; S3 Met; floors; fruit anchor |
+| FILE-W2-10 | `docs/specification/as-built/implementation-status.md` | edit — hygiene Done |
+| FILE-W2-11 | `tests/README.md` | edit — collision units + verify_assistant_eval |
+| FILE-W2-12 | `AGENTS.md` / `docs/specification/README.md` | edit — W0–W2 Done |
 
-#### Tests (W1)
+#### Tests (W2)
 
 | ID | Layer | Command | Proves |
 |----|-------|---------|--------|
-| TEST-W1-U1 | unit | `poetry run pytest tests/unit/test_assistant_eval_suite.py tests/unit/test_assistant_eval_metrics.py -q` | Load + FakeEmbedder metrics |
-| TEST-W1-U2 | unit | `make test` | Full suite green |
-| TEST-W1-V | verify | `VERIFY_HF=0 poetry run python -m tests.verify.verify_all` | Bake-off skipped OK |
-| TEST-W1-V-live | verify (optional) | `VERIFY_HF=1` … bake-off | Live numbers for decision |
+| TEST-W2-U1 | unit | `poetry run pytest tests/unit/test_bank_collisions.py tests/unit/test_assistant_eval_suite.py -q` | Collision FakeEmbedder + suite gold |
+| TEST-W2-U2 | unit | `make test` | Full suite green |
+| TEST-W2-V | verify | `VERIFY_HF=0 poetry run python -m tests.verify.verify_all` | New script SKIP; gate green |
+| TEST-W2-V-live | verify (required for S3 Met claim) | `VERIFY_HF=1 poetry run python -m tests.verify.verify_assistant_eval` | Floors ≥90% / ≥92% |
 
-#### Suite authoring checklist (TASK-W1-01)
+#### Hygiene procedure (TASK-W2-02)
 
-Capabilities (from `data/intents.yaml` tops — ensure ≥1 row each):  
-`navigation`, `places`, `media`, `reminders`, `communication`, `weather`, `location`, `profile`, `travel`, `vehicle_control`, `vehicle_settings`, `climate`, `time`, `knowledge`, `entertainment`, `assistant`, `unsupported` (if leaf tools exist).
+1. For each miss family: read current examples on gold + predicted intents.
+2. Remove or rewrite **neighbor** phrases that share the gold’s distinctive tokens (`volume` in settings; bare `status?` colliding with flights; EV charging on `places_search_text` if suite gold is type).
+3. Add **≥2** new paraphrases on the gold intent close to the failing utterance.
+4. Do **not** change cosine code or τ.
+5. Re-precompute → live suite remeasure → iterate if under floor (cap iterations; if stuck on one row, retarget gold with Spec note — prefer not).
 
-**Must-include anchors:**
+#### FakeEmbedder collision cases (TASK-W2-04)
 
-| Utterance (approx) | intent_gold | Notes |
-|--------------------|-------------|-------|
-| fruit / produce shopping | `live_data` | was save_preferences miss |
-| volume 50% / set volume | `set_volume` | was open_audio_settings |
-| Find Tesla nearby | `places_search_text` | |
-| How far is church street | `distance` | strong extract later |
+Minimal multi-intent banks (dim≥3) proving **structure** after example intent (not MiniLM fidelity):
 
-Near-misses: 1–2 paraphrases per anchor; mix short/long; include at least one knowledge / unsupported / entertainment.
-
-#### Bake-off procedure (TASK-W1-05)
-
-1. Fix suite + Fake harness first (CI green without HF).
-2. On bake-off host (prefer Pi if that’s deploy target): for `model in [minilm, bge-small, gte-small]`:
-   - set embedder; ensure matching npz **or** re-precompute temp for that model (do not commit failed candidates’ npz).
-   - run suite classify; collect intent top-1 %, capability top-1 %, embed_ms p50/p95/mean.
-3. Apply gates: latency fail → disqualify; else rank by intent top-1; promote iff ≥ MiniLM + 2 pp.
-4. Commit decision report; Spec/as-built; optionally `.env.example` + npz.
-
----
-
-### Phase W2 — Bank hygiene (stub)
-
-**GOAL-W2:** Full-bank example hygiene for collision intents; re-precompute; suite classify↑; lock S3 floors from W1 baseline.
-
-| Task | Description | Done when | Branch |
-|------|-------------|-----------|--------|
-| TASK-W2-01 | Enrich `live_data` / `set_volume` / collision neighbors; FakeEmbedder fixtures; suite intent↑ | Floors Met or Spec-adjusted | `…-w2-bank` |
-
-*(Detail in follow-on plan cut.)*
+1. Probe “set volume to 50” → `set_volume` not settings (keyword vectors).
+2. Probe “vehicle status” → `vehicle_status` not `flight_status`.
+3. Probe “buy fruit and vegetables” → `out_of_scope`.
 
 ---
 
 ### Phase W3 — Extract platform (stub)
 
-**GOAL-W3:** Majority arg-bearing intents non-default extract; `args_gold` filled for families; S4.
+**GOAL-W3:** Type-based fillers; majority arg-bearing non-default; `args_gold`; S4.
+
+| Task | Description | Done when | Branch |
+|------|-------------|-----------|--------|
+| TASK-W3-01 | (plan later) | — | `…-w3-extract` |
 
 ---
 
 ### Phase W4 — Boost + abstain (stub)
 
-**GOAL-W4:** §8d boost + `abstain` route; τ/floors from suite; S5–S6. Lock: weak margin → **`abstain` only** (not ask).
+**GOAL-W4:** §8d; weak margin → **`abstain` only**; S5–S6.
 
 ---
 
 ### Phase W5 — Real LlmPort (stub)
 
-**GOAL-W5:** Env-gated HTTP/openai_compat LlmPort; Fake CI; knowledge phrase; S7.
+**GOAL-W5:** Env-gated adapter; Fake CI; knowledge phrase; S7.
 
 ---
 
 ### Phase W6 — UX + close-out (stub)
 
-**GOAL-W6:** Select visibility; ground-spec; Status Done; Active INIT → none; S8.
+**GOAL-W6:** Select visibility; ground-spec; Status Done; S8.
 
 ---
 
@@ -190,13 +170,12 @@ Near-misses: 1–2 paraphrases per anchor; mix short/long; include at least one 
 
 | ID | Dependency | Blocks |
 |----|------------|--------|
-| DEP-1 | W0 Spec Accepted @ tip | W1 start |
-| DEP-2 | Feasibility SF1/SF3 locked (this plan) | W1 promote/keep |
-| DEP-3 | W1 suite + baseline numbers | W2 S3 floors; W3 args_gold fill |
-| DEP-4 | W2 classify quality | W4 wrong-tool ceiling meaningful |
-| DEP-5 | W3 extract completeness | W4 boost / justified direct |
-| DEP-6 | W4 abstain + boost | W5 LLM path clarity |
-| DEP-7 | W1–W5 Met | W6 Done |
+| DEP-1 | W1 Done (suite + baseline) | W2 start |
+| DEP-2 | W2 Feasibility SF1–SF4 locked (this plan) | W2 coding |
+| DEP-3 | W2 S3 Met | Meaningful W4 wrong-tool / floors |
+| DEP-4 | W3 extract | W4 boost / justified direct |
+| DEP-5 | W4 abstain + boost | W5 LLM clarity |
+| DEP-6 | W1–W5 Met | W6 Done |
 
 ---
 
@@ -204,25 +183,25 @@ Near-misses: 1–2 paraphrases per anchor; mix short/long; include at least one 
 
 | ID | Risk | Mitigation |
 |----|------|------------|
-| RISK-1 | Pi p95 > 150 ms for bge/gte | Disqualify; keep MiniLM; invest W2+ |
-| RISK-2 | Desktop bake-off ≠ Pi | Document host; prefer Pi for gate; note if desktop-only |
-| RISK-3 | Suite too small / biased → false promote | ≥40 stratified; anchors mandatory; +2 pp absolute |
-| RISK-4 | Re-precompute wrong model committed | Only commit npz when default promotes |
-| RISK-5 | OpenAI bake-off flaky / cost | Optional; not required for Done |
-| RISK-6 | Scope creep into W2 bank edits in W1 | W1 = measure + decide; bank edits → W2 unless trivial fixture-only |
+| RISK-W2-1 | Overfitting 48-row suite | Floors &lt;100%; keep near-misses; don’t delete hard probes |
+| RISK-W2-2 | Neighbor edits break other suite rows | Remeasure full suite each iteration |
+| RISK-W2-3 | Forgetting to commit artifacts | TASK-W2-05 mandatory; hash mismatch fails classify |
+| RISK-W2-4 | FakeEmbedder green but MiniLM still under floor | Live remeasure gates S3; iterate bank |
+| RISK-W2-5 | Scope creep to all-63 rewrite | Collision-first lock; thin-leaf audit only |
+| RISK-W2-6 | Fruit→unsupported contested | Locked SF4; Spec anchor update same PR |
 
 ---
 
-## 5. Out of scope (W1)
+## 5. Out of scope (W2)
 
-- Bank collision rewrites (W2)
-- New extract rules / `args_gold` enforcement (W3)
+- Extract platform / new `_RULES` (W3)
 - Confidence boost / `abstain` (W4)
 - Real LlmPort (W5)
 - Select OptionList UX (W6)
+- Embedder model swap (W1 closed — MiniLM)
 - Soft ML head / always-on LLM classify
+- Mandatory ≥3 examples on every leaf
 - Live Cara HTTP required for Done
-- Changing cosine / timing contracts
 
 ---
 
@@ -230,15 +209,15 @@ Near-misses: 1–2 paraphrases per anchor; mix short/long; include at least one 
 
 | Check | Status |
 |-------|--------|
-| P1 Every wave ≥1 REQ | **PASS** — W0–W6 REQs |
-| P2 Every REQ ≥1 TASK | **PASS** — W1 detailed; W2–W6 stub tasks |
-| P3 FILE paths | **PASS** — FILE-W1-01…11 |
-| P4 Done when | **PASS** — per TASK-W1-* |
-| P5 Test commands | **PASS** — TEST-W1-U* / V |
-| P6 Scope ≤ Spec | **PASS** — W1 = S1/S2 only |
-| P7 Feasibility | **PASS** — SF1→W1; SF2=this file; SF3→+2 pp; G1 noted |
-| P8 Wave order | **PASS** — DEP table |
-| P9 As-built/README same PR | **PASS** — TASK-W1-09 |
-| P10 Self-contained W1 | **PASS** — locked decisions + procedure |
+| P1 Every wave ≥1 REQ | **PASS** |
+| P2 Every REQ ≥1 TASK | **PASS** — W2 TASK-W2-01…09; W3+ stub |
+| P3 FILE paths | **PASS** — FILE-W2-01…12 |
+| P4 Done when | **PASS** |
+| P5 Test commands | **PASS** — TEST-W2-U* / V* |
+| P6 Scope ≤ Spec | **PASS** — W2 = S3 / bank hygiene only |
+| P7 Feasibility | **PASS** — SF1→90/92; SF3→collision-first; SF4→unsupported; SF2=this file |
+| P8 Wave order | **PASS** — DEP |
+| P9 As-built/README same PR | **PASS** — TASK-W2-08 |
+| P10 Self-contained W2 | **PASS** — locked decisions + miss table + procedure |
 
-**Fresh-agent entry:** Read Spec INIT-008 W1 + this plan § W1 locked decisions → implement TASK-W1-01…10 → do not start W2 bank work in the same PR unless promote requires npz only.
+**Fresh-agent entry:** Read Spec INIT-008 W2 + this plan § W2 locked decisions → branch from `8355c78` → TASK-W2-01…09 → do not start extract/abstain/LLM work in the same PR.

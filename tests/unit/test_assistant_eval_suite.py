@@ -18,7 +18,7 @@ FIXTURE = REPO_ROOT / "tests" / "fixtures" / "assistant_eval.tsv"
 INTENTS = REPO_ROOT / "data" / "intents.yaml"
 
 REGRESSION_ANCHORS = (
-    ("fruit", "live_data"),
+    ("fruit", "out_of_scope"),
     ("volume to 50", "set_volume"),
     ("Tesla", "places_search_text"),
     ("church street", "distance"),

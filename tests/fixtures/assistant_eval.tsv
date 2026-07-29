@@ -25,7 +25,7 @@ What's my current location?	location	user_location	{}	-	-
 Where am I right now?	location	user_location	{}	-	-
 What is my name?	profile	read_profile	{}	-	-
 Save my favorite restaurant as Barbecue Nation.	profile	save_preferences	{}	-	-
-I want to buy some fruit and vegetables for dinner	knowledge	live_data	{}	-	-
+I want to buy some fruit and vegetables for dinner	unsupported	out_of_scope	{}	-	-
 Who is the Prime Minister of India?	knowledge	live_data	{}	-	-
 Give me a science trivia fact	knowledge	trivia	{}	-	-
 What's the status of a flight EY233?	travel	flight_status	{}	-	-

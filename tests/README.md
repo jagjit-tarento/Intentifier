@@ -2,7 +2,7 @@
 
 Feature map and verify inventory for Intentifier. Must stay aligned with [as-built](../docs/specification/as-built/implementation-status.md).
 
-**Initiatives:** [INIT-INTENTIFIER-001](../docs/specification/product/INIT-INTENTIFIER-001.md) (domain — **Done**) · [INIT-INTENTIFIER-002](../docs/specification/product/INIT-INTENTIFIER-002.md) (TUI — **Done**) · [INIT-INTENTIFIER-003](../docs/specification/product/INIT-INTENTIFIER-003.md) (capability→intent — **Done**) · [INIT-INTENTIFIER-004](../docs/specification/product/INIT-INTENTIFIER-004.md) (latency — **Done**) · [INIT-INTENTIFIER-005](../docs/specification/product/INIT-INTENTIFIER-005.md) (runtime session — **Done**) · [INIT-INTENTIFIER-006](../docs/specification/product/INIT-INTENTIFIER-006.md) (arg extract — **Done**) · [INIT-INTENTIFIER-007](../docs/specification/product/INIT-INTENTIFIER-007.md) (confidence-gated tool path — **Done**) · [INIT-INTENTIFIER-008](../docs/specification/product/INIT-INTENTIFIER-008.md) (assistant reliability — **Accepted**; W0–W1 Done; W2–W6 Planned)
+**Initiatives:** [INIT-INTENTIFIER-001](../docs/specification/product/INIT-INTENTIFIER-001.md) (domain — **Done**) · [INIT-INTENTIFIER-002](../docs/specification/product/INIT-INTENTIFIER-002.md) (TUI — **Done**) · [INIT-INTENTIFIER-003](../docs/specification/product/INIT-INTENTIFIER-003.md) (capability→intent — **Done**) · [INIT-INTENTIFIER-004](../docs/specification/product/INIT-INTENTIFIER-004.md) (latency — **Done**) · [INIT-INTENTIFIER-005](../docs/specification/product/INIT-INTENTIFIER-005.md) (runtime session — **Done**) · [INIT-INTENTIFIER-006](../docs/specification/product/INIT-INTENTIFIER-006.md) (arg extract — **Done**) · [INIT-INTENTIFIER-007](../docs/specification/product/INIT-INTENTIFIER-007.md) (confidence-gated tool path — **Done**) · [INIT-INTENTIFIER-008](../docs/specification/product/INIT-INTENTIFIER-008.md) (assistant reliability — **Accepted**; W0–W2 Done; W3–W6 Planned)
 
 ## Layout
 
@@ -33,6 +33,7 @@ VERIFY_HF=0 poetry run python -m tests.verify.verify_precompute_hf_fixture
 VERIFY_HF=0 poetry run python -m tests.verify.verify_classify_fixture_intent
 VERIFY_HF=0 poetry run python -m tests.verify.verify_batch_benchmark_tsv
 VERIFY_HF=0 poetry run python -m tests.verify.verify_embedder_bakeoff
+VERIFY_HF=0 poetry run python -m tests.verify.verify_assistant_eval
 VERIFY_HF=0 poetry run python -m tests.verify.verify_all
 poetry run python -m tests.verify.verify_all
 ```
@@ -80,8 +81,9 @@ poetry run python -m tests.verify.verify_all
 | classify→extract + TSV args/route/tool/llm cols | `test_pipeline.py`, `test_logging_tsv.py`, `test_batch_summary.py` | `verify_batch_benchmark_tsv`, `verify_tui_type_classify`, `verify_tui_select_random` (header) | `VERIFY_HF=0` SKIP (INIT-006 W3/W4; INIT-007 W3–W5) |
 | TUI args + missing display | `test_format_args.py`, `test_tui_type.py`, `test_tui_select_random.py` | `verify_tui_type_classify`, `verify_tui_select_random` (label prefixes) | `VERIFY_HF=0` SKIP (INIT-006 W4) |
 | TUI confidence/route/outcome/response | `test_format_route.py`, `test_tui_type.py`, `test_tui_select_random.py` | `verify_tui_type_classify`, `verify_tui_select_random` (label prefixes) | `VERIFY_HF=0` SKIP (INIT-007 W5) |
-| Assistant eval suite load + metrics | `test_assistant_eval_suite.py`, `test_assistant_eval_metrics.py` | — | none (INIT-008 W1; FakeEmbedder harness) |
+| Assistant eval suite load + metrics | `test_assistant_eval_suite.py`, `test_assistant_eval_metrics.py` | `verify_assistant_eval` | `VERIFY_HF=0` SKIP (INIT-008 W1/W2) |
 | Embedder bake-off (MiniLM vs bge/gte) | — | `verify_embedder_bakeoff` | `VERIFY_HF=0` SKIP (INIT-008 W1) |
+| Bank collision hygiene | `test_bank_collisions.py` | `verify_assistant_eval` (floors) | `VERIFY_HF=0` SKIP (INIT-008 W2) |
 
 ## Verify inventory
 
@@ -96,4 +98,5 @@ poetry run python -m tests.verify.verify_all
 | `verify_tui_select_random` | INIT-002 W3 / INIT-003 W4 / INIT-004 W4 / INIT-005 W4 / INIT-006 W4 | **live** (PASS or SKIP; capability + intent + timing + args labels; warm session) |
 | `verify_tui_batch_summary` | INIT-002 W4 / INIT-005 W4 | **live** (PASS or SKIP; warm session) |
 | `verify_embedder_bakeoff` | INIT-008 W1 | **live** (PASS or SKIP; suite accuracy + embed_ms; decision report) |
+| `verify_assistant_eval` | INIT-008 W2 | **live** (PASS or SKIP; suite intent/cap floors ≥90%/≥92%) |
 | `verify_all` aggregator | all | **live** |

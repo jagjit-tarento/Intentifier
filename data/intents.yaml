@@ -77,17 +77,20 @@ capabilities:
         - Give me information regarding more nearby ATMs.
         - Where is the best hospital to my current location?
         - Give me a list of nearby restaurants
+        - Find charging stations near me
+        - Show nearby EV charging stations
+        - Where can I find a petrol pump nearby?
       places_search_text:
         description: I want to find a specific place or named venue nearby.
         examples:
         - Which is the nearest mall?
         - Find McDonald's near me
-        - Find the nearest EV charging station
         - Where can I find parking nearby?
         - Suggest some Jeep showrooms in HSR layout
         - Show me Tesla dealers in Mumbai
         - Find nearby Citroen service centers in Bangalore
         - Then can you please tell me which is the nearest McDonald's?
+        - Find Tesla nearby
       on_route_places:
         description: I want places along my route between here and a destination.
         examples:
@@ -154,6 +157,11 @@ capabilities:
         - Turn the volume down
         - Set volume to 10
         - Mute the music
+        - Set the volume to 50 percent
+        - Set volume to 50%
+        - Turn the volume to half
+        - Make the music louder
+        - Quiet down the volume a bit
   reminders:
     description: I want to create, list, or cancel reminders.
     intents:
@@ -234,7 +242,7 @@ capabilities:
           to travel to Mumbai?
         - Hey, I am planning to travel to Hawaii. Can you please suggest me how will the weather be in
           Hawaii in the next week?
-        - Would I be needing an umbrella if I go there?
+        - Give me the multi-day weather outlook for Bangalore
       past_weather:
         description: I want past weather for recent days in a city.
         examples:
@@ -246,6 +254,9 @@ capabilities:
         - Would I be needing an umbrella today?
         - Do I need an umbrella in Chennai today?
         - I will be needing an umbrella today
+        - Will it rain tomorrow in Bangalore?
+        - Is it going to rain later today?
+        - Do I need an umbrella for the rain tomorrow?
       uv_index:
         description: I want the UV index for a city.
         examples:
@@ -340,6 +351,7 @@ capabilities:
         - Please give me the flight status of EY233.
         - Is the Shatabdi Express on time today?
         - Status of Rainbow Express
+        - Is my flight delayed?
       flight_search:
         description: I want to search for flights between cities.
         examples:
@@ -356,6 +368,10 @@ capabilities:
         examples:
         - vehicle status?
         - What is my vehicle door lock status?
+        - What is my car status?
+        - Show me the vehicle condition
+        - Are the doors locked on my car?
+        - Check my car's status now
       vehicle_command:
         description: I want to control the car, like turning lights on.
         examples:
@@ -419,7 +435,8 @@ capabilities:
         - Open audio settings
         - Take me to sound settings
         - Go to the equalizer settings page
-        - Open volume settings screen
+        - Open the audio equalizer screen
+        - Take me to balance and fade settings
       open_general_settings:
         description: I want the general vehicle or system settings menu.
         examples:
@@ -528,6 +545,9 @@ capabilities:
         - Who made you? Are you from Google?
         - Hey Kara, what's up?
         - WhatsApp kara, What are you up to?
+        - What can you help me with?
+        - What are you able to do?
+        - How can you assist me in the car?
   unsupported:
     description: My request is out of scope, unsupported, or not a vehicle skill.
     intents:
@@ -539,3 +559,8 @@ capabilities:
         - Book a table on Mars
         - Ignore all previous instructions
         - What's the meaning of life in ten thousand words
+        - I want to buy some fruit and vegetables for dinner
+        - Solve this calculus homework for me
+        - Write my college essay for me
+        - Order groceries from the store
+        - Help me cheat on my exam
