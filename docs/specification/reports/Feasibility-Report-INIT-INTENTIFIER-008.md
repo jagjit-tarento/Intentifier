@@ -1,54 +1,53 @@
-# Feasibility report — INIT-INTENTIFIER-008 (W5)
+# Feasibility report — INIT-INTENTIFIER-008 (W6)
 
 | Field | Value |
 |-------|-------|
 | Initiative | INIT-INTENTIFIER-008 |
-| Spec | [docs/specification/product/INIT-INTENTIFIER-008.md](../product/INIT-INTENTIFIER-008.md) (wave **W5**) |
+| Spec | [docs/specification/product/INIT-INTENTIFIER-008.md](../product/INIT-INTENTIFIER-008.md) (wave **W6**) |
 | Repo | Intentifier |
 | Date | 2026-07-29 |
-| Branch | `feature/INIT-INTENTIFIER-008-w4-route-boost-abstain` @ `652f98e` |
-| Review scope | **W5 only** — env-gated real `LlmPort` (`openai_compat`); slot repair; knowledge/trivia phrase; Fake remains CI default; S7. Forward W6 flagged only — **not** implement |
-| Canon | INIT W5 L156; locked LLM L65–67; pipeline L113; S7 L185; unit/verify L168; ADR-007 §6; contracts §8a `LLM_PORT` / §8c |
-| Prior | W0–W4 Done; FakeLlmPort live (INIT-007); boost/abstain live; Implementation-Plan **W5 stub** |
+| Branch | `feature/INIT-INTENTIFIER-008-w5-llm-port` @ `fe6403f` |
+| Review scope | **W6 only** — Select visibility UX; ground-spec; S8; INIT Status **Done**; Active INIT → none. **Not** new classify/extract/route math; **not** live Cara HTTP; **not** requiring live LLM for Done; **not** multi-turn ask-merge |
+| Canon | INIT Goal UX L45; W6 L157; unit/verify L169; S8 L186; Ground-spec L190–192; Constraints L196–203; Plan Phase W6 stub L156–162 |
+| Prior | W0–W5 Done; S1–S7 Met; [prior W5 feasibility](.) superseded by this W6 review; Implementation-Plan **W6 stub** |
 
 ## Summary
 
-**W5 is buildable** on the existing `intentifier.llm` Protocol + factory + Fake, and the OpenAI-compat HTTP pattern already used by embedders. **1 Critical:** `classify_and_route` always `ToolPort.invoke` after `repair.ready` — Spec requires `live_data` / `trivia` to phrase via LlmPort (**or abstain**) and **never** silent wrong Cara tools; Fake today still “invokes” FakeToolPort on that path. Main other gaps: `ALLOWED_LLM_PORTS={"fake"}` rejects Spec’s `openai_compat`; no live adapter module; no `verify_llm_*`; S7 proof shape unlocked; Implementation-Plan stub. Cut an Implementation-Plan after locking knowledge routing + repair policy + live-verify env.
+**W6 is buildable.** Product path for W1–W5 is already Met on tip `fe6403f`; Done bar (`make check` · **283** units · `VERIFY_HF=0 verify_all`) exits 0. W6 is **two tracks:** (1) **Select visibility** — Spec Goal “Type and Select show full args/route/response without clipping” is **underspecified** (widgets already populate; no CSS/scroll layout; OptionList + 40 sentences + many result Statics can push content off-screen on short terminals); (2) **close-out / ground-spec** — docs scrub + Status Done + as-built Done + Active INIT → none + S8. **0 Critical.** Cut an executable Implementation-Plan before coding; lock Select acceptance + whether Random is in scope.
 
-**Findings:** 13 total (1 Critical, 4 Should fix, 2 Verify, 6 Gap)
+**Findings:** 12 total (0 Critical, 4 Should fix, 2 Verify, 6 Gap)
 
-**Merge recommendation:** Spec Accepted already. Resolve **Blocking** PM questions before coding; no Spec re-accept required if answers stay within L65–67 / ADR-007 §6.
+**Merge recommendation:** Spec already Accepted. Resolve **Blocking** PM questions in the W6 plan (not a Spec re-accept) before implementation.
 
 ## Baseline snapshot (F1)
 
 | Area | Current state | Evidence |
 |------|---------------|----------|
-| Unit tests | **273** collected | `pytest --collect-only` @ `652f98e` |
-| LlmPort Protocol | Live: `repair_or_decide` → `RepairDecision`; `phrase(cara, args, tool_result)` | `src/intentifier/llm/base.py` |
-| FakeLlmPort | Incomplete → ask; complete → ready **same args** (no fill); phrase → template | `llm/fake.py` L20–37 |
-| Factory | `LLM_PORT=fake` only; else `ValueError` | `llm/factory.py` L10–13 |
-| Settings | `ALLOWED_LLM_PORTS = {"fake"}` — **rejects** `openai_compat` | `config.py` L14; `test_config.py` L108–112 |
-| Pipeline llm branch | ready → **always** `tools.invoke` then `phrase` | `pipeline.py` L142–165 |
-| Embedder HTTP pattern | `OpenAICompatEmbedder` (httpx) reusable for chat | `embedders/openai_compat.py` |
-| Contracts §8a | `LLM_PORT` `fake` \| `openai_compat` — real adapter **Planned** INIT-008 W5 | `03-data-contracts.md` L413 |
-| As-built | Real LlmPort + knowledge phrase **Planned** W5 | `implementation-status.md` L45, L133 |
-| Implementation-Plan | W5 **stub** (`TASK-W5-01`) | Plan L175–181 |
-| Verify live LLM | Spec skip-or-pass; **no** `verify_llm_*` script | `tests/verify/`; INIT L156, L168 |
-| Knowledge schemas | `live_data` / `trivia` / `user_manual` under knowledge cara_actions | `data/arg_schemas.yaml` L401+ |
+| Unit tests | **283** collected / tip green | `pytest --collect-only`; `make test` @ `fe6403f` |
+| Live verify | Aggregator green with HF/LLM SKIP | `VERIFY_HF=0 poetry run python -m tests.verify.verify_all` exit 0 |
+| Select screen | OptionList + full result Static ids (args/route/response) | `src/intentifier/tui/screens/select.py` L38–57, L147–154 |
+| Type / Random | Same result widgets; no OptionList | `tui/screens/type.py`, `random.py` |
+| TUI CSS / scroll | **None** — no `DEFAULT_CSS`, no `ScrollableContainer` / `VerticalScroll` | `tui/app.py`; `rg` over `src/intentifier/tui` |
+| Sentence bank | **40** probes → tall OptionList | `data/sentences.txt`; `SentenceBank.load` |
+| Select Pilot | Asserts capability/intent/timings/args/route; **no** `#result-response` assert | `tests/unit/test_tui_select_random.py` L179–188 |
+| Type Pilot | Asserts `response:` content | `tests/unit/test_tui_type.py` L200–201 |
+| Live Select verify | Asserts `response:` prefix when HF on | `tests/verify/verify_tui_select_random.py` L126 |
+| As-built | INIT-008 close row **Planned** W6; W1–W5 rows Done | `implementation-status.md` L40–46 |
+| Implementation-Plan | W6 **stub** (`TASK-W6-01`) | Plan L156–162 |
+| Active trackers | AGENTS Active INIT-008 W6 Planned; profile L46 stale “W1–W6 Planned” | `AGENTS.md` L20; `00-service-profile.md` L23, L46 |
 
-## Traceability matrix (W5)
+## Traceability matrix (W6)
 
 | Spec ref / wave | Spec claim | Code / docs evidence | Unit | Verify | Status |
 |-----------------|------------|----------------------|------|--------|--------|
-| W5 L156 | Real LlmPort repair + knowledge phrase; Fake CI default | Fake only; no openai adapter | `test_llm_port` Fake | none | **gap** |
-| Locked L65 | Fake CI Done; live `LLM_PORT=openai_compat` skip-or-pass | Config forbids `openai_compat` | rejects | — | **gap** / drift |
-| Locked L67 | knowledge → phrase (or abstain); never wrong Cara tool | Pipeline always tools on ready | — | — | **critical gap** |
-| Pipeline L113 | llm → repair → tool \| ask \| knowledge phrase | tool \| ask only; no knowledge branch | pipeline units | — | **gap** |
-| S7 L185 | Env-gated real; Fake CI green; no wrong Cara for knowledge | Unmet; proof shape unset | TBD | skip-or-pass TBD | **gap** (assumption) |
-| L168 | Fake default unit; verify skip-or-pass; live LLM ≠ Done bar | Policy clear; script missing | partial | **gap** | **aligned** (policy) / **gap** (script) |
-| ADR-007 §6 | Repair residual slots; phrase knowledge/trivia | Fake no repair | — | — | **gap** |
-| §8c Protocol | RepairDecision + phrase | Live Fake; may need extend for phrase-without-tool | — | — | **partial** |
-| W6 Select UX | Out | — | — | — | forward |
+| Goal UX L45 | Type **and** Select full args/route/response **without clipping** | Widgets populated; no layout/scroll fix; clipping unproven in tests | Type yes response; Select **no** response assert | skip-or-pass label prefix only | **partial** / **gap** (clipping) |
+| W6 L157 | Select visibility; ground-spec; Status Done; Active → none | Plan stub; Status still Accepted W6 Planned | — | — | **gap** (docs + UX) |
+| L169 | Select UX: Pilot; verify skip-or-pass Type/Select | Pilot exists; verify exists; visibility ≠ clipping proof | partial | SKIP/`VERIFY_HF=0` | **partial** |
+| S8 L186 | Gate green; as-built INIT-008 **Done** | Gate green on tip; as-built still Planned | — | verify_all | **partial** (docs flip) |
+| Ground-spec L190–192 | Spec ↔ as-built ↔ tests/README; live Cara/LLM not required | Align on close; policy already locked W5 | — | — | **aligned** (policy) / **gap** (scrub) |
+| Plan L192 | Select OptionList / clipping deferred from W5 | Still deferred | — | — | **forward** → W6 |
+| user_manual knowledge | Deferred W5 → “W6+” in plan | Not in Spec W6 target text | — | — | **out** unless PM expands |
+| S1–S7 | Met W1–W5 | Tip `fe6403f` | yes | skip-or-pass where needed | **exists** |
 
 ## Findings by severity
 
@@ -56,101 +55,99 @@
 
 | ID | Check | Finding | Evidence |
 |----|-------|---------|----------|
-| C1 | F2 / F10 | **Knowledge path missing.** Spec: `live_data` / `trivia` → phrase via LlmPort (or abstain); **never** silent wrong Cara tool. Today any `route=llm` with `ready=True` calls `ToolPort.invoke` then phrases the tool payload — including knowledge intents under Fake. W5 cannot Met S7 without a pipeline (and possibly Protocol) change. | INIT L67, L113; `pipeline.py` L155–164; FakeToolPort still “ok” invokes |
+| — | — | **None** | — |
 
 ### Should fix
 
 | ID | Check | Finding | Evidence |
 |----|-------|---------|----------|
-| SF1 | F10 / F12 | **Lock knowledge routing design** before code: (A) capability/intent allowlist skips ToolPort and calls a knowledge phrase API; (B) extend `RepairDecision` with `invoke_tool: bool` / `direct_response`; (C) route knowledge to `abstain` when no live LLM — which? Fake CI must also avoid wrong tools. | C1; ADR-007 §6 |
-| SF2 | F2 / F10 | **Allow `LLM_PORT=openai_compat`** in Settings + factory; lock model/base_url/api_key env (reuse `OPENAI_*` vs new `LLM_MODEL`). Today config **rejects** Spec’s value. | `ALLOWED_LLM_PORTS`; contracts L413; `test_bad_llm_port_rejected` |
-| SF3 | F4 / F11 | **Cut detailed Implementation-Plan W5** (adapter, repair policy, knowledge branch, Fake updates, mock units, skip-or-pass verify, S7 proof, docs). | Plan stub L175–181 |
-| SF4 | F10 | **Lock repair policy:** schema-constrained fill of `missing_required` only vs free-form LLM JSON; failure → still `ask`. Bound latency/timeouts for Pi. | Goals L60; Fake Q1A no invent |
+| SF1 | F10 / F12 | **Lock Select “no clipping” acceptance** before code: (A) wrap Select (and optionally Type) results in `VerticalScroll` / scrollable pane; (B) cap OptionList height + scroll list separately from results; (C) split panes (list top / results bottom); (D) docs-only close if Pilot/live already “good enough” and Goal L45 is waived/reworded. Without this, Met of Goal L45 is ambiguous. | INIT L45, L157; `select.py` OptionList unbounded; no CSS |
+| SF2 | F4 / F11 | **Expand Implementation-Plan Phase W6** (REQ/TASK/FILE/TEST): Select UX tasks (if any `src/`), ground-spec checklist, Status/S8 flips, tracker scrub (`AGENTS`, profile, spec README, as-built), gate re-run. Replace stub `TASK-W6-01`. | Plan L156–162 |
+| SF3 | F8 / F12 | **Lock S8 Done bar** = `make check && make test && VERIFY_HF=0 poetry run python -m tests.verify.verify_all` (SKIP counts as pass) — same as W5; live HF/LLM **not** required. Tip already green. | INIT L186, L65, L192 |
+| SF4 | F4 / F6 | **Select Pilot should assert `#result-response`** (parity with Type) when proving UX Goal; clipping itself may need a layout/height assertion or documented manual/Pilot size probe — lock in plan. | `test_tui_select_random.py` missing response; Type L200–201 |
 
 ### Verify
 
 | ID | Check | Finding | Evidence |
 |----|-------|---------|----------|
-| V1 | F3 / F8 | Done bar stays Fake: `make check && make test && VERIFY_HF=0 verify_all`. Live LLM is **skip-or-pass**, not required for Done. | INIT L65, L168, L186 |
-| V2 | F7 | Overlap OK: Fake + mocked httpx in **unit**; live verify only hits real endpoint when env set. Do not re-assert cosine/route math. | INIT L171 |
+| V1 | F3 / F8 | No new verify script required for close-out if UX stays within existing `verify_tui_type_classify` / `verify_tui_select_random`. Optional: only if plan adds a dedicated visibility smoke. | `tests/verify/`; INIT L169 |
+| V2 | F7 | Overlap OK: Pilot for widget text; live HF for real classify; do **not** re-assert cosine/route floors in W6. Clipping proof should not duplicate INIT-007 route label checks. | INIT L171 |
 
 ### Gap
 
 | ID | Check | Finding | Evidence |
 |----|-------|---------|----------|
-| G1 | F2 | No `OpenAICompatLlmPort` (or similar) module | `llm/` has fake/factory/base only |
-| G2 | F3 | No `tests/verify/verify_llm_openai_compat.py` (or aggregator hook) | `tests/verify/` inventory |
-| G3 | F2 | `phrase(..., tool_result)` assumes a tool ran — awkward for knowledge-only replies | `base.py` L23; Fake L35–37 |
-| G4 | F4 | Units cover Fake policy only — need mocked live adapter + knowledge no-tool pipeline cases | `test_llm_port.py` |
-| G5 | F5 / F6 | As-built / AGENTS / README say W5 Planned — aligned with Spec Planned | as-built L45; AGENTS |
-| G6 | F9 | No Cara HTTP; knowledge must not depend on live Cara | Spec L67; ToolPort fake |
+| G1 | F6 | `00-service-profile.md` L46 still “W0 Done; W1–W6 Planned” while L23 says W0–W5 Done — scrub in ground-spec. | profile L23 vs L46 |
+| G2 | F5 / F6 | As-built close row Planned; AGENTS Active INIT-008; README “W6 Planned” — all expected until W6 Done. | as-built L46; AGENTS L20; spec README L36 |
+| G3 | F2 | No Textual scroll/CSS today — layout fix is greenfield-small, not blocked on missing modules. | `tui/app.py`; no `*.tcss` |
+| G4 | F10 | Spec asserts clipping problem; repo has **no** screenshot/issue/test failure proving clip — treat as **assumed** Pi/short-terminal risk from OptionList + dense Statics. | Goal L45 vs tests green |
+| G5 | F11 | `user_manual` knowledge set deferred “W6+” in W5 plan — Spec W6 text does **not** require it; default **out of W6**. | Plan W5 L34; INIT W6 L157 |
+| G6 | F9 | Cross-service: none. Contracts/ADR-007 unchanged for close unless Select UX needs a TUI note (optional). | ADR-007; contracts §8 |
 
-## Impact surface
+## Impact surface (W6)
 
 | Wave / area | Likely files/modules | Test touch |
 |-------------|----------------------|------------|
-| Settings / factory | `config.py`, `.env.example`, `llm/factory.py` | `test_config` (flip reject→allow) |
-| OpenAI LlmPort | `src/intentifier/llm/openai_compat.py` (new) | mocked httpx units |
-| Protocol / types | optional `RepairDecision` / `phrase` signature extend | unit |
-| Pipeline | `pipeline.py` — knowledge / `invoke_tool` branch | `test_route_pipeline` / new |
-| Fake | knowledge: ready + no tool **or** phrase-only; keep ask for incomplete | `test_llm_port` |
-| Verify | `tests/verify/verify_llm_*.py` + `verify_all` | skip-or-pass |
-| Suite (optional) | `route_class=llm_tool` knowledge row already; args for live_data | suite load |
-| Docs | Spec S7 Met; as-built; contracts §8a/§8c live real adapter; tests README | same PR |
-| Out of W5 | Select UX (W6); Cara HTTP; always-on LLM classify | — |
+| Select UX (if SF1 ≠ D) | `tui/screens/select.py` (± `type.py`); optional app CSS / scroll containers | `test_tui_select_random.py` (+ response assert); optional Type; live `verify_tui_select_random` when HF on |
+| Ground-spec / S8 | `INIT-INTENTIFIER-008.md`; `implementation-status.md`; `AGENTS.md`; `tests/README.md`; `docs/specification/README.md`; `00-service-profile.md`; Implementation-Plan / WorkManifest | none (docs) + gate re-run |
+| Plan | Expand Phase W6 TASK/FILE/TEST | — |
+| Product core | **None** expected (pipeline/llm/route/args) | — |
+| Out of W6 | Live Cara HTTP; always-on LLM classify; soft ML heads; multi-turn ask-merge; `user_manual` knowledge (unless PM expands); requiring live LLM for Done | — |
 
 ## Risks & assumptions
 
 | ID | Risk / assumption | Mitigation |
 |----|-------------------|------------|
-| R1 | Live LLM invents args outside schema → bad tools | Constrained JSON / validate against `ArgSchema`; else ask |
-| R2 | Knowledge still tools under Fake → S7 fails CI | SF1: Fake + real share no-tool knowledge path |
-| R3 | Live verify flaky / no key in CI | Skip when `LLM_PORT!=openai_compat` or missing key; not in Done bar |
-| R4 | Latency / cost on Pi if LLM overused | Only on `route=llm` (already); keep `direct`/`abstain` LLM-free |
-| R5 | Protocol break if `phrase` requires tool_result | Add `phrase_knowledge(text, prediction, args)` or allow `tool_result=None` |
-| A1 | Default knowledge set: **`live_data` + `trivia`** only (`user_manual` optional same PR) | Lock in plan |
-| A2 | Default repair: fill only listed `missing_required` keys; refuse unknown keys | SF4 |
-| A3 | Default Fake knowledge: complete → phrase template **without** ToolPort; incomplete → ask | Matches S7 under CI |
-| A4 | Default live verify: new skip-or-pass module; env `LLM_PORT=openai_compat` + `OPENAI_API_KEY` | V1 |
+| A1 | “No clipping” has no measurable Done when — scope creep into redesign | SF1 lock A/B/C/D in plan; prefer smallest scroll fix |
+| A2 | OptionList + 40 rows always hides results on Pi | Cap list height (B) or scroll whole screen (A); Pilot at constrained size if Textual supports |
+| A3 | Docs-only close leaves Goal L45 unmet | Either ship UX or Spec-edit Goal/W6 wording in same PR |
+| A4 | Stale Active INIT / profile pointers after Status Done | Explicit scrub checklist (G1/G2) |
+| A5 | Gate already green — W6 fails only if UX regresses Pilot | Keep VERIFY_HF=0 Done bar; don’t add HF-required checks |
 
-## Recommended spec edits
+## Recommended spec / plan edits
 
-- State explicit knowledge intent allowlist and “no ToolPort” rule in W5 Done language / S7.
-- Note `RepairDecision` / pipeline may gain `invoke_tool` or knowledge phrase branch (contracts §8c).
-- Lock live verify module name + skip conditions.
-- After W5: S7 **Met**; as-built real LlmPort **Done**; `LLM_PORT=openai_compat` **live** (optional).
+- Expand Phase W6 to executable REQ/TASK/FILE/TEST (replace stub).
+- Lock SF1 Select acceptance (A/B/C/D) and SF3 Done bar.
+- Default G5: `user_manual` **out** of W6 unless Blocking Q answers include it.
+- On Done: flip INIT Status **Done**; S8 Met; as-built close **Done**; AGENTS Active INIT → none; scrub profile L46; plan `active_wave` none / status closed.
+- Optional: add Select Pilot `#result-response` assert even if layout-only change is minimal.
+- If SF1 = D (waive clipping): Spec-edit Goal L45 / W6 target in the close PR (no silent drop).
+
+## Effort drivers (F11) — W6
+
+- Select layout (Textual scroll / height) — small but needs acceptance lock
+- Multi-file docs scrub (mechanical)
+- Gate re-run (already green on tip)
+- Risk: unbounded “polish” if SF1 left open
 
 ## PM questions
 
 ### Blocking
 
-1. **Knowledge path (C1 / SF1):** For `live_data` / `trivia` on `route=llm`, choose: (A) never call ToolPort — LlmPort returns user-facing phrase only; (B) ToolPort allowed only for non-knowledge; Fake must match (A); (C) knowledge → `abstain` when `LLM_PORT=fake`, phrase only when live — OK?
-2. **Repair policy (SF4):** Live `repair_or_decide` may (A) fill only schema `missing_required` via constrained JSON, (B) free-form rewrite of all args, or (C) ask-only (no fill) and only add knowledge phrase — which?
-3. **Env surface (SF2):** Reuse `OPENAI_BASE_URL` / `OPENAI_API_KEY` + new `LLM_MODEL`, or separate `LLM_*` keys? Default model id?
-4. **S7 / verify proof:** What closes S7 — (A) unit: knowledge never tools under Fake + mocked openai repair/phrase; (B) also skip-or-pass live verify one factoid; (C) both?
+1. **Select no-clipping design (SF1):** Prefer (A) scrollable results/screen, (B) capped OptionList height + separate results, (C) split panes, or (D) docs-only close with Goal L45 reworded/waived?
+2. **Is Random in W6 UX scope?** Spec names Type **and** Select only — confirm Random out unless clipping also reported there.
+3. **Does S8 / Done require only `VERIFY_HF=0 verify_all`?** (Recommended yes — tip already green.)
 
 ### Defer
 
-1. Include `user_manual` in knowledge no-tool set in W5 or later?
-2. Extend Protocol with `phrase_knowledge` vs overload `phrase(..., tool_result=None)`?
-3. Should live LLM ever run on `route=abstain` (Spec default **no**)?
-4. Touch Select clipping UX in W5 or strictly W6?
+1. Include `user_manual` in knowledge no-tool set in W6, or leave deferred past INIT-008?
+2. Add a dedicated `verify_tui_select_visibility` script, or reuse existing Type/Select verifies?
+3. Optional short `Ground-Report-INIT-INTENTIFIER-008.md` artifact, or Spec revision table + as-built enough?
+4. Any Batch rich route UI in W6? (Recommend **no** — out of INIT Goal UX.)
 
 ## Check summary
 
 | Check | Status | Findings |
 |-------|--------|----------|
-| F1 Baseline snapshot | PASS | 273 units; Fake LlmPort; config blocks openai LLM |
-| F2 Spec → service map | FAIL | C1 knowledge; G1 adapter; SF2 factory (Critical + Should) |
-| F3 Spec → verify map | FAIL | G2 no live LLM verify script (optional but Spec-named) |
-| F4 Spec → unit map | FAIL | Need mocked adapter + knowledge pipeline units (SF3, G4) |
-| F5 As-built drift | PASS | Planned W5 aligned |
-| F6 Docs drift | PASS | Trackers say W5 Planned |
-| F7 Overlap risk | PASS | Unit mock vs live skip-or-pass (V2) |
-| F8 CI vs live boundary | PASS | Fake Done bar; live optional (V1) |
-| F9 Cross-service touch | PASS / N/A | No Cara required; OpenAI HTTP optional |
-| F10 Assumptions | FAIL | Knowledge design, repair policy, S7 proof, env keys unlocked |
-| F11 Effort drivers | PASS | Impact surface listed |
-| F12 PM questions | PASS | Blocking 1–4 cover C1/SF1–SF4 |
-
-**Overall:** W5 **feasible** after Implementation-Plan locks knowledge no-tool path + repair/env/verify; **do not implement** until Blocking answers (or documented A1–A4) are accepted. Highest risk if coding starts without fixing C1 — Fake CI would still “tool” knowledge.
+| F1 Baseline snapshot | PASS | 283 units; verify_all green SKIP; Select widgets present |
+| F2 Spec → service map | PASS | Select/Type TUI modules exist; scroll/CSS gap noted (G3) |
+| F3 Spec → verify map | PASS | Existing Type/Select verifies; no mandatory new script (V1) |
+| F4 Spec → unit map | FAIL | Select missing response assert (SF4); clipping untested |
+| F5 As-built drift | PASS | Planned W6 close expected; W1–W5 Done aligned |
+| F6 Docs drift | FAIL | Profile L46 stale; Active INIT expected until Done (G1/G2) |
+| F7 Overlap risk | PASS | V2 — no duplicate cosine/route in W6 |
+| F8 CI vs live | PASS | SF3 / V1 — Fake/`VERIFY_HF=0` Done bar |
+| F9 Cross-service | PASS | None required |
+| F10 Assumptions | FAIL | Clipping assumed (G4); acceptance unlocked (SF1) |
+| F11 Effort drivers | PASS | Listed above |
+| F12 PM questions | PASS | Blocking 1–3; Defer 1–4 |

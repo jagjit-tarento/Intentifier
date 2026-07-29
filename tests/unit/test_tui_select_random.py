@@ -186,6 +186,10 @@ async def test_select_classify_mocked(tmp_path: Path, monkeypatch: pytest.Monkey
         assert "extract_confidence: 0.9" in str(screen.query_one("#result-confidence").render())
         assert "route: direct" in str(screen.query_one("#result-route").render())
         assert "outcome: tool" in str(screen.query_one("#result-outcome").render())
+        assert "response: Invoked navigation.distance" in str(
+            screen.query_one("#result-response").render()
+        )
+        assert screen.query_one("#select-results") is not None
         rows = (tmp_path / "results" / "runs.tsv").read_text(encoding="utf-8").splitlines()
         assert len(rows) == 2
         assert "\tselect\t" in rows[1]

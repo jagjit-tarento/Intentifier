@@ -5,7 +5,7 @@ from __future__ import annotations
 from textual import on, work
 from textual.app import ComposeResult
 from textual.binding import Binding
-from textual.containers import Vertical
+from textual.containers import Vertical, VerticalScroll
 from textual.screen import Screen
 from textual.widgets import Button, Footer, Header, Input, Static
 
@@ -33,19 +33,20 @@ class TypeScreen(Screen[None]):
             yield Input(placeholder="Enter probe text…", id="probe-input")
             yield Button("Classify", id="btn-classify", variant="primary")
             yield Static("Idle", id="type-status")
-            yield Static("", id="result-capability")
-            yield Static("", id="result-capability-distance")
-            yield Static("", id="result-intent")
-            yield Static("", id="result-distance")
-            yield Static("", id="result-embed-ms")
-            yield Static("", id="result-classify-ms")
-            yield Static("", id="result-args")
-            yield Static("", id="result-missing")
-            yield Static("", id="result-confidence")
-            yield Static("", id="result-route")
-            yield Static("", id="result-outcome")
-            yield Static("", id="result-response")
-            yield Static("", id="result-top3")
+            with VerticalScroll(id="type-results"):
+                yield Static("", id="result-capability")
+                yield Static("", id="result-capability-distance")
+                yield Static("", id="result-intent")
+                yield Static("", id="result-distance")
+                yield Static("", id="result-embed-ms")
+                yield Static("", id="result-classify-ms")
+                yield Static("", id="result-args")
+                yield Static("", id="result-missing")
+                yield Static("", id="result-confidence")
+                yield Static("", id="result-route")
+                yield Static("", id="result-outcome")
+                yield Static("", id="result-response")
+                yield Static("", id="result-top3")
         yield Footer()
 
     def on_mount(self) -> None:

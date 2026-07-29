@@ -21,6 +21,17 @@ class IntentifierApp(App[None]):
     """
 
     TITLE = "Intentifier"
+    # INIT-008 W6: cap Select OptionList; scroll Type/Select result panes.
+    CSS = """
+    #sentence-list {
+        height: 12;
+        max-height: 40%;
+    }
+    #select-results,
+    #type-results {
+        height: 1fr;
+    }
+    """
     BINDINGS = [
         Binding("q", "quit", "Quit", show=True),
         Binding("ctrl+c", "quit", "Quit", show=False),

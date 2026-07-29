@@ -3,7 +3,7 @@
 | Field | Value |
 |-------|-------|
 | **Initiative** | `INIT-INTENTIFIER-008` |
-| **Status** | **Accepted** — W0–W5 Done; W6 Planned |
+| **Status** | **Done** — W0–W6 complete; S1–S8 Met |
 | **delivery_model** | `waves` |
 | **Depends on** | [`INIT-INTENTIFIER-007`](INIT-INTENTIFIER-007.md) (**Done** — confidence-gated ToolPort/LlmPort pipeline + fakes) |
 | **Board** | One issue per wave after Spec acceptance |
@@ -42,7 +42,7 @@ Demo failures (empty places args; distance complete but `route=llm`; open Q&A �
 | **Extract platform** | Type-based fillers so most arg-bearing intents leave empty default fill |
 | **Routing policy** | Strong-complete boost → more justified `direct`; weak-margin → `abstain` (no wrong tool) |
 | **Real LlmPort** | Env-gated repair + knowledge phrase; Fake remains CI default |
-| **UX** | Type **and** Select show full args/route/response without clipping |
+| **UX** | Type **and** Select show full args/route/response without clipping — **Met** W6 (`VerticalScroll` results; capped Select OptionList) |
 | **Traceability** | As-built + feature map + units/verifies aligned |
 
 ---
@@ -154,7 +154,7 @@ One PR per wave. Branch: `feature/INIT-INTENTIFIER-008-w<N>-<slug>`.
 | **W3** | — | type fillers + gold by family | **Done** — type platform; ≥19/37 non-default; gold completeness ≥70%; S4 Met |
 | **W4** | optional route smoke | route/abstain fixtures | **Done** — boost + `abstain`; S5–S6 Met; defaults confirmed |
 | **W5** | skip-or-pass live LLM | Fake + live adapter | **Done** — openai_compat LlmPort; knowledge no-tool; S7 Met |
-| **W6** | Close-out | — | Planned — Select visibility; ground-spec; Status **Done**; Active INIT → none |
+| **W6** | Close-out | Select Pilot response | **Done** — Select/Type scroll layout; ground-spec; Status **Done**; Active INIT → none |
 
 ### Unit vs verify ownership
 
@@ -183,13 +183,13 @@ One PR per wave. Branch: `feature/INIT-INTENTIFIER-008-w<N>-<slug>`.
 | S5 | Wrong-tool rate ≤ ceiling; weak-margin abstain/ask proven in fixtures | **Met** (W4) — abstain+ask fixtures; collision-like weak-margin → 0 tools; gold `route_class=abstain` exemplars; wrong-tool helper; see [histogram report](../reports/Route-Histogram-INIT-INTENTIFIER-008.md) |
 | S6 | Justified `direct` rate improves vs INIT-007 baseline on complete strong-extract subset | **Met** (W4) — strong-complete synthetic subset: pre-boost `direct` 50% → post-boost **100%** (≥ +10 pp and ≥70%) |
 | S7 | Env-gated real LlmPort; Fake CI green; knowledge does not invoke wrong Cara tools | **Met** (W5) — `LLM_PORT=openai_compat` optional; Fake default; `live_data`/`trivia` never ToolPort; units + `verify_llm_openai_compat` skip-or-pass |
-| S8 | `make check && make test && VERIFY_HF=0 verify_all` green; as-built marks INIT-008 **Done** | **Planned W6** |
+| S8 | `make check && make test && VERIFY_HF=0 verify_all` green; as-built marks INIT-008 **Done** | **Met** (W6) — gate green; as-built close Done; Active INIT → none |
 
 **Baseline rule:** Numeric floors for S3–S6 are locked in W0/W1 after measuring INIT-007 tip on the new suite — Spec must not invent % before baseline.
 
 ### Ground-spec (W6)
 
-Spec ↔ as-built ↔ `tests/README.md` aligned for S1–S8. Live Cara/LLM not required for Done; multi-turn ask-merge remains out of scope.
+**Complete.** Spec ↔ as-built ↔ `tests/README.md` aligned for S1–S8. Live Cara/LLM not required for Done; multi-turn ask-merge remains out of scope.
 
 ---
 
@@ -238,3 +238,4 @@ Spec ↔ as-built ↔ `tests/README.md` aligned for S1–S8. Live Cara/LLM not r
 | 0.4 | 2026-07-29 | **W3 Done** — type-based extract platform; S4 Met; suite priority args filled |
 | 0.5 | 2026-07-29 | **W4 Done** — strong-complete boost + `abstain`; S5–S6 Met; §8d live; defaults confirmed |
 | 0.6 | 2026-07-29 | **W5 Done** — openai_compat LlmPort; knowledge no-tool; S7 Met |
+| 0.7 | 2026-07-29 | **W6 Done** — Select/Type visibility scroll; Status Done; S8 Met; Active INIT → none |
