@@ -37,6 +37,13 @@
 | ToolPort + FakeToolPort high-conf invoke | **Done** | INIT-007 W4 |
 | LlmPort fallback + response + TUI route/reply | **Done** | INIT-007 W5 |
 | Confidence-gated tool workflow (INIT-007 close) | **Done** | INIT-007 W6 |
+| Stratified assistant eval suite | **Planned** | INIT-008 W0–W1 |
+| Latency-gated embedder bake-off | **Planned** | INIT-008 W1 |
+| Full-bank intent hygiene | **Planned** | INIT-008 W2 |
+| Type-based extract platform | **Planned** | INIT-008 W3 |
+| Route boost + abstain | **Planned** | INIT-008 W4 |
+| Real LlmPort (env-gated) + knowledge phrase | **Planned** | INIT-008 W5 |
+| Assistant reliability (INIT-008 close) | **Planned** | INIT-008 W6 |
 
 ## Verification matrix
 
@@ -72,7 +79,7 @@
 
 ## Testing harness
 
-Domain: [`INIT-INTENTIFIER-001`](../product/INIT-INTENTIFIER-001.md). Surface: [`INIT-INTENTIFIER-002`](../product/INIT-INTENTIFIER-002.md) (**Done** on `main`). Hierarchy: [`INIT-INTENTIFIER-003`](../product/INIT-INTENTIFIER-003.md) (**Done**). Latency: [`INIT-INTENTIFIER-004`](../product/INIT-INTENTIFIER-004.md) (**Done**). Runtime session: [`INIT-INTENTIFIER-005`](../product/INIT-INTENTIFIER-005.md) (**Done**). Arg extract: [`INIT-INTENTIFIER-006`](../product/INIT-INTENTIFIER-006.md) (**Done**). Confidence-gated tool path: [`INIT-INTENTIFIER-007`](../product/INIT-INTENTIFIER-007.md) (**Done**). Feature map: [`tests/README.md`](../../../tests/README.md).
+Domain: [`INIT-INTENTIFIER-001`](../product/INIT-INTENTIFIER-001.md). Surface: [`INIT-INTENTIFIER-002`](../product/INIT-INTENTIFIER-002.md) (**Done** on `main`). Hierarchy: [`INIT-INTENTIFIER-003`](../product/INIT-INTENTIFIER-003.md) (**Done**). Latency: [`INIT-INTENTIFIER-004`](../product/INIT-INTENTIFIER-004.md) (**Done**). Runtime session: [`INIT-INTENTIFIER-005`](../product/INIT-INTENTIFIER-005.md) (**Done**). Arg extract: [`INIT-INTENTIFIER-006`](../product/INIT-INTENTIFIER-006.md) (**Done**). Confidence-gated tool path: [`INIT-INTENTIFIER-007`](../product/INIT-INTENTIFIER-007.md) (**Done**). Assistant reliability: [`INIT-INTENTIFIER-008`](../product/INIT-INTENTIFIER-008.md) (**Accepted** — W0 Done; W1–W6 Planned). Feature map: [`tests/README.md`](../../../tests/README.md).
 
 | Item | Value |
 |------|-------|
@@ -110,16 +117,16 @@ Domain: [`INIT-INTENTIFIER-001`](../product/INIT-INTENTIFIER-001.md). Surface: [
 | Full artifacts-health status dashboard | polish beyond W5 minimal status |
 | Mid-batch cancel | deferred |
 | Committed `data/sentences_gold.tsv` | optional; fixture gold used in verify |
-| Soft capability re-rank / ML classifier heads | Deferred past INIT-003 (hard hierarchy only) |
-| Abstain / weak-margin thresholds | Optional polish; not required for INIT-003 S-criteria |
+| Abstain / weak-margin thresholds | **In scope** INIT-008 W4 (`route=abstain`) |
+| Soft capability re-rank / ML classifier heads | Deferred past INIT-008 (hard hierarchy only unless Spec expands) |
 | Live full-bank MiniLM S6 paraphrase | Not required — S6 satisfied by FakeEmbedder cascade gold fixture (W3/W5) |
 | Latency aggregates in `summary_*.tsv` | Confirmed skip in INIT-004 W5; not required for S-criteria |
 | Separate timing log file / OTel | Out of INIT-004 — timings live on `runs.tsv` only |
 | Absolute latency SLOs in CI | Out of INIT-004 |
 | Hot-reload embedder without TUI restart | Out of INIT-005 v1 — change `.env`, re-precompute, restart |
-| Live Cara tool execute / HTTP adapter | Optional behind `TOOL_PORT`; **not** required for INIT-007 Done (FakeToolPort) |
-| LLM slot-fill / repair | Via `LlmPort` on low-conf path (INIT-007 W5); FakeLlmPort for Done |
+| Live Cara tool execute / HTTP adapter | Optional behind `TOOL_PORT`; FakeToolPort for Done (INIT-007/008) |
+| LLM slot-fill / repair | Fake **live** INIT-007 W5; real adapter **Planned** INIT-008 W5 |
 | Arg schemas for full intent bank | **Delivered** INIT-007 W1 (was OOS INIT-006) |
-| Ask-for-missing → merge → re-check dialogue | Still out of INIT-007 — single-shot `ask` only |
-| Pipe-delimited Cara formatter that invokes tools | **Deferred** past W4 — live Cara HTTP still optional |
-| Live Cara/LLM required for Done | Out of INIT-007 — fakes satisfy S7 |
+| Ask-for-missing → merge → re-check dialogue | Still out — single-shot `ask` / `abstain` only |
+| Pipe-delimited Cara formatter that invokes tools | **Deferred** — live Cara HTTP still optional |
+| Live Cara/LLM required for Done | Out of INIT-007/008 — fakes satisfy CI Done |
