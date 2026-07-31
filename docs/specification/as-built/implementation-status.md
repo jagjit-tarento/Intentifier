@@ -40,12 +40,13 @@
 | Stratified assistant eval suite | **Done** | INIT-008 W1 |
 | Latency-gated embedder bake-off | **Done** | INIT-008 W1 — keep MiniLM |
 | Full-bank intent hygiene | **Done** | INIT-008 W2 — collision-first; suite 100%/100% |
+| INIT-010 thin-list bank hygiene | **Done** | INIT-010 W2 — 11 thin leaves ≥3 examples; eval expanded; S3 Met |
 | Type-based extract platform | **Done** | INIT-008 W3 — fillers + S4 Met |
 | Route boost + abstain | **Done** | INIT-008 W4 — boost + `abstain`; S5–S6 Met |
 | Real LlmPort (env-gated) + knowledge phrase | **Done** | INIT-008 W5 — openai_compat; knowledge no-tool; S7 Met |
 | Assistant reliability (INIT-008 close) | **Done** | INIT-008 W6 — Select/Type scroll; S8 Met |
 | Optional spaCy extract + session preload | **Done** (opt-in) | INIT-009 W0–W4 — remain `EXTRACT_ENGINE=regex`; spaCy optional; S1–S5 Met |
-| Full-bank extract reliability (ASR gold, structured slots, hybrid, ask-merge) | **In progress** | INIT-010 W0 Spec **Accepted**; **W1** ASR gold + false-complete + TUI zero-arg (**live**); W2–W6 Planned |
+| Full-bank extract reliability (ASR gold, structured slots, hybrid, ask-merge) | **In progress** | INIT-010 W0–W2 Done (S2–S3 Met); W3–W6 Planned |
 
 ## Verification matrix
 
@@ -86,7 +87,7 @@
 | Embedder bake-off | n/a | skip-or-pass | INIT-008 W1; `verify_embedder_bakeoff`; keep MiniLM |
 | Bank collision hygiene | yes | skip-or-pass | INIT-008 W2; `test_bank_collisions`; suite remeasure |
 | Optional spaCy extract + session preload | yes | skip-or-pass | INIT-009 W0–W4 Done; `test_spacy_extract` / `test_runtime` / `test_pipeline`; `verify_extract_bakeoff`; remain opt-in |
-| Full-bank extract reliability (INIT-010) | yes (W1) | skip-or-pass | W1: `test_gold_metrics` / `test_format_args` / ASR smoke; `verify_extract_bakeoff` regex-always + optional spaCy |
+| Full-bank extract reliability (INIT-010) | yes (W1–W2) | skip-or-pass | W1 ASR/false-complete/TUI; W2 thin-list hygiene + `verify_assistant_eval` 100%/100% (floors 90/92) |
 
 ## Testing harness
 

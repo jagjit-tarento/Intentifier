@@ -48,3 +48,12 @@ Write me a novel	unsupported	out_of_scope	{}	-	abstain
 Solve this calculus homework for me	unsupported	out_of_scope	{}	-	-
 How far is Lal Bagh from here?	navigation	distance	{"destination":"Lal Bagh"}	-	-
 Find charging stations near me	places	places_search_type	{"place_type":"charging stations"}	-	-
+Find restaurants on the way to Lalbagh	places	on_route_places	{}	-	-
+Remind me to buy medicines when I reach the hospital	reminders	location_reminder	{}	-	-
+What was the weather like in Bangalore yesterday?	weather	past_weather	{}	-	-
+What is the UV index in Hyderabad?	weather	uv_index	{}	-	-
+Are there any weather alerts for Karnataka?	weather	weather_alerts	{}	-	-
+Set my preferred language to Hindi	profile	save_language	{}	-	-
+Please delete the preference you stored about me	profile	delete_user_data	{}	-	-
+Turn on the position lamps	vehicle_control	vehicle_command	{}	-	-
+Which SUV is better Creta or Seltos?	knowledge	user_manual	{}	-	-

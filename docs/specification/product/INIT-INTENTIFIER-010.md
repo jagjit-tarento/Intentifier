@@ -3,7 +3,7 @@
 | Field | Value |
 |-------|-------|
 | **Initiative** | `INIT-INTENTIFIER-010` |
-| **Status** | **Accepted** — W0–W1 Done (S2 Met); W2–W6 Planned |
+| **Status** | **Accepted** — W0–W2 Done (S2–S3 Met); W3–W6 Planned |
 | **delivery_model** | `waves` |
 | **Depends on** | [`INIT-INTENTIFIER-009`](INIT-INTENTIFIER-009.md) (**Done** — spaCy opt-in; default `regex`), [`INIT-INTENTIFIER-008`](INIT-INTENTIFIER-008.md) (**Done** — assistant suite + type platform) |
 | **Board** | One issue / tip per wave after W0 |
@@ -99,7 +99,7 @@ Profile: [00-service-profile](00-service-profile.md). Contracts: [03-data-contra
 |----|-----------|------|
 | S1 | Spec + ADR-009 Accepted; contracts/env/`EXTRACT_ENGINE` values documented; trackers list Active INIT-010 | **W0** |
 | S2 | ASR-style gold fixture + false-complete in bake-off/report; clean `args_gold` still green; TUI zero-arg vs miss display | **W1 — Met** |
-| S3 | Bank hygiene: thin/collision leaves paraphrased; assistant_eval capability floors Met (lock numbers in W3 plan after baseline) | **W2** |
+| S3 | Bank hygiene: thin/collision leaves paraphrased; assistant_eval capability floors Met (floors locked in W2 plan: intent ≥90% / capability ≥92%) | **W2 — Met** — see [Bank-Hygiene-INIT-INTENTIFIER-010-W2.md](../reports/Bank-Hygiene-INIT-INTENTIFIER-010-W2.md) |
 | S4 | `music_play` structured schema + regex-first fill + gold; ≥1 other high-value stub improved (default: `make_call`); FakeToolPort asserts keys | **W3** |
 | S5 | Validators + strength/unused_spans policy; `hybrid` engine wired; units without spaCy still pass | **W4** |
 | S6 | Ask-merge multi-turn on Type (and Select if shared session path); llm repair still for residual missing | **W5** |
@@ -155,3 +155,4 @@ Feature map: [`tests/README.md`](../../../tests/README.md) — update each wave.
 |-----|------|------|
 | 0.1 | 2026-07-30 | **W0 Accepted** — full-bank extract reliability INIT; ADR-009 Accepted |
 | 0.2 | 2026-07-30 | **W1 Done** — ASR gold + false-complete bake-off + TUI `(zero-arg)`; S2 Met |
+| 0.3 | 2026-07-30 | **W2 Done** — thin-list paraphrases + assistant_eval 100%/100%; S3 Met |

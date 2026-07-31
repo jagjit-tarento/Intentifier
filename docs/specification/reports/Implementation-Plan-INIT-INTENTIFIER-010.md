@@ -1,10 +1,10 @@
 ---
-goal: INIT-INTENTIFIER-010 — W1 ASR gold + false-complete + TUI display
+goal: INIT-INTENTIFIER-010 — W2 bank hygiene + suite remeasure
 initiative: INIT-INTENTIFIER-010
 status: Accepted
 date_created: 2026-07-30
 updated: 2026-07-30
-active_wave: W2
+active_wave: W3
 source_spec: docs/specification/product/INIT-INTENTIFIER-010.md
 feasibility_report: docs/specification/reports/Feasibility-Report-INIT-INTENTIFIER-010.md
 adr: docs/specification/adr/ADR-009-extract-reliability.md
@@ -13,13 +13,13 @@ adr: docs/specification/adr/ADR-009-extract-reliability.md
 # Implementation plan — INIT-INTENTIFIER-010
 
 **Branch:** `feature/extract-reliability-010`  
-**Active slice:** **W2** next (bank hygiene). W1 S2 Met.
+**Active slice:** **W3** next (structured music / make_call). W2 S3 Met.
 
 | Wave | Status | Tip / note |
 |------|--------|------------|
 | W0 | **Done** | Spec + ADR-009 @ `5a9bd59` |
 | W1 | **Done** | ASR gold + false-complete + TUI `(zero-arg)`; S2 Met @ `bb5f96d` |
-| W2 | **Planned** | Bank hygiene (after W1) |
+| W2 | **Done** | Thin-list hygiene + assistant_eval 100%/100%; S3 Met — tip pending commit |
 | W3 | **Planned** | Structured music / make_call |
 | W4 | **Planned** | Validators + `hybrid` |
 | W5 | **Planned** | Ask-merge |
@@ -27,26 +27,22 @@ adr: docs/specification/adr/ADR-009-extract-reliability.md
 
 ---
 
-## W1 locked decisions (feasibility SF1–SF4 — applied)
+## W2 locked decisions (feasibility SF1–SF3 — applied)
 
-PM blocking questions from [Feasibility-Report-INIT-INTENTIFIER-010.md](Feasibility-Report-INIT-INTENTIFIER-010.md) were unanswered at plan time; **recommended defaults are locked** for executable W1 (override only via Spec/plan amend):
+PM blocking questions unanswered at plan time; **recommended defaults locked** (override only via Spec/plan amend):
 
 | Topic | Lock |
 |-------|------|
-| Branch | `feature/extract-reliability-010` (cut; V2 closed) |
-| ASR gold path | `tests/fixtures/args_gold_asr.tsv` — same columns as clean gold |
-| ASR gold size | **≥30** data rows |
-| ASR coverage | Must include: (1) strong-rule ASR variants for `navigate_direct` / `distance` / `set_reminder` (≥5 each), (2) ≥1 place/clock non-strong intent, (3) ≥1 contact-bearing (`make_call` or equivalent), (4) ≥3 zero-arg controls, (5) ≥1 `music_play` blob row |
-| ASR style | Lowercase OK; strip terminal `?.!`; allow fillers (`um`, `uh`, `hey`, `can you`); drop cue words sparingly (`to` optional). **Expected `args_json` = semantic truth**, not “what regex currently returns” |
-| Authoring | Synthetic transforms of clean gold **allowed**; eng-authored |
-| Bake-off | **Always** run **regex** on clean + ASR; **spaCy leg optional** (skip leg if model/`VERIFY_SPACY=0`, still PASS with regex metrics). Do **not** require spaCy for W1 Done |
-| Metrics | Exact, completeness, **false-complete**, `extract_ms` (mean/p50/p95) per suite × engine-present |
-| False-complete | Among rows with gold `missing_required` empty and gold `args` non-empty: pred fills all required keys but **any** required value ≠ gold → count false-complete. Rate = false-complete / that denom. **Report-only** (no CI fail on rate) |
-| Report path | `docs/specification/reports/Extract-Bakeoff-INIT-INTENTIFIER-010-W1.md` — **do not** overwrite INIT-009 report |
-| TUI API | `format_args_display(args_result, *, schema: IntentArgSchema \| None = None)` |
-| TUI copy | (a) zero-arg schema → `args: (zero-arg)`; (b) empty args + non-empty missing → `args: (none)` + missing line; (c) empty args + empty missing + schema has args (all optional unfilled) → `args: (none)` + `missing_required: (none)` (unchanged semantics, documented); (d) filled → existing |
-| Call sites | Type / Select / Random pass schema from loaded bank (or intent schema resolve) |
-| Out of W1 | `hybrid`, validators, music structured schema, ask-merge, bank hygiene, default flip |
+| Branch | `feature/extract-reliability-010` |
+| Classify math | Unchanged (ADR-002/004); no soft re-rank |
+| Thin-leaf scope | All **11** leaves with &lt;3 examples → each ends W2 with **≥3** distinct spoken-style examples |
+| Thin list (closed) | `traffic`, `on_route_places`, `location_reminder`, `past_weather`, `uv_index`, `weather_alerts`, `save_language`, `delete_user_data`, `vehicle_command`, `trivia`, `user_manual` |
+| Collision | Keep INIT-008 regression pairs green (volume≠audio settings; vehicle_status≠flight; fruit/shopping→`out_of_scope`); add FakeEmbedder case only if a new near-miss appears while authoring |
+| S3 floors | Keep INIT-008: intent top-1 **≥90%**, capability top-1 **≥92%** on `assistant_eval` after hygiene + re-precompute. Report measured % (do not invent higher floors). Spec “lock in W3 plan” wording treated as **W2 plan lock** |
+| Eval fixture | **Expand** `tests/fixtures/assistant_eval.tsv` with **≥1 row per thin-list intent** (capability/intent gold); keep existing regression anchors |
+| Live S3 Met | Eng gate: `VERIFY_HF=1` + re-precompute + `verify_assistant_eval` PASS. Default CI: `VERIFY_HF=0` SKIP still allowed for `verify_all` |
+| Artifacts | Re-run `scripts/precompute_intent_embeddings.py` after bank edits before live verify |
+| Out of W2 | `hybrid`, music structured schema, validators, ask-merge, ASR gold changes, default engine flip |
 
 ---
 
@@ -54,14 +50,15 @@ PM blocking questions from [Feasibility-Report-INIT-INTENTIFIER-010.md](Feasibil
 
 | ID | Source (spec) | Summary | Feasibility ref |
 |----|---------------|---------|-----------------|
-| REQ-W0-01 | S1 | Spec + ADR-009 + trackers | Done @ W0 |
-| REQ-W1-01 | S2 / Goals fair gold | ASR gold fixture ≥30 rows per locks | SF4 → locked |
-| REQ-W1-02 | S2 / contracts §7 | False-complete (+ exact/completeness/ms) in bake-off report | SF2 → locked |
-| REQ-W1-03 | S2 | Clean `args_gold.tsv` still unit-green | — |
-| REQ-W1-04 | S2 / TUI | Zero-arg vs miss display via schema-aware formatter | SF3 → locked |
-| REQ-W1-05 | Testing / F8 | `VERIFY_SPACY=0` / no spaCy → regex bake-off still runs; core gate green | SF2, V1 |
-| REQ-W1-06 | Traceability | As-built + tests README + plan tip for W1 Done | G1 |
-| REQ-W2+ | S3–S7 | Later waves | Out of this phase |
+| REQ-W0-01 | S1 | Spec + ADR-009 | Done |
+| REQ-W1-01…06 | S2 | ASR gold / false-complete / TUI | Done @ `bb5f96d` |
+| REQ-W2-01 | S3 | Thin-list leaves ≥3 examples each | SF3 → locked |
+| REQ-W2-02 | S3 | Collision regressions remain green | INIT-008 / SF3 |
+| REQ-W2-03 | S3 | `assistant_eval` expanded for thin list | Blocking Q3 → expand |
+| REQ-W2-04 | S3 | Floors ≥90% / ≥92% after remeasure | SF2 → locked |
+| REQ-W2-05 | Testing | Re-precompute; `VERIFY_HF=0` SKIP preserved | V1, V2 |
+| REQ-W2-06 | Traceability | As-built + README + Spec S3 Met + plan tip | G1 |
+| REQ-W3+ | S4–S7 | Later waves | Out of this phase |
 
 ---
 
@@ -69,72 +66,62 @@ PM blocking questions from [Feasibility-Report-INIT-INTENTIFIER-010.md](Feasibil
 
 ### Phase W0 — Spec — **Done**
 
-**GOAL-W0:** Accept INIT-010 + ADR-009.
+| Task | Done when |
+|------|-----------|
+| TASK-W0-* | Met @ `5a9bd59` |
+
+### Phase W1 — Measurement + TUI — **Done**
+
+| Task | Done when |
+|------|-----------|
+| TASK-W1-01…07 | Met @ `bb5f96d`; bake-off INIT-010-W1 |
+
+### Phase W2 — Bank hygiene + suite remeasure — **Done**
+
+**GOAL-W2:** Met S3 — thin leaves paraphrased; collision anchors green; assistant_eval floors Met (90%/92%) after re-precompute.
 
 | Task | Description | Done when | Branch |
 |------|-------------|-----------|--------|
-| TASK-W0-01…04 | Spec / ADR / trackers / plan stub | Met @ `5a9bd59` | historical |
+| TASK-W2-01…07 | Bank + eval + precompute + floors + docs + gate | **Met** — intent/cap **100%/100%**; [Bank-Hygiene-INIT-INTENTIFIER-010-W2.md](Bank-Hygiene-INIT-INTENTIFIER-010-W2.md) | `feature/extract-reliability-010` |
 
-### Phase W1 — Measurement + TUI clarity — **Done**
+**S3 Done checklist**
 
-**GOAL-W1:** Met S2 — ASR gold live; false-complete reported; clean gold green; TUI distinguishes zero-arg; spaCy optional for verify.
+- [x] All 11 thin-list leaves have ≥3 examples
+- [x] Collision unit anchors green (`make test`)
+- [x] `assistant_eval.tsv` covers each thin-list intent
+- [x] Artifacts re-precomputed
+- [x] `VERIFY_HF=1 verify_assistant_eval` PASS (100%/100%)
+- [x] Spec S3 Met + as-built + README + plan tip
+- [x] `make check && make test` green
 
-| Task | Description | Done when | Branch |
-|------|-------------|-----------|--------|
-| TASK-W1-01…07 | ASR gold, metrics, bake-off, TUI, docs, gate | **Met** — see bake-off report INIT-010-W1 | `feature/extract-reliability-010` |
-
-**S2 Done checklist**
-
-- [x] `args_gold_asr.tsv` ≥30 + coverage locks
-- [x] Bake-off report includes false-complete for clean + ASR (regex; spaCy if present)
-- [x] Clean gold units still pass
-- [x] TUI shows `args: (zero-arg)` for zero-arg intents
-- [x] `VERIFY_SPACY=0` bake-off PASS
-- [x] As-built + tests README updated
-
-#### Files (W1)
+#### Files (W2)
 
 | ID | Path | Action |
 |----|------|--------|
-| FILE-W1-01 | `tests/fixtures/args_gold_asr.tsv` | create |
-| FILE-W1-02 | `src/intentifier/args/gold_metrics.py` (or `eval/extract_metrics.py`) | create — `is_exact`, `is_false_complete`, aggregate helpers |
-| FILE-W1-03 | `tests/verify/verify_extract_bakeoff.py` | edit — multi-suite, regex-always, optional spaCy, new report path |
-| FILE-W1-04 | `docs/specification/reports/Extract-Bakeoff-INIT-INTENTIFIER-010-W1.md` | create (verify may write) |
-| FILE-W1-05 | `src/intentifier/tui/format_args.py` | edit — `schema=` param + copy locks |
-| FILE-W1-06 | `src/intentifier/tui/screens/type.py` | edit — pass schema |
-| FILE-W1-07 | `src/intentifier/tui/screens/select.py` | edit — pass schema |
-| FILE-W1-08 | `src/intentifier/tui/screens/random.py` | edit — pass schema |
-| FILE-W1-09 | `tests/unit/test_format_args.py` | edit — zero-arg / miss / optional-empty; fix bogus `music_play` empty fixture |
-| FILE-W1-10 | `tests/unit/test_gold_metrics.py` (or extend extract tests) | create — false-complete cases |
-| FILE-W1-11 | `tests/unit/test_extract_args.py` | edit if needed — do not break clean gold; optional ASR load smoke |
-| FILE-W1-12 | `tests/unit/test_tui_type.py` / `test_tui_select_random.py` | edit — assert `(zero-arg)` where applicable |
-| FILE-W1-13 | `docs/specification/as-built/implementation-status.md` | edit — ASR gold / false-complete / TUI display notes |
-| FILE-W1-14 | `tests/README.md` | edit — INIT-010 W1 feature map |
-| FILE-W1-15 | `docs/specification/reports/Implementation-Plan-INIT-INTENTIFIER-010.md` | edit — tip SHA when Done |
-| FILE-W1-16 | `docs/specification/product/03-data-contracts.md` | edit — mark §7 ASR gold / false-complete / TUI **live** W1 (brief) |
+| FILE-W2-01 | `data/intents.yaml` | edit — paraphrases for thin list |
+| FILE-W2-02 | `tests/fixtures/assistant_eval.tsv` | edit — +rows for thin intents |
+| FILE-W2-03 | `tests/unit/test_bank_collisions.py` | edit only if new collision pair |
+| FILE-W2-04 | `tests/unit/test_assistant_eval_suite.py` | edit if header/size asserts need bump |
+| FILE-W2-05 | `artifacts/` (gitignored) | regenerate via precompute script |
+| FILE-W2-06 | `docs/specification/product/INIT-INTENTIFIER-010.md` | edit — S3 Met; optional L102 wording |
+| FILE-W2-07 | `docs/specification/as-built/implementation-status.md` | edit — INIT-010 W2 hygiene row |
+| FILE-W2-08 | `tests/README.md` | edit — W2 feature map |
+| FILE-W2-09 | `docs/specification/reports/Implementation-Plan-INIT-INTENTIFIER-010.md` | edit — tip SHA |
+| FILE-W2-10 | `docs/specification/reports/Bank-Hygiene-INIT-INTENTIFIER-010-W2.md` (optional) | create — measured intent/cap % |
 
-#### Tests (W1)
+#### Tests (W2)
 
 | ID | Layer | Command | Proves |
 |----|-------|---------|--------|
-| TEST-W1-U1 | unit | `poetry run pytest tests/unit/test_gold_metrics.py tests/unit/test_format_args.py -q` | false-complete math; TUI copy |
-| TEST-W1-U2 | unit | `make test` | clean gold + full suite green; no spaCy required |
-| TEST-W1-V1 | live | `VERIFY_SPACY=0 poetry run python -m tests.verify.verify_extract_bakeoff` | regex metrics on clean+ASR; report written; exit 0 |
-| TEST-W1-V2 | live (optional) | `poetry run python -m tests.verify.verify_extract_bakeoff` | + spaCy leg when model present |
-| TEST-W1-G | gate | `make check && make test` | W1 Done bar |
+| TEST-W2-U1 | unit | `poetry run pytest tests/unit/test_bank_collisions.py tests/unit/test_assistant_eval_suite.py -q` | collisions + suite load |
+| TEST-W2-U2 | unit | `make test` | full regress; no HF required |
+| TEST-W2-V1 | live | Re-precompute then `VERIFY_HF=1 poetry run python -m tests.verify.verify_assistant_eval` | floors ≥90%/≥92% |
+| TEST-W2-V2 | live | `VERIFY_HF=0 poetry run python -m tests.verify.verify_all` | SKIP paths ok; exit 0 |
+| TEST-W2-G | gate | `make check && make test` | W2 Done bar (CI) |
 
-**S2 Done checklist**
+### Phase W3+ — stubs
 
-- [ ] `args_gold_asr.tsv` ≥30 + coverage locks
-- [ ] Bake-off report includes false-complete for clean + ASR (regex; spaCy if present)
-- [ ] Clean gold units still pass
-- [ ] TUI shows `args: (zero-arg)` for zero-arg intents
-- [ ] `VERIFY_SPACY=0` bake-off PASS
-- [ ] As-built + tests README updated
-
-### Phase W2+ — stubs
-
-See Spec waves W2–W6. **Do not** implement in W1 PR. Cut Phase W2 plan after W1 tip.
+Do **not** implement until W2 tip recorded. Cut Phase W3 plan before music schema coding.
 
 ---
 
@@ -142,10 +129,10 @@ See Spec waves W2–W6. **Do not** implement in W1 PR. Cut Phase W2 plan after W
 
 | ID | Dependency | Blocks |
 |----|------------|--------|
-| DEP-W1-01 | W0 Spec Accepted @ `5a9bd59` | W1 start |
-| DEP-W1-02 | Existing `extract_args` + clean gold + `format_args` | W1 tasks |
-| DEP-W1-03 | W1 Done | W2 bank hygiene plan/code |
-| DEP-W1-04 | spaCy optional install | Optional dual-engine columns only |
+| DEP-W2-01 | W1 Done @ `bb5f96d` | W2 start |
+| DEP-W2-02 | Existing `assistant_eval` + `verify_assistant_eval` + collision units | W2 tasks |
+| DEP-W2-03 | HF model + artifacts for live S3 | TASK-W2-05 |
+| DEP-W2-04 | W2 Done | W3 structured schemas |
 
 ---
 
@@ -153,20 +140,20 @@ See Spec waves W2–W6. **Do not** implement in W1 PR. Cut Phase W2 plan after W
 
 | ID | Risk | Mitigation |
 |----|------|------------|
-| RISK-W1-01 | ASR gold biased to current regex | Locks: semantic truth args; report-only false-complete |
-| RISK-W1-02 | Clobber INIT-009 bake-off | Separate report path |
-| RISK-W1-03 | Screens lack schema in scope | Resolve via `load_arg_schemas` / session schemas already used in pipeline |
-| RISK-W1-04 | Unrelated WIP on branch (fillers/select/poetry) | Do not mix into W1 PR; revert or stash non-W1 diffs |
+| RISK-W2-01 | New paraphrases create collisions | Collision-first review; suite before Done |
+| RISK-W2-02 | Live floors regress vs historical 100% | Floors stay 90/92; report measured |
+| RISK-W2-03 | Skip re-precompute → hash refuse / stale centroids | TASK-W2-04 mandatory before V1 |
+| RISK-W2-04 | Example-only duplicates don’t help embed | Require distinct paraphrases in review |
 
 ---
 
-## 5. Out of scope (W1)
+## 5. Out of scope (W2)
 
-- `EXTRACT_ENGINE=hybrid` / changing spaCy-first order (W4)
-- Structured `music_play` track/artist/platform (W3) — ASR may still use blob `query`
-- Ask-merge (W5); validators (W4); bank paraphrase campaign (W2)
-- Promoting default engine; Pi RSS absolute CI fail
-- Requiring spaCy or live Cara for Done
+- `EXTRACT_ENGINE=hybrid` / spaCy order (W4)
+- Structured `music_play` / `make_call` schema (W3)
+- Validators / ask-merge (W4–W5)
+- Changing MiniLM / classify math
+- Requiring HF for default `make test` / `VERIFY_HF=0 verify_all`
 
 ---
 
@@ -174,15 +161,15 @@ See Spec waves W2–W6. **Do not** implement in W1 PR. Cut Phase W2 plan after W
 
 | Check | Status |
 |-------|--------|
-| P1 Every wave/section ≥1 REQ | PASS — W0–W1 REQs; W2+ stubbed via Spec |
-| P2 Every REQ ≥1 TASK | PASS — REQ-W1-01…06 → TASK-W1-01…07 |
-| P3 Every TASK has FILE paths | PASS — FILE-W1-01…16 |
+| P1 Every wave/section ≥1 REQ | PASS — W0–W2 REQs |
+| P2 Every REQ ≥1 TASK | PASS — REQ-W2-01…06 → TASK-W2-01…07 |
+| P3 Every TASK has FILE paths | PASS — FILE-W2-01…10 |
 | P4 Every TASK has done when | PASS |
-| P5 Test TASKs name commands | PASS — TEST-W1-* |
-| P6 No scope beyond Spec | PASS — S2 only |
-| P7 Feasibility blockers | PASS — locked defaults (SF1–SF4 / V1–V2) |
+| P5 Test TASKs name commands | PASS — TEST-W2-* |
+| P6 No scope beyond Spec | PASS — S3 only |
+| P7 Feasibility blockers | PASS — locked defaults (SF1–SF3 / V1–V2) |
 | P8 Wave order / deps | PASS — DEP table |
-| P9 As-built / README in PR | PASS — TASK-W1-06 / FILE-W1-13…16 |
-| P10 Self-contained | PASS — locks + files + commands above |
+| P9 As-built / README in PR | PASS — TASK-W2-06 |
+| P10 Self-contained | PASS — thin list + floors + commands |
 
-**Next:** Implement W1 on `feature/extract-reliability-010` per TASK-W1-01…07; do not start W2 until S2 checklist Met.
+**Next:** Implement W3 on `feature/extract-reliability-010` (structured `music_play` / `make_call`); do not start until S3 Met (Done).
