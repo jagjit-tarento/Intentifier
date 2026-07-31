@@ -71,8 +71,13 @@ Lock the doors	lock_doors	{}
 Tell me a joke	tell_joke	{}	
 Find restaurants on the way	on_route_places	{"place_type":"restaurants"}	
 Play some jazz	music_play	{"query":"jazz"}	
+Play Believer by Imagine Dragons on Spotify	music_play	{"track":"Believer","artist":"Imagine Dragons","platform":"spotify"}	
+Play Believer on YouTube music	music_play	{"track":"Believer","platform":"youtube music"}	
+Play Bohemian Rhapsody	music_play	{"track":"Bohemian Rhapsody"}	
 Set volume to fifty	set_volume	{"level":"50"}	
 Call Mom	make_call	{"contact":"Mom"}	
+Call 9876543210	make_call	{"contact":"9876543210"}	
+Call my brother	make_call	{"contact":"my brother"}	
 What is the weather today	current_weather	{}	
 Find Tesla nearby	places_search_text	{"query":"Tesla"}	
 Which is the nearest mall?	places_search_text	{"query":"mall"}	

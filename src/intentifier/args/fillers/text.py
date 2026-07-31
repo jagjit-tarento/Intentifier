@@ -1,4 +1,4 @@
-"""Text-type filler (query, contact, place_type, flight, etc.)."""
+"""Text-type filler (query, contact, place_type, flight, music slots, etc.)."""
 
 from __future__ import annotations
 
@@ -8,7 +8,11 @@ from intentifier.args.engine_ctx import get_extract_engine, get_extract_nlp
 from intentifier.args.schema import ArgDef
 from intentifier.args.spacy_fill import first_person
 
-_CALL = re.compile(r"(?i)^(?:please\s+)?call\s+(.+?)\s*[?.!]?\s*$")
+_CALL = re.compile(
+    r"(?i)^(?:please\s+)?"
+    r"(?:make\s+(?:a\s+)?(?:phone\s+)?call\s+to|call\s+on\s+the\s+number|call|dial|phone)\s+"
+    r"(.+?)\s*[?.!]?\s*$"
+)
 _FIND_NEAR = re.compile(
     r"(?i)^(?:find|show(?:\s+me)?|which is the nearest|where's|where is)\s+(.+?)"
     r"(?:\s+near(?:\s+me)?|\s+nearby|\s+around me)?\s*[?.!]?\s*$"
@@ -17,7 +21,10 @@ _SUGGEST_TYPE = re.compile(
     r"(?i)^(?:please\s+)?(?:suggest|find|show(?:\s+me)?)\s+(?:some\s+|good\s+|nearby\s+)*"
     r"(.+?)(?:\s+around me|\s+near(?:\s+me)?|\s+nearby)?\s*[?.!]?\s*$"
 )
-_PLAY = re.compile(r"(?i)^(?:can you (?:please )?|please )?(?:play|suggest)\s+(.+?)\s*[?.!]?\s*$")
+_PLAY = re.compile(
+    r"(?i)^(?:hey\b[\w\s,]*?)?(?:can you (?:please )?|please |we(?:'ll| will)\s+)?"
+    r"(?:play|suggest|fire up)\s+(.+?)\s*[?.!]?\s*$"
+)
 _FLIGHT = re.compile(r"(?i)\b(?:flight|train)\s+([A-Z]{0,2}\s?\d{2,4}|[A-Za-z][\w\s]+Express)\b")
 _ON_ROUTE = re.compile(
     r"(?i)(?:find|suggest|show)\s+(?:me\s+)?(?:some\s+)?(.+?)\s+"
@@ -31,6 +38,11 @@ _LANGUAGE = re.compile(
     r"malayalam|french|spanish|german|japanese|korean|chinese)\b"
 )
 _NAME_IS = re.compile(r"(?i)(?:my name is|call me|i am|i'm)\s+(.+?)\s*[?.!]?\s*$")
+_BY_ARTIST = re.compile(
+    r"(?i)\b(?:by|from)\s+(.+?)(?:\s+on\s+(?:spotify|youtube(?:\s+music)?|apple\s+music)|"
+    r"\s*[?.!]?\s*$)"
+)
+_PLATFORM_ON = re.compile(r"(?i)\bon\s+(spotify|youtube\s+music|youtube|apple\s+music)\b")
 
 _PLACE_TYPES = (
     "charging stations",
@@ -47,6 +59,16 @@ _PLACE_TYPES = (
     "parking",
 )
 
+# Longer aliases first so "youtube music" wins over "youtube".
+_PLATFORM_ALIASES: tuple[tuple[str, str], ...] = (
+    ("youtube music", "youtube music"),
+    ("apple music", "apple music"),
+    ("spotify", "spotify"),
+    ("youtube", "youtube"),
+)
+
+_VAGUE_PLAY = re.compile(r"(?i)^(some|any)\b|^(a|the)\s+songs?\b|^songs?\b|^music\b|^something\b")
+
 
 def _clean(value: str) -> str | None:
     value = value.strip().rstrip("?.!,").strip()
@@ -59,6 +81,64 @@ def _clean(value: str) -> str | None:
         value,
     ).strip()
     return value or None
+
+
+def _normalize_platform(raw: str) -> str:
+    lower = raw.strip().lower()
+    for alias, canon in _PLATFORM_ALIASES:
+        if lower == alias or alias in lower:
+            return canon
+    return lower
+
+
+def _play_rest(text: str) -> str | None:
+    m = _PLAY.match(text.strip())
+    if not m:
+        return None
+    return m.group(1).strip()
+
+
+def _strip_music_suffixes(rest: str) -> str:
+    rest = _PLATFORM_ON.sub("", rest)
+    rest = re.sub(r"(?i)\s+(?:by|from)\s+.+$", "", rest)
+    return rest.strip()
+
+
+def _music_track(text: str) -> str | None:
+    """Return a concrete track title, or None for vague play requests."""
+    rest = _play_rest(text)
+    if rest is None:
+        return None
+    if rest.lower().startswith("my favorite"):
+        return None
+    if _VAGUE_PLAY.search(rest):
+        return None
+    title = _strip_music_suffixes(rest)
+    cleaned = _clean(title)
+    if cleaned is None:
+        return None
+    # Bare "song" / "songs" after stripping articles is vague, not a title.
+    if re.fullmatch(r"(?i)songs?", cleaned):
+        return None
+    return cleaned
+
+
+def _music_artist(text: str) -> str | None:
+    m = _BY_ARTIST.search(text)
+    if not m:
+        return None
+    return _clean(m.group(1))
+
+
+def _music_platform(text: str) -> str | None:
+    m = _PLATFORM_ON.search(text)
+    if m:
+        return _normalize_platform(m.group(1))
+    lower = text.lower()
+    for alias, canon in _PLATFORM_ALIASES:
+        if alias in lower:
+            return canon
+    return None
 
 
 def fill_text(text: str, arg: ArgDef, *, name: str = "") -> str | None:
@@ -87,7 +167,19 @@ def fill_text(text: str, arg: ArgDef, *, name: str = "") -> str | None:
             return _clean(m.group(1))
         return None
 
+    if name == "track":
+        return _music_track(text)
+
+    if name == "artist":
+        return _music_artist(text)
+
+    if name == "platform":
+        return _music_platform(text)
+
     if name == "query":
+        # XOR exclusivity: never emit query when a structured track is available.
+        if _music_track(text) is not None:
+            return None
         m = _FIND_NEAR.match(text)
         if m:
             return _clean(m.group(1))

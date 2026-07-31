@@ -22,7 +22,8 @@ will it rain tomorrow in bangalore	rain_forecast	{"location":"bangalore"}
 hey call mom	make_call	{"contact":"mom"}	
 um call neha	make_call	{"contact":"neha"}	
 play some jazz	music_play	{"query":"jazz"}	
-hey can you play bohemian rhapsody	music_play	{"query":"bohemian rhapsody"}	
+hey can you play bohemian rhapsody	music_play	{"track":"bohemian rhapsody"}	
+hey play believer by imagine dragons on spotify	music_play	{"track":"believer","artist":"imagine dragons","platform":"spotify"}	
 pause the music	pause_media	{}	
 resume playback	resume_media	{}	
 skip to the next track	next_track	{}	

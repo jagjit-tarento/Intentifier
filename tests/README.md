@@ -93,6 +93,7 @@ poetry run python -m tests.verify.verify_all
 | Optional spaCy extract (INIT-009) | `test_spacy_extract.py`, `test_config.py`, `test_runtime.py`, `test_pipeline.py` | `verify_extract_bakeoff` | auto SKIP spaCy leg if model missing / `VERIFY_SPACY=0`; regex always runs (INIT-010 W1) |
 | Full-bank extract reliability (INIT-010 W1) | `test_gold_metrics.py`, `test_format_args.py` | `verify_extract_bakeoff` | ASR gold `args_gold_asr.tsv`; false-complete report-only; TUI `(zero-arg)` |
 | INIT-010 W2 bank hygiene | `test_bank_collisions.py`, `test_assistant_eval_*` | `verify_assistant_eval` | thin-list paraphrases; floors ≥90%/≥92%; measured 100%/100% |
+| INIT-010 W3 structured music/call | `test_arg_fillers.py`, `test_extract_args.py`, `test_tool_port.py` | `verify_extract_bakeoff` (optional) | `music_play` track/artist/platform/query xor; make_call gold; FakeToolPort keys |
 
 ## Verify inventory
 

@@ -1,45 +1,53 @@
-# Feasibility report — INIT-INTENTIFIER-010 W2
+# Feasibility report — INIT-INTENTIFIER-010 W3
 
 | Field | Value |
 |-------|-------|
 | Initiative | INIT-INTENTIFIER-010 |
-| Wave | **W2** (intent bank paraphrase / collision hygiene + suite remeasure) |
+| Wave | **W3** (structured schemas + regex patterns + gold — `music_play` + prioritized stub) |
 | Spec | [`docs/specification/product/INIT-INTENTIFIER-010.md`](../product/INIT-INTENTIFIER-010.md) |
 | ADR | [`docs/specification/adr/ADR-009-extract-reliability.md`](../adr/ADR-009-extract-reliability.md) |
+| Contracts | [`03-data-contracts.md`](../product/03-data-contracts.md) §7 (W3 music Planned) |
 | Plan | [`Implementation-Plan-INIT-INTENTIFIER-010.md`](Implementation-Plan-INIT-INTENTIFIER-010.md) |
-| Prior | W0–W1 **Done** (S2 Met @ `bb5f96d`); this review is incremental for W2 |
+| Prior | W0–W2 **Done** (S3 Met @ `0ecf746`); tip record `b4d1fa2`; this review is incremental for W3 |
 | Repo | Intentifier |
 | Date | 2026-07-30 |
 | Branch | `feature/extract-reliability-010` |
 
 ## Summary
 
-**W2 is buildable** on the existing INIT-008 hygiene / `assistant_eval` / `verify_assistant_eval` stack. Work is **data + re-precompute + suite remeasure**, not new classify math. **0 Critical.** Before coding: expand Implementation-Plan Phase W2 and lock (1) which thin/collision leaves are in scope, (2) S3 numeric floors (Spec currently says “lock in W3 plan after baseline” while S3 is a **W2** criterion), (3) whether `assistant_eval.tsv` must grow for thin intents.
+**W3 is buildable** on the existing type-platform extract stack (`fill_by_schema` / `fill_text` / `ArgsResult` / gold TSVs / `FakeToolPort`). Work is **schema + regex fillers + gold + FakeToolPort key asserts**, not classify/route math and not `hybrid` (W4). **0 Critical.** Before coding: expand Implementation-Plan Phase W3 and lock (1) `track`/`query` constraint semantics vs current XOR-exactly-one, (2) what “improve `make_call`” means given `contact` already exists, (3) `platform` as `text` vs `enum` (no enum filler today).
 
-**Findings:** 7 total (0 Critical, 3 Should fix, 2 Verify, 2 Gap)
+**Findings:** 10 total (0 Critical, 4 Should fix, 3 Verify, 3 Gap)
 
 ## Baseline snapshot (F1)
 
 | Area | Current state | Evidence |
 |------|---------------|----------|
 | Unit tests | **303** collected | `pytest --collect-only` |
-| Bank | 63 leaves; **11** with &lt;3 examples | `data/intents.yaml` histogram |
-| Prior hygiene | INIT-008 W2 **Done** — collision-first; suite 100%/100% claimed | as-built L42; INIT-008 S3 |
-| Collision units | `tests/unit/test_bank_collisions.py` (FakeEmbedder) | live |
-| Eval fixture | `tests/fixtures/assistant_eval.tsv` (~48 data rows; thin caps e.g. weather/knowledge=2) | `wc` / capability counts |
-| Live verify | `verify_assistant_eval` floors intent≥90% / cap≥92%; `VERIFY_HF=0` → SKIP | `verify_assistant_eval.py` L17–19, L48–50 |
-| W1 | ASR gold + bake-off **Done** | tip `bb5f96d` |
-| Plan Phase W2 | **Stub only** (“Planned — Bank hygiene”) | Implementation-Plan L22 |
+| Live verify | 15 scripts under `tests/verify/`; aggregator `verify_all` | `tests/README.md` inventory |
+| Branch / tip | `feature/extract-reliability-010` @ `b4d1fa2` (W2 tip record); deliver `0ecf746` | `git` |
+| `music_play` schema | Single required `query: text`; `cara_action: media.play` | `data/arg_schemas.yaml` L104–110 |
+| `make_call` schema | Single required `contact: text`; `cara_action: communication.call` | `data/arg_schemas.yaml` L185–191 |
+| Type fillers | `fill_text` has `query` / `contact` patterns; **no** `track` / `artist` / `platform` | `src/intentifier/args/fillers/text.py` |
+| Enum fill | Schema allows `enum`; `_FILLERS` has **no** `enum` (skipped silently) | `fillers/__init__.py` L11–16, L26–27; `distance.mode` enum unused by platform |
+| Constraints | Only `xor` (exactly one present; else clear group + mark all missing) | `extract._apply_schema_constraints` L138–143; `schema.py` L201–203 |
+| Gold | Clean + ASR music rows expect `{"query":…}`; call expects `{"contact":…}` | `args_gold.tsv` L73–87; `args_gold_asr.tsv` L22–25 |
+| FakeToolPort | Records `(cara_action, args)`; no schema-key validation | `tools/fake.py`; `test_tool_port.py` |
+| Plan Phase W3 | **Stub only** (“Cut Phase W3 plan before music schema coding”) | Implementation-Plan L122–124 |
+| As-built | Structured music/call **Planned** INIT-010 W3 | `implementation-status.md` L146 / L49 |
+| AGENTS / README | Active INIT-010 W3–W6 Planned; W2 feature map row present; no W3 row yet | `AGENTS.md` L20; `tests/README.md` L95 |
 
-## Traceability matrix (W2 / S3)
+## Traceability matrix (W3 / S4)
 
 | Spec ref | Spec claim | Code evidence | Unit | Verify | Status |
 |----------|------------|---------------|------|--------|--------|
-| S3 thin leaves paraphrased | Add examples for thin/collision intents | 11 leaves &lt;3 examples; bank editable | collision FakeEmbedder exists | — | **partial** — target set unlocked |
-| S3 collision hygiene | Continue collision-first edits | `test_bank_collisions.py` | yes | via suite | **exists** — extend for new pairs |
-| S3 assistant_eval floors Met | Floors Met after remeasure | `verify_assistant_eval` 90%/92% | metrics units | HF skip-or-pass | **partial** — Spec defers number lock to “W3 plan” (wording bug) |
-| S3 suite remeasure | Re-run after bank + re-precompute | `scripts/precompute_intent_embeddings.py` + artifacts | — | `VERIFY_HF=1 verify_assistant_eval` | **gap** until W2 runs |
-| OOS W2 | No hybrid / music schema / ask-merge | — | — | — | **aligned** |
+| S4 `music_play` structured | Add `track` (req unless `query`), optional `artist`/`platform`; keep `query` fallback | Schema still `query`-only | gold + filler units | bake-off optional | **gap** |
+| S4 regex-first fill | Patterns for structured music utterances | `_PLAY` fills whole blob into `query` only | `test_arg_fillers` / `test_extract_args` | — | **partial** — need new name branches |
+| S4 gold | Clean (+ ASR if wave includes) rows for structured fills | query-only music gold | extract gold suite | bake-off uses both | **gap** until rewritten/extended |
+| S4 ≥1 other stub | Default `make_call` improved | `contact` already required + `_CALL` regex | exists | — | **partial** — improvement bar unlocked |
+| S4 FakeToolPort keys | Assert structured keys on invoke | Fake records args; no music key assert | extend `test_tool_port` / route pipeline | n/a for Fake | **gap** |
+| Contracts §7 | Exact required/XOR group locked in W3 **plan** before code | Contracts L411 Planned; plan stub | — | — | **drift** — unlocked |
+| OOS W3 | No `hybrid`, validators, ask-merge, default flip | Spec W4–W6 | — | — | **aligned** |
 
 ## Findings by severity
 
@@ -53,80 +61,85 @@
 
 | ID | Check | Finding | Evidence |
 |----|-------|---------|----------|
-| SF1 | F6 / F11 | **No Phase W2 TASK/FILE/TEST** in Implementation-Plan — only wave stub. Cut Phase W2 before code. | Plan L16–22; playbook “expand before coding” |
-| SF2 | F10 | **S3 floor lock wording conflicts with wave.** Spec S3: “assistant_eval capability floors Met (**lock numbers in W3 plan after baseline**)” but S3 is **W2**. Recommend: lock floors in **W2 plan** (default keep INIT-008 **90% / 92%**, or remeasure tip then lock Δ). Do not wait for W3. | INIT-010 L102; INIT-008 S3 floors; `verify_assistant_eval.py` L17–19 |
-| SF3 | F10 | **Thin/collision scope unlocked.** 11 leaves with &lt;3 examples; assistant_eval under-covers weather/knowledge/profile. Without a closed list, “thin/collision paraphrased” is unbounded. | thin list from bank; `assistant_eval` capability histogram |
+| SF1 | F6 / F11 | **No Phase W3 TASK/FILE/TEST** in Implementation-Plan — only stub. Cut Phase W3 before schema coding. | Plan L122–124; Spec S4 L103 |
+| SF2 | F10 | **`track` unless `query` ≠ current XOR.** Spec: track required unless query filled (at-least-one / prefer structured). Runtime XOR: if `len(present) != 1`, **clears all** group members and marks **every** name missing — so filling both `track` and `query` fails completeness. Plan must lock: (A) `xor: [track, query]` + filler exclusivity (never emit both), or (B) new constraint (`require_one_of` / soft OR), or (C) both optional + custom completeness (not supported today). | INIT-010 L61; `extract.py` L138–143; contracts L411 |
+| SF3 | F10 | **`make_call` improvement undefined.** Schema already has required `contact`; gold/ASR already score contact fills. S4 “≥1 other high-value stub improved (default: `make_call`)” needs a closed Done bar (e.g. phone-digit pattern + gold rows; `contact`/`number` split; stronger “call my brother” → still contact string). | Spec L62, L103; `arg_schemas.yaml` L185–191; `args_gold.tsv` L75, L87 |
+| SF4 | F2 / F10 | **Contracts defer exact constraint group to W3 plan** — still unlocked. Spec Locked Decisions name fields; contracts say “Exact required/XOR group locked in W3 implementation plan before code.” | contracts §7 L411; Spec L61 |
 
 ### Verify
 
 | ID | Check | Finding | Evidence |
 |----|-------|---------|----------|
-| V1 | F8 | S3 **Met** for live floors requires `VERIFY_HF=1` + fresh artifacts after bank edit. `VERIFY_HF=0` SKIP must remain allowed for default `verify_all` / CI Done bar — document that S3 live Met is eng gate, not `VERIFY_HF=0`. | Spec Testing L145–146; `verify_assistant_eval` SKIP path |
-| V2 | F2 | Re-precompute is mandatory after `intents.yaml` example edits (hash/artifacts). Miss → classify refuse or stale centroids. | `classify` intents_hash; INIT-008 W2 pattern |
+| V1 | F4 | **Filler surface gap:** new arg names `track`/`artist`/`platform` need `fill_text` (or dedicated) regex; if `platform` is `enum`, need an **enum filler** (today skipped) or keep `text` + closed alias list in filler. | `fillers/__init__.py` L11–27; bank examples already use Spotify / YouTube Music (`intents.yaml` L106–116) |
+| V2 | F3 / F8 | **S4 Done bar is unit-heavy.** No dedicated live verify required by Spec beyond gate `make check`/`make test`; FakeToolPort asserts are units. Optional: extend `args_gold` / ASR so `verify_extract_bakeoff` still green. `VERIFY_HF=0` / `VERIFY_SPACY=0` must stay non-blocking. | Spec Testing L144–146; `tests/README.md` bake-off row |
+| V3 | F7 | **Overlap risk low** if structured music asserts stay in `test_extract_args` / `test_arg_fillers` / `test_tool_port` and live bake-off only reports aggregate metrics (no duplicate per-utterance asserts). | overlap policy in `tests/README.md` |
 
 ### Gap
 
 | ID | Check | Finding | Evidence |
 |----|-------|---------|----------|
-| G1 | F5 | As-built “Full-bank intent hygiene **Done**” is INIT-008; INIT-010 W2 incremental not yet a capability row. Add W2 row when coding. | as-built L42 vs INIT-010 Planned L48 |
-| G2 | F4 | Likely units: extend `test_bank_collisions` for new pairs; optional FakeEmbedder suite smoke; **not** re-assert cosine formula in TUI verify. | tests/README overlap policy |
+| G1 | F5 | As-built already lists structured music/call **Planned**; flip to Done + verification matrix row when W3 lands. | as-built L146, L90 |
+| G2 | F9 | Cara live HTTP optional; `media.play` arg key set will change from `{query}` to structured keys — document in contracts/as-built; FakeToolPort does not enforce Cara. | Spec L66; `FakeToolPort.invoke` |
+| G3 | F6 | `tests/README.md` / Spec revision table lack W3 feature-map row until wave ships. | README L94–95; Spec Revision L158 |
 
 ## Impact surface
 
 | Wave / area | Likely files/modules | Test touch |
 |-------------|----------------------|------------|
-| Bank examples | `data/intents.yaml` | collision units; suite |
-| Eval fixture (if expanded) | `tests/fixtures/assistant_eval.tsv` | `test_assistant_eval_*` |
-| Artifacts | `artifacts/` (gitignored) via precompute script | live verify |
-| Verify | `tests/verify/verify_assistant_eval.py` (floors if changed) | `VERIFY_HF=1` |
-| Docs | as-built, plan Phase W2, tests README, maybe Spec S3 wording | — |
-| Out of W2 | `hybrid`, music schema, validators, ask-merge, ASR gold changes | W3–W5 |
+| Schema | `data/arg_schemas.yaml` (+ draft sync if used) | `test_arg_schema.py` |
+| Constraints (if new OR) | `src/intentifier/args/schema.py`, `extract.py`, repair path | constraint units |
+| Fillers | `src/intentifier/args/fillers/text.py` (± enum filler) | `test_arg_fillers.py` |
+| Gold | `tests/fixtures/args_gold.tsv`, `args_gold_asr.tsv` | `test_extract_args.py` |
+| Tool asserts | `tests/unit/test_tool_port.py` (± pipeline) | FakeToolPort key asserts |
+| Cascade units | pipeline / llm / format_args / route floors / batch_summary expecting `query` | grep `music_play` + `query` |
+| Docs | Spec S4 Met, contracts §7 live, as-built, plan Phase W3, README | — |
+| Out of W3 | `hybrid`, validators, ask-merge, default engine flip | W4–W6 |
 
 ## Risks & assumptions
 
 | ID | Risk / assumption | Mitigation |
 |----|-------------------|------------|
-| A1 | Adding paraphrases creates new collisions | Collision-first review; suite before Done |
-| A2 | Live floors regress vs INIT-008 100%/100% | Keep 90/92 floors; report measured %; don’t invent higher floors without baseline |
-| A3 | Spec “lock in W3” delays W2 Done | Amend Spec or lock in W2 plan (SF2) |
-| A4 | Thin list expands forever | Cap W2 to listed 11 + known collision pairs from INIT-008 |
+| A1 | Naïve XOR + dual fill → empty args on “play X by Y” if query still fills | Prefer structured fill; suppress `query` when `track` present (lock in plan) |
+| A2 | Broad `_PLAY` regex regresses vague “play some jazz” / podcast collisions | Intent-scoped glue or ordered patterns; gold for both structured + vague |
+| A3 | `make_call` “improved” becomes unbounded phone/NER work | Cap W3 to named Done bar (recommend: digit + “call &lt;name&gt;” gold only; no schema split unless PM chooses) |
+| A4 | Cascade unit failures on `missing_required=("query",)` / `{"query":"song"}` | Budget update list; keep FakeEmbedder pipeline probes intentional |
+| A5 | Enum platform without filler → always missing optional (OK) or never filled (product miss) | Prefer `text` + alias normalize, or add enum filler in W3 |
 
 ## Recommended spec / plan edits
 
-- Expand **Phase W2** Implementation-Plan: REQ/TASK/FILE/TEST + Done checklist.
-- Fix S3 text: lock floors in **W2** plan (propose keep **intent ≥90% / capability ≥92%** unless baseline says otherwise).
-- Publish W2 target leaf list (thin &lt;3 + any new collision probes).
-- Note re-precompute + `VERIFY_HF=1 verify_assistant_eval` as S3 live gate.
+- Expand **Phase W3** Implementation-Plan: REQ/TASK/FILE/TEST + locked constraint table + Done checklist.
+- Lock music constraint: recommend **`xor: [track, query]`** with filler rule **if track matched → do not set query**; `artist`/`platform` optional outside XOR.
+- Lock `make_call` Done bar (recommend: **no schema split**; add ≥2 gold rows for digit dial + name; optional `_CALL`/`dial` pattern tighten).
+- Lock `platform` type: recommend **`text`** with filler aliases (`spotify`, `youtube music`, …); defer enum filler unless needed.
+- After lock: update contracts §7 W3 line from Planned → normative field list; as-built on wave Done.
 
 ## PM questions
 
 ### Blocking
 
-1. **S3 floors for W2 Done:** Keep INIT-008 **90% / 92%**, require measured post-hygiene report only, or raise floors (e.g. toward prior 100%/100%)? (Recommend: **keep 90/92**, report measured.)
-2. **Thin-leaf scope:** Is W2 Done = all **11** leaves with &lt;3 examples get ≥3 paraphrases, or a smaller priority set (name it)?
-3. **Eval fixture:** Must `assistant_eval.tsv` add rows for those thin intents this wave, or bank-only + existing suite remeasure?
+1. **Music constraint:** Prefer (A) `xor [track, query]` + exclusive fill, (B) new `require_one_of` / OR constraint in schema loader, or (C) other? (Recommend: **A** — no schema-engine change.)
+2. **`make_call` S4 bar:** Schema already has `contact`. Is W3 Done = (i) stronger regex + gold only, (ii) split `contact` vs `phone_number`, or (iii) pick a different stub (`play_podcast` / `live_data`)? (Recommend: **i**.)
+3. **`platform` typing:** `text` with alias normalize, or `enum` with closed values (requires new filler)? (Recommend: **text**.)
 
 ### Defer
 
-1. Amend Spec L102 “lock in W3 plan” → “lock in W2 plan” in a docs nit, or leave and lock only in Implementation-Plan?
-2. Collision pairs beyond INIT-008 volume/settings / vehicle/flight / fruit→oos — any new pairs from demos?
-3. Is FakeEmbedder-only Met acceptable if HF verify SKIP, or is `VERIFY_HF=1` mandatory for S3 Met?
+1. Include podcast / live_data schema splits in W3, or strictly music + make_call only?
+2. Update `assistant_eval.tsv` `args_json` for music/call rows this wave, or leave `{}` (classify-only) until extract suite waves?
+3. Must ASR gold gain structured music rows in W3, or clean gold only + keep existing ASR `query` rows as vague fallback?
 
 ## Check summary
 
 | Check | Status | Findings |
 |-------|--------|----------|
-| F1 Baseline | PASS | 303 units; bank thin=11; eval + verify exist |
-| F2 Spec → service | PASS | intents.yaml + classify + precompute; no new engine |
-| F3 Spec → verify | PASS | `verify_assistant_eval` mapped; HF gate noted (V1) |
-| F4 Spec → unit | PASS | collision + assistant_eval units; extend (G2) |
-| F5 As-built drift | PASS | W2 not falsely Done; INIT-008 row distinct (G1) |
-| F6 Docs drift | FAIL | Phase W2 missing (SF1); S3 lock wording (SF2) |
-| F7 Overlap | PASS | FakeEmbedder units vs HF verify established |
-| F8 CI vs live | PASS | VERIFY_HF=0 SKIP; S3 live needs HF (V1) |
-| F9 Cross-service | SKIPPED | Local TUI only |
-| F10 Assumptions | FAIL | Thin scope + floors unlocked (SF2, SF3) |
-| F11 Effort drivers | PASS | Bank authoring + precompute + suite; not hybrid |
-| F12 PM questions | PASS | Blocking Q1–Q3 |
-
-**Merge recommendation (W2 implementation):** Proceed after Phase W2 plan expansion + PM answers to Blocking 1–3. No architecture ADR change required (ADR-009 already allows hygiene).
+| F1 Baseline | PASS | 303 units; schemas query/contact; plan stub; tip `b4d1fa2` |
+| F2 Spec → service | FAIL | music structured fields + fillers absent; constraint semantics mismatch |
+| F3 Spec → verify | PASS | S4 unit/FakeToolPort; bake-off optional; no missing named script |
+| F4 Spec → unit | FAIL | need filler/gold/tool units; enum gap if chosen |
+| F5 As-built drift | PASS | Planned row accurate; Done after wave |
+| F6 Docs drift | FAIL | Phase W3 plan stub; README W3 row pending |
+| F7 Overlap risk | PASS | keep asserts in unit; bake-off aggregate |
+| F8 CI vs live | PASS | gate = check+test; HF/spaCy skip preserved |
+| F9 Cross-service | PASS | Cara optional; document key change |
+| F10 Assumptions | FAIL | constraint / make_call / platform unlocked |
+| F11 Effort drivers | PASS | schema+regex+gold+cascade units; optional constraint engine |
+| F12 PM questions | PASS | 3 blocking + 3 defer |

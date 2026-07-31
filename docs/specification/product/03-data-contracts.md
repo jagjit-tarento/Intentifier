@@ -408,7 +408,7 @@ INIT-006: ~20 rows per slice intent. INIT-007 S2: expanded gold must all pass un
 
 Clean gold remains the CI regress suite. ASR gold is additional; do not replace clean rows. Library helpers: `intentifier.args.gold_metrics.is_exact` / `is_false_complete`.
 
-**INIT-010 W3 — `music_play` structured args (Planned):** extend beyond single `query` — at minimum `track`, optional `artist`, optional `platform`, with `query` retained as vague-request fallback. Exact required/XOR group locked in W3 implementation plan before code. `make_call` contact structuring follows same wave priority.
+**INIT-010 W3 — `music_play` structured args (live):** `track` / `artist` / `platform` / `query` (all `text`); `artist` and `platform` optional; completeness via **`xor: [track, query]`** (exactly one). Filler exclusivity: if a concrete track is matched, `query` is not set. Vague play requests (`some`/`any`/bare `song`) fill `query` only. `platform` is free-text with alias normalize (`spotify`, `youtube music`, …). `make_call` remains single required `contact: text` with expanded dial/`call` patterns + gold (digit + name).
 
 **TUI display (INIT-010 W1 live):** `format_args_display(result, schema=…)` — zero-arg schemas show `args: (zero-arg)`; otherwise empty fills show `args: (none)` (with `missing_required` as applicable).
 

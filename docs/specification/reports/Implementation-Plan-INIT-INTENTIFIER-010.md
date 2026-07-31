@@ -1,10 +1,10 @@
 ---
-goal: INIT-INTENTIFIER-010 — W2 bank hygiene + suite remeasure
+goal: INIT-INTENTIFIER-010 — W3 structured music / make_call schemas
 initiative: INIT-INTENTIFIER-010
 status: Accepted
 date_created: 2026-07-30
 updated: 2026-07-30
-active_wave: W3
+active_wave: W4
 source_spec: docs/specification/product/INIT-INTENTIFIER-010.md
 feasibility_report: docs/specification/reports/Feasibility-Report-INIT-INTENTIFIER-010.md
 adr: docs/specification/adr/ADR-009-extract-reliability.md
@@ -13,36 +13,65 @@ adr: docs/specification/adr/ADR-009-extract-reliability.md
 # Implementation plan — INIT-INTENTIFIER-010
 
 **Branch:** `feature/extract-reliability-010`  
-**Active slice:** **W3** next (structured music / make_call). W2 S3 Met.
+**Active slice:** **W4** next (validators + `hybrid`). W3 S4 Met.
 
 | Wave | Status | Tip / note |
 |------|--------|------------|
 | W0 | **Done** | Spec + ADR-009 @ `5a9bd59` |
 | W1 | **Done** | ASR gold + false-complete + TUI `(zero-arg)`; S2 Met @ `bb5f96d` |
 | W2 | **Done** | Thin-list hygiene + assistant_eval 100%/100%; S3 Met @ `0ecf746` |
-| W3 | **Planned** | Structured music / make_call |
+| W3 | **Done** | Structured music / make_call; S4 Met — tip pending commit |
 | W4 | **Planned** | Validators + `hybrid` |
 | W5 | **Planned** | Ask-merge |
 | W6 | **Planned** | Full-bank acceptance + Pi bake-off + close |
 
 ---
 
-## W2 locked decisions (feasibility SF1–SF3 — applied)
+## W3 locked decisions (feasibility SF1–SF4 / blocking Q1–Q3 — applied)
 
 PM blocking questions unanswered at plan time; **recommended defaults locked** (override only via Spec/plan amend):
 
 | Topic | Lock |
 |-------|------|
 | Branch | `feature/extract-reliability-010` |
-| Classify math | Unchanged (ADR-002/004); no soft re-rank |
-| Thin-leaf scope | All **11** leaves with &lt;3 examples → each ends W2 with **≥3** distinct spoken-style examples |
-| Thin list (closed) | `traffic`, `on_route_places`, `location_reminder`, `past_weather`, `uv_index`, `weather_alerts`, `save_language`, `delete_user_data`, `vehicle_command`, `trivia`, `user_manual` |
-| Collision | Keep INIT-008 regression pairs green (volume≠audio settings; vehicle_status≠flight; fruit/shopping→`out_of_scope`); add FakeEmbedder case only if a new near-miss appears while authoring |
-| S3 floors | Keep INIT-008: intent top-1 **≥90%**, capability top-1 **≥92%** on `assistant_eval` after hygiene + re-precompute. Report measured % (do not invent higher floors). Spec “lock in W3 plan” wording treated as **W2 plan lock** |
-| Eval fixture | **Expand** `tests/fixtures/assistant_eval.tsv` with **≥1 row per thin-list intent** (capability/intent gold); keep existing regression anchors |
-| Live S3 Met | Eng gate: `VERIFY_HF=1` + re-precompute + `verify_assistant_eval` PASS. Default CI: `VERIFY_HF=0` SKIP still allowed for `verify_all` |
-| Artifacts | Re-run `scripts/precompute_intent_embeddings.py` after bank edits before live verify |
-| Out of W2 | `hybrid`, music structured schema, validators, ask-merge, ASR gold changes, default engine flip |
+| Engine | Keep default `EXTRACT_ENGINE=regex`; **no** `hybrid` / validators / ask-merge (W4–W5) |
+| Classify | Unchanged; no bank paraphrase required for W3 |
+| `music_play` fields | `track` (text), `artist` (text, optional), `platform` (text, optional), `query` (text, vague fallback) |
+| Constraint | **`xor: [track, query]`** — exactly one of track/query must be present for complete (existing XOR engine; no new constraint type) |
+| Filler exclusivity | If structured patterns match a **track**, **do not** also set `query`. Vague “play some jazz” / genre-only → `query` only (no track) |
+| `platform` typing | **`text`** + alias normalize in filler (`spotify`, `youtube music`, `youtube`, `apple music`, …). **No** enum filler this wave |
+| `artist` | Optional; fill from `by <artist>` / `from <artist>` when present alongside track or query |
+| `make_call` Done bar | **No schema split.** Keep single required `contact: text`. Improve = tighten dial/`call` patterns as needed + **≥2 new clean-gold rows** (digit dial + name/relationship) beyond existing Mom/Neha |
+| Gold scope | **Clean** `args_gold.tsv`: add structured music rows (≥3) + keep ≥1 vague `query` row; update existing music gold if schema changes completeness. **ASR:** keep existing vague `query` / contact rows; add **≥1** structured music ASR row (defer Q3 → include minimal ASR) |
+| FakeToolPort | Unit assert: `invoke("media.play", …)` records structured keys (`track` and/or `query`, optional `artist`/`platform`); `communication.call` records `contact` |
+| Cascade units | Update pipeline / llm / format_args / route floors / batch probes that hard-code `query`-only music expectations so `make test` stays green |
+| `assistant_eval` | **Leave** music/call `args_json` as `{}` this wave (classify-only; defer extract columns) |
+| Docs | Contracts §7 W3 normative field list; Spec S4 Met; as-built Done; README feature map; plan tip |
+| Out of W3 | podcast/live_data schema splits; enum filler; Cara HTTP; `hybrid`; validators; ask-merge; default engine flip |
+
+### Normative `music_play` schema (contracts §7 lock)
+
+```yaml
+music_play:
+  cara_action: media.play
+  args:
+    track:
+      type: text
+      required: false   # completeness via xor with query
+    artist:
+      type: text
+      required: false
+    platform:
+      type: text
+      required: false
+    query:
+      type: text
+      required: false   # completeness via xor with track
+  constraints:
+    - xor:
+        - track
+        - query
+```
 
 ---
 
@@ -52,13 +81,14 @@ PM blocking questions unanswered at plan time; **recommended defaults locked** (
 |----|---------------|---------|-----------------|
 | REQ-W0-01 | S1 | Spec + ADR-009 | Done |
 | REQ-W1-01…06 | S2 | ASR gold / false-complete / TUI | Done @ `bb5f96d` |
-| REQ-W2-01 | S3 | Thin-list leaves ≥3 examples each | SF3 → locked |
-| REQ-W2-02 | S3 | Collision regressions remain green | INIT-008 / SF3 |
-| REQ-W2-03 | S3 | `assistant_eval` expanded for thin list | Blocking Q3 → expand |
-| REQ-W2-04 | S3 | Floors ≥90% / ≥92% after remeasure | SF2 → locked |
-| REQ-W2-05 | Testing | Re-precompute; `VERIFY_HF=0` SKIP preserved | V1, V2 |
-| REQ-W2-06 | Traceability | As-built + README + Spec S3 Met + plan tip | G1 |
-| REQ-W3+ | S4–S7 | Later waves | Out of this phase |
+| REQ-W2-01…06 | S3 | Bank hygiene + floors | Done @ `0ecf746` |
+| REQ-W3-01 | S4 | `music_play` structured schema + contracts lock | SF2, SF4 → locked |
+| REQ-W3-02 | S4 | Regex-first fillers for track/artist/platform/query exclusivity | V1, A1 |
+| REQ-W3-03 | S4 | Clean (+ minimal ASR) gold for structured + vague music | V2; defer Q3 → minimal ASR |
+| REQ-W3-04 | S4 | `make_call` improve: patterns as needed + ≥2 new gold rows | SF3 → locked (i) |
+| REQ-W3-05 | S4 | FakeToolPort unit asserts structured keys | S4 |
+| REQ-W3-06 | Testing | Cascade unit updates; `make check`/`make test` green; bake-off still PASS if run | V2, A4 |
+| REQ-W3-07 | Traceability | Spec S4 Met; contracts §7; as-built; README; plan tip | G1, G3 |
 
 ---
 
@@ -78,50 +108,44 @@ PM blocking questions unanswered at plan time; **recommended defaults locked** (
 
 ### Phase W2 — Bank hygiene + suite remeasure — **Done**
 
-**GOAL-W2:** Met S3 — thin leaves paraphrased; collision anchors green; assistant_eval floors Met (90%/92%) after re-precompute.
+| Task | Done when |
+|------|-----------|
+| TASK-W2-01…07 | Met @ `0ecf746`; [Bank-Hygiene-INIT-INTENTIFIER-010-W2.md](Bank-Hygiene-INIT-INTENTIFIER-010-W2.md) |
+
+### Phase W3 — Structured music / make_call — **Done**
+
+**GOAL-W3:** Met S4 — `music_play` structured + regex-first fill + gold; `make_call` improved per lock; FakeToolPort asserts keys.
 
 | Task | Description | Done when | Branch |
 |------|-------------|-----------|--------|
-| TASK-W2-01…07 | Bank + eval + precompute + floors + docs + gate | **Met** — intent/cap **100%/100%**; [Bank-Hygiene-INIT-INTENTIFIER-010-W2.md](Bank-Hygiene-INIT-INTENTIFIER-010-W2.md) | `feature/extract-reliability-010` |
+| TASK-W3-01…08 | Schema + fillers + gold + FakeToolPort + cascade + docs + gate | **Met** — S4; `make check` + 313 units | `feature/extract-reliability-010` |
 
-**S3 Done checklist**
+**S4 Done checklist**
 
-- [x] All 11 thin-list leaves have ≥3 examples
-- [x] Collision unit anchors green (`make test`)
-- [x] `assistant_eval.tsv` covers each thin-list intent
-- [x] Artifacts re-precomputed
-- [x] `VERIFY_HF=1 verify_assistant_eval` PASS (100%/100%)
-- [x] Spec S3 Met + as-built + README + plan tip
+- [x] `music_play` schema matches normative YAML (xor track/query)
+- [x] Fillers: structured utterance → track (+ optional artist/platform), no dual query; vague → query
+- [x] Clean gold: ≥3 structured music + ≥1 vague; ≥2 new make_call rows
+- [x] ASR: ≥1 structured music row
+- [x] FakeToolPort (unit) asserts structured `media.play` keys
+- [x] Cascade units green
+- [x] Spec S4 Met + contracts §7 + as-built + README
 - [x] `make check && make test` green
 
-#### Files (W2)
+#### Files (W3)
 
 | ID | Path | Action |
 |----|------|--------|
-| FILE-W2-01 | `data/intents.yaml` | edit — paraphrases for thin list |
-| FILE-W2-02 | `tests/fixtures/assistant_eval.tsv` | edit — +rows for thin intents |
-| FILE-W2-03 | `tests/unit/test_bank_collisions.py` | edit only if new collision pair |
-| FILE-W2-04 | `tests/unit/test_assistant_eval_suite.py` | edit if header/size asserts need bump |
-| FILE-W2-05 | `artifacts/` (gitignored) | regenerate via precompute script |
-| FILE-W2-06 | `docs/specification/product/INIT-INTENTIFIER-010.md` | edit — S3 Met; optional L102 wording |
-| FILE-W2-07 | `docs/specification/as-built/implementation-status.md` | edit — INIT-010 W2 hygiene row |
-| FILE-W2-08 | `tests/README.md` | edit — W2 feature map |
-| FILE-W2-09 | `docs/specification/reports/Implementation-Plan-INIT-INTENTIFIER-010.md` | edit — tip SHA |
-| FILE-W2-10 | `docs/specification/reports/Bank-Hygiene-INIT-INTENTIFIER-010-W2.md` (optional) | create — measured intent/cap % |
+| FILE-W3-01…15 | (see prior plan revision) | **Done** |
 
-#### Tests (W2)
+#### Tests (W3)
 
 | ID | Layer | Command | Proves |
 |----|-------|---------|--------|
-| TEST-W2-U1 | unit | `poetry run pytest tests/unit/test_bank_collisions.py tests/unit/test_assistant_eval_suite.py -q` | collisions + suite load |
-| TEST-W2-U2 | unit | `make test` | full regress; no HF required |
-| TEST-W2-V1 | live | Re-precompute then `VERIFY_HF=1 poetry run python -m tests.verify.verify_assistant_eval` | floors ≥90%/≥92% |
-| TEST-W2-V2 | live | `VERIFY_HF=0 poetry run python -m tests.verify.verify_all` | SKIP paths ok; exit 0 |
-| TEST-W2-G | gate | `make check && make test` | W2 Done bar (CI) |
+| TEST-W3-U* / G | unit / gate | `make check && make test` | **Met** — 313 passed |
 
-### Phase W3+ — stubs
+### Phase W4+ — stubs
 
-Do **not** implement until W2 tip recorded. Cut Phase W3 plan before music schema coding.
+Do **not** implement until W3 tip recorded. Cut Phase W4 plan before validators/`hybrid` coding.
 
 ---
 
@@ -129,10 +153,10 @@ Do **not** implement until W2 tip recorded. Cut Phase W3 plan before music schem
 
 | ID | Dependency | Blocks |
 |----|------------|--------|
-| DEP-W2-01 | W1 Done @ `bb5f96d` | W2 start |
-| DEP-W2-02 | Existing `assistant_eval` + `verify_assistant_eval` + collision units | W2 tasks |
-| DEP-W2-03 | HF model + artifacts for live S3 | TASK-W2-05 |
-| DEP-W2-04 | W2 Done | W3 structured schemas |
+| DEP-W3-01 | W2 Done @ `0ecf746` | W3 start |
+| DEP-W3-02 | Type platform (`fill_by_schema`, xor engine) | TASK-W3-01…02 |
+| DEP-W3-03 | Existing gold + FakeToolPort | TASK-W3-03…05 |
+| DEP-W3-04 | W3 Done | W4 validators + `hybrid` |
 
 ---
 
@@ -140,20 +164,23 @@ Do **not** implement until W2 tip recorded. Cut Phase W3 plan before music schem
 
 | ID | Risk | Mitigation |
 |----|------|------------|
-| RISK-W2-01 | New paraphrases create collisions | Collision-first review; suite before Done |
-| RISK-W2-02 | Live floors regress vs historical 100% | Floors stay 90/92; report measured |
-| RISK-W2-03 | Skip re-precompute → hash refuse / stale centroids | TASK-W2-04 mandatory before V1 |
-| RISK-W2-04 | Example-only duplicates don’t help embed | Require distinct paraphrases in review |
+| RISK-W3-01 | Dual fill track+query → XOR wipe | Exclusive filler rule (TASK-W3-02); unit cases for both structured and vague |
+| RISK-W3-02 | Broad play regex steals podcast / favorite-song | Prefer track patterns before blob query; gold for play_favorite / podcast unchanged |
+| RISK-W3-03 | Cascade unit churn | Grep `music_play` / `missing_required=("query"` before Done |
+| RISK-W3-04 | make_call scope creep | Cap to lock: no contact/phone split; ≥2 gold rows sufficient |
 
 ---
 
-## 5. Out of scope (W2)
+## 5. Out of scope (W3)
 
-- `EXTRACT_ENGINE=hybrid` / spaCy order (W4)
-- Structured `music_play` / `make_call` schema (W3)
-- Validators / ask-merge (W4–W5)
-- Changing MiniLM / classify math
-- Requiring HF for default `make test` / `VERIFY_HF=0 verify_all`
+- `EXTRACT_ENGINE=hybrid` / spaCy-on-miss (W4)
+- Validators / unused_spans policy (W4)
+- Ask-merge (W5)
+- podcast / live_data structured splits
+- Enum filler / `platform` as enum
+- Changing MiniLM / classify / bank paraphrases
+- Requiring HF or spaCy for Done
+- Live Cara HTTP key enforcement
 
 ---
 
@@ -161,15 +188,15 @@ Do **not** implement until W2 tip recorded. Cut Phase W3 plan before music schem
 
 | Check | Status |
 |-------|--------|
-| P1 Every wave/section ≥1 REQ | PASS — W0–W2 REQs |
-| P2 Every REQ ≥1 TASK | PASS — REQ-W2-01…06 → TASK-W2-01…07 |
-| P3 Every TASK has FILE paths | PASS — FILE-W2-01…10 |
+| P1 Every wave/section ≥1 REQ | PASS — W0–W3 REQs |
+| P2 Every REQ ≥1 TASK | PASS — REQ-W3-01…07 → TASK-W3-01…08 |
+| P3 Every TASK has FILE paths | PASS — FILE-W3-01…15 |
 | P4 Every TASK has done when | PASS |
-| P5 Test TASKs name commands | PASS — TEST-W2-* |
-| P6 No scope beyond Spec | PASS — S3 only |
-| P7 Feasibility blockers | PASS — locked defaults (SF1–SF3 / V1–V2) |
+| P5 Test TASKs name commands | PASS — TEST-W3-* |
+| P6 No scope beyond Spec | PASS — S4 only |
+| P7 Feasibility blockers | PASS — locked defaults (A / i / text; SF1–SF4) |
 | P8 Wave order / deps | PASS — DEP table |
-| P9 As-built / README in PR | PASS — TASK-W2-06 |
-| P10 Self-contained | PASS — thin list + floors + commands |
+| P9 As-built / README in PR | PASS — TASK-W3-07 |
+| P10 Self-contained | PASS — normative schema + locks + commands |
 
-**Next:** Implement W3 on `feature/extract-reliability-010` (structured `music_play` / `make_call`); do not start until S3 Met (Done).
+**Next:** `/pre-implement` then implement W4 on `feature/extract-reliability-010` (validators + `hybrid`); do not start until S4 Met tip recorded.

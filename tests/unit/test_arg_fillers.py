@@ -46,6 +46,10 @@ def test_fill_text_contact() -> None:
     assert fill_text("Call Neha", _arg("text"), name="contact") == "Neha"
 
 
+def test_fill_text_contact_digit() -> None:
+    assert fill_text("Call 9876543210", _arg("text"), name="contact") == "9876543210"
+
+
 def test_fill_text_place_type_charging() -> None:
     assert (
         fill_text("Find charging stations near me", _arg("text"), name="place_type")
@@ -55,6 +59,20 @@ def test_fill_text_place_type_charging() -> None:
 
 def test_fill_text_query_tesla() -> None:
     assert fill_text("Find Tesla nearby", _arg("text"), name="query") == "Tesla"
+
+
+def test_fill_text_music_structured() -> None:
+    text = "Play Believer by Imagine Dragons on Spotify"
+    assert fill_text(text, _arg("text"), name="track") == "Believer"
+    assert fill_text(text, _arg("text"), name="artist") == "Imagine Dragons"
+    assert fill_text(text, _arg("text"), name="platform") == "spotify"
+    assert fill_text(text, _arg("text"), name="query") is None
+
+
+def test_fill_text_music_vague_query() -> None:
+    text = "Play some jazz"
+    assert fill_text(text, _arg("text"), name="track") is None
+    assert fill_text(text, _arg("text"), name="query") == "jazz"
 
 
 def test_fill_clock_tomorrow() -> None:
