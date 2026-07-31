@@ -95,6 +95,7 @@ poetry run python -m tests.verify.verify_all
 | INIT-010 W2 bank hygiene | `test_bank_collisions.py`, `test_assistant_eval_*` | `verify_assistant_eval` | thin-list paraphrases; floors ≥90%/≥92%; measured 100%/100% |
 | INIT-010 W3 structured music/call | `test_arg_fillers.py`, `test_extract_args.py`, `test_tool_port.py` | `verify_extract_bakeoff` (optional) | `music_play` track/artist/platform/query xor; make_call gold; FakeToolPort keys |
 | INIT-010 W4 hybrid + validators | `test_hybrid_extract.py`, `test_arg_validators.py`, `test_config.py`, `test_runtime.py` | `verify_extract_bakeoff` (optional; no hybrid leg required) | `EXTRACT_ENGINE=hybrid` regex-first; enum clear; default `regex`; unused_spans empty |
+| INIT-010 W5 ask-merge | `test_ask_merge.py`, `test_tui_type.py` | — | Type sticky merge C, 1 follow-up, clarify/stop; Select deferred |
 
 ## Verify inventory
 

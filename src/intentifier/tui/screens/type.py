@@ -1,6 +1,8 @@
-"""Type-probe classify screen (INIT-INTENTIFIER-002 W2 / INIT-007 W5)."""
+"""Type-probe classify screen (INIT-INTENTIFIER-002 W2 / INIT-007 W5 / INIT-010 W5)."""
 
 from __future__ import annotations
+
+from dataclasses import dataclass
 
 from textual import on, work
 from textual.app import ComposeResult
@@ -12,20 +14,33 @@ from textual.widgets import Button, Footer, Header, Input, Static
 from intentifier.args import ArgSchemaError, load_arg_schemas
 from intentifier.classify import ClassifyError
 from intentifier.config import ConfigError, Settings
-from intentifier.pipeline import classify_and_log
-from intentifier.route import RouteDecision
+from intentifier.pipeline import classify_and_log, continue_ask_merge_and_log
+from intentifier.route import ROUTE_ASK, RouteDecision
 from intentifier.tui.format_args import format_args_display
 from intentifier.tui.format_latency import format_latency_ms
 from intentifier.tui.format_route import format_route_display
 
 
+@dataclass
+class _AskPending:
+    original_utterance: str
+    decision: RouteDecision
+
+
 class TypeScreen(Screen[None]):
-    """Type a probe string, classify, show result, append runs.tsv."""
+    """Type a probe string, classify, show result, append runs.tsv.
+
+    When route=ask, the next submit is a sticky ask-merge follow-up (INIT-010 W5).
+    """
 
     BINDINGS = [
         Binding("escape", "pop_screen", "Back", show=True),
         Binding("q", "app.quit", "Quit", show=True),
     ]
+
+    def __init__(self, **kwargs) -> None:
+        super().__init__(**kwargs)
+        self._ask_pending: _AskPending | None = None
 
     def compose(self) -> ComposeResult:
         yield Header()
@@ -54,7 +69,23 @@ class TypeScreen(Screen[None]):
         self.query_one("#probe-input", Input).focus()
 
     def action_pop_screen(self) -> None:
+        self._clear_ask_pending()
         self.app.pop_screen()
+
+    def _clear_ask_pending(self) -> None:
+        self._ask_pending = None
+        probe = self.query_one("#probe-input", Input)
+        probe.placeholder = "Enter probe text…"
+        self.query_one("#btn-classify", Button).label = "Classify"
+
+    def _enter_ask_pending(self, original: str, decision: RouteDecision) -> None:
+        self._ask_pending = _AskPending(original_utterance=original, decision=decision)
+        probe = self.query_one("#probe-input", Input)
+        probe.value = ""
+        probe.placeholder = "Enter follow-up for missing slots…"
+        self.query_one("#btn-classify", Button).label = "Submit follow-up"
+        self.query_one("#type-status", Static).update("Awaiting follow-up for missing slots…")
+        probe.focus()
 
     @on(Button.Pressed, "#btn-classify")
     def on_classify_pressed(self) -> None:
@@ -70,8 +101,14 @@ class TypeScreen(Screen[None]):
             self.query_one("#type-status", Static).update("Error: probe text must be non-empty")
             self.notify("Probe text must be non-empty", severity="error")
             return
+        stripped = text.strip()
+        if self._ask_pending is not None:
+            self.query_one("#type-status", Static).update("Merging follow-up…")
+            pending = self._ask_pending
+            self._followup_worker(pending, stripped)
+            return
         self.query_one("#type-status", Static).update("Classifying…")
-        self._classify_worker(text.strip())
+        self._classify_worker(stripped)
 
     @work(thread=True, exclusive=True)
     def _classify_worker(self, text: str) -> None:
@@ -97,9 +134,53 @@ class TypeScreen(Screen[None]):
         except (ClassifyError, ConfigError, OSError, ValueError) as exc:
             self.app.call_from_thread(self._show_error, str(exc))
             return
-        self.app.call_from_thread(self._show_prediction, decision)
+        self.app.call_from_thread(self._show_prediction, decision, text)
 
-    def _show_prediction(self, decision: RouteDecision) -> None:
+    @work(thread=True, exclusive=True)
+    def _followup_worker(self, pending: _AskPending, follow_up: str) -> None:
+        try:
+            from intentifier.tui.app import IntentifierApp
+
+            app = self.app
+            assert isinstance(app, IntentifierApp)
+            session = app.session
+            if session is not None:
+                decision = continue_ask_merge_and_log(
+                    pending.decision,
+                    pending.original_utterance,
+                    follow_up,
+                    "type",
+                    session.settings,
+                    nlp=session.nlp,
+                )
+            else:
+                decision = continue_ask_merge_and_log(
+                    pending.decision,
+                    pending.original_utterance,
+                    follow_up,
+                    "type",
+                    Settings.load(),
+                )
+        except (ClassifyError, ConfigError, OSError, ValueError) as exc:
+            self.app.call_from_thread(self._show_error, str(exc))
+            return
+        # One follow-up max — always clear pending after merge.
+        self.app.call_from_thread(self._show_followup_result, decision)
+
+    def _show_followup_result(self, decision: RouteDecision) -> None:
+        self._clear_ask_pending()
+        self._render_decision(decision)
+        self.query_one("#type-status", Static).update("Done")
+
+    def _show_prediction(self, decision: RouteDecision, original_text: str) -> None:
+        self._render_decision(decision)
+        if decision.route == ROUTE_ASK:
+            self._enter_ask_pending(original_text, decision)
+        else:
+            self._clear_ask_pending()
+            self.query_one("#type-status", Static).update("Done")
+
+    def _render_decision(self, decision: RouteDecision) -> None:
         prediction = decision.prediction
         args_result = decision.args_result
         self.query_one("#result-capability", Static).update(
@@ -131,7 +212,6 @@ class TypeScreen(Screen[None]):
         self.query_one("#result-response", Static).update(response_line)
         top3 = "; ".join(f"{iid}:{dist:.6f}" for iid, dist in prediction.top_k)
         self.query_one("#result-top3", Static).update(f"top3: {top3}")
-        self.query_one("#type-status", Static).update("Done")
 
     def _show_error(self, message: str) -> None:
         self.query_one("#type-status", Static).update(f"Error: {message}")

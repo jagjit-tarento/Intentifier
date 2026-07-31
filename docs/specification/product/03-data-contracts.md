@@ -1,6 +1,6 @@
 # 03 — Data contracts
 
-Canonical schemas for Intentifier. **Runtime (INIT-INTENTIFIER-003 W1+):** schema **version 2** only (`capabilities → intents`). Flat v1 banks are **rejected**. **Classify (W3+):** hard hierarchy — capability then intent. **Logging (W4+):** `runs.tsv` and Type/Select/Random TUI expose capability + intent. **Latency (INIT-INTENTIFIER-004):** `embed_ms` / `classify_ms` / `total_ms` on `Prediction` (**live** W1+) and `runs.tsv` (**live** W2+; contracts §5c). **Arg extract (INIT-INTENTIFIER-006):** per-intent arg schemas + `ArgsResult` (**live** W1–W2; contracts §7); `runs.tsv` `args_json` / `missing_required` (**live** W3+; §5d); TUI Type/Select/Random args + missing (**live** W4+). **Confidence-gated tool path (INIT-INTENTIFIER-007):** full-bank schemas (**live** W1; contracts §7); `RouteDecision` score+route (**live** W3; §8a–§8b); ToolPort (**live** W4; §8c); LlmPort (**live** W5; §8c); `runs.tsv` route/tool/llm cols (**live** W3–W5; §5e). **Assistant reliability (INIT-INTENTIFIER-008):** stratified eval (§5f **live** W1); routing boost + `abstain` (§8d **live** W4); real LlmPort **live-optional** W5. **Extract reliability (INIT-INTENTIFIER-010):** ASR gold + false-complete (**Planned** W1); structured music/call schemas (**Planned** W3); `EXTRACT_ENGINE=hybrid` (**Planned** W4); ask-merge (§8e **Planned** W5) — see [INIT-INTENTIFIER-010](INIT-INTENTIFIER-010.md) / [ADR-009](../adr/ADR-009-extract-reliability.md).
+Canonical schemas for Intentifier. **Runtime (INIT-INTENTIFIER-003 W1+):** schema **version 2** only (`capabilities → intents`). Flat v1 banks are **rejected**. **Classify (W3+):** hard hierarchy — capability then intent. **Logging (W4+):** `runs.tsv` and Type/Select/Random TUI expose capability + intent. **Latency (INIT-INTENTIFIER-004):** `embed_ms` / `classify_ms` / `total_ms` on `Prediction` (**live** W1+) and `runs.tsv` (**live** W2+; contracts §5c). **Arg extract (INIT-INTENTIFIER-006):** per-intent arg schemas + `ArgsResult` (**live** W1–W2; contracts §7); `runs.tsv` `args_json` / `missing_required` (**live** W3+; §5d); TUI Type/Select/Random args + missing (**live** W4+). **Confidence-gated tool path (INIT-INTENTIFIER-007):** full-bank schemas (**live** W1; contracts §7); `RouteDecision` score+route (**live** W3; §8a–§8b); ToolPort (**live** W4; §8c); LlmPort (**live** W5; §8c); `runs.tsv` route/tool/llm cols (**live** W3–W5; §5e). **Assistant reliability (INIT-INTENTIFIER-008):** stratified eval (§5f **live** W1); routing boost + `abstain` (§8d **live** W4); real LlmPort **live-optional** W5. **Extract reliability (INIT-INTENTIFIER-010):** ASR gold + false-complete (**live** W1); structured music/call schemas (**live** W3); `EXTRACT_ENGINE=hybrid` (**live** W4); ask-merge (§8e **live** W5 Type) — see [INIT-INTENTIFIER-010](INIT-INTENTIFIER-010.md) / [ADR-009](../adr/ADR-009-extract-reliability.md).
 
 Draft references: [`drafts/intents-v2-capabilities.yaml`](drafts/intents-v2-capabilities.yaml) (promoted in INIT-003 W1); [`drafts/arg_schemas_v1.yaml`](drafts/arg_schemas_v1.yaml) + [`drafts/args_gold_v1.tsv`](drafts/args_gold_v1.tsv) (promoted in INIT-006 W1–W2); [`drafts/arg_schemas_v2.yaml`](drafts/arg_schemas_v2.yaml) (full bank — **promoted** INIT-007 W1).
 
@@ -416,7 +416,7 @@ Clean gold remains the CI regress suite. ASR gold is additional; do not replace 
 
 ---
 
-## 8. RouteDecision + ports (INIT-007 live; INIT-008 extensions live; INIT-010 ask-merge **Planned**)
+## 8. RouteDecision + ports (INIT-007 live; INIT-008 extensions live; INIT-010 ask-merge **live** W5 Type)
 
 ### 8a. Env / thresholds
 
@@ -485,15 +485,17 @@ else:
 
 See [`INIT-INTENTIFIER-008`](INIT-INTENTIFIER-008.md) and [ADR-007](../adr/ADR-007-assistant-reliability.md).
 
-### 8e. Ask-merge dialogue (INIT-010 **Planned** W5)
+### 8e. Ask-merge dialogue (INIT-010 **live** W5 — Type)
 
-When `route=ask` (or llm yields ask), the Type screen (Select if shared session path) **accepts a follow-up utterance**, merges it into slot state and/or concatenated probe text, **re-runs extract** for the same `intent_id` (re-classify only if Spec wave locks re-classify — default W5: **keep intent**, re-extract + re-score), then re-branches.
+When `route=ask` (or llm yields ask), the **Type** screen **accepts one follow-up utterance**, merges fills (**C**: prior ⊕ follow-up extract; if still incomplete, ⊕ concat `original + " " + follow_up` extract), **re-runs score/route** for the same `intent_id` (**no** re-classify), then re-branches. Select ask-merge is **deferred**. Batch/Random stay single-shot.
 
 | Rule | Choice |
 |------|--------|
-| Max turns | Spec default **1** follow-up merge (2 extract passes) unless W5 plan raises |
-| Intent sticky | Keep predicted `intent_id` across merge unless user cancels |
-| Still missing after merge | Ask again or stop with clarify — no `direct` |
-| FakeLlmPort | Must exercise ask path in units without network |
+| Max turns | **1** follow-up merge (initial extract + one merge) — **live** |
+| Intent sticky | Keep predicted `intent_id` — **live** (`ask_merge.continue_ask_merge`) |
+| Still missing after merge | Clarify/stop (`Still missing after follow-up…`); route stays `ask`; **never** `direct`; no second merge — **live** |
+| LLM residual | LlmPort repair still runs after merge when incomplete — **live** |
+| TSV | Follow-up appends a second `runs.tsv` row (`input_mode=type`, `input_text`=follow-up) — **live** |
+| FakeLlmPort | Exercises ask path in units without network — **live** |
 
-See [`INIT-INTENTIFIER-010`](INIT-INTENTIFIER-010.md) and [ADR-009](../adr/ADR-009-extract-reliability.md).
+API: `sticky_merge_extract` / `continue_ask_merge` / `continue_ask_merge_and_log`. See [`INIT-INTENTIFIER-010`](INIT-INTENTIFIER-010.md) and [ADR-009](../adr/ADR-009-extract-reliability.md).

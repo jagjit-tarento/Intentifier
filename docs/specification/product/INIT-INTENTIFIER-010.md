@@ -102,7 +102,7 @@ Profile: [00-service-profile](00-service-profile.md). Contracts: [03-data-contra
 | S3 | Bank hygiene: thin/collision leaves paraphrased; assistant_eval capability floors Met (floors locked in W2 plan: intent ≥90% / capability ≥92%) | **W2 — Met** — see [Bank-Hygiene-INIT-INTENTIFIER-010-W2.md](../reports/Bank-Hygiene-INIT-INTENTIFIER-010-W2.md) |
 | S4 | `music_play` structured schema + regex-first fill + gold; ≥1 other high-value stub improved (default: `make_call`); FakeToolPort asserts keys | **W3 — Met** |
 | S5 | Validators + strength/unused_spans policy; `hybrid` engine wired; units without spaCy still pass | **W4 — Met** |
-| S6 | Ask-merge multi-turn on Type (and Select if shared session path); llm repair still for residual missing | **W5** |
+| S6 | Ask-merge multi-turn on Type (and Select if shared session path); llm repair still for residual missing | **W5 — Met** (Type-only; Select deferred) |
 | S7 | Full-bank acceptance report (per-capability); hybrid vs regex bake-off on Pi; default remain-or-promote documented; INIT Done; `make check` + `make test` green | **W6** |
 
 **Hybrid promote-default gate (W6):** On ASR gold, `hybrid` completeness ≥ `regex` **and** false-complete ≤ `regex`; no regress on clean strong-rule exact 100%; p95 `extract_ms` / RSS within budgets locked in W6 plan on Pi. Else remain default `regex`, keep `hybrid` opt-in.
@@ -118,7 +118,7 @@ Profile: [00-service-profile](00-service-profile.md). Contracts: [03-data-contra
 | **W2** | Intent bank paraphrase / collision hygiene + suite remeasure |
 | **W3** | Structured schemas + regex patterns + gold (`music_play` + prioritized stub) — **Done** (S4 Met) |
 | **W4** | Validators + `hybrid` EXTRACT_ENGINE + units — **Done** (S5 Met) |
-| **W5** | Ask-merge dialogue + re-extract/re-route |
+| **W5** | Ask-merge dialogue + re-extract/re-route — **Done** (S6 Met; Type-only) |
 | **W6** | Full-bank acceptance + Pi bake-off + promote/remain + ground-spec Done |
 
 **Suggested branch:** `feature/extract-reliability-010`
@@ -158,3 +158,4 @@ Feature map: [`tests/README.md`](../../../tests/README.md) — update each wave.
 | 0.3 | 2026-07-30 | **W2 Done** — thin-list paraphrases + assistant_eval 100%/100%; S3 Met |
 | 0.4 | 2026-07-30 | **W3 Done** — structured `music_play` + `make_call` gold/FakeToolPort keys; S4 Met |
 | 0.5 | 2026-07-30 | **W4 Done** — `hybrid` engine + enum validators; unused_spans remain empty; S5 Met |
+| 0.6 | 2026-07-30 | **W5 Done** — Type ask-merge (1 follow-up, sticky intent, merge C); Select deferred; S6 Met |

@@ -17,6 +17,12 @@ def format_ask_message(missing_required: Sequence[str]) -> str:
     return f"Missing required: {names}"
 
 
+def format_ask_merge_stop(missing_required: Sequence[str]) -> str:
+    """Clarify/stop after the one allowed ask-merge follow-up (INIT-010 W5)."""
+    names = ";".join(missing_required)
+    return f"Still missing after follow-up: {names} — please rephrase from the start"
+
+
 def format_abstain_message() -> str:
     """Fixed clarifying copy for route=abstain (INIT-008 W4)."""
     return "Weak match — please rephrase"

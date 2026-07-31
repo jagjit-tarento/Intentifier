@@ -262,7 +262,165 @@ async def test_type_classify_shows_empty_args(
         assert "missing_required: (none)" in str(screen.query_one("#result-missing").render())
         assert "route: ask" in str(screen.query_one("#result-route").render())
         assert "outcome: ask" in str(screen.query_one("#result-outcome").render())
+        assert "Awaiting follow-up" in str(screen.query_one("#type-status").render())
+        assert screen._ask_pending is not None
+
+
+async def test_type_ask_merge_followup(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    settings = _settings(tmp_path)
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(
+        "intentifier.tui.screens.type.Settings.load",
+        lambda env_path=None: settings,
+    )
+    prediction = Prediction(
+        capability_id="communication",
+        capability_distance=0.05,
+        capability_top_k=[("communication", 0.05)],
+        intent_id="make_call",
+        distance=0.05,
+        top_k=[("make_call", 0.05)],
+        embed_ms=1.0,
+        classify_ms=0.1,
+        total_ms=1.1,
+    )
+    incomplete = ArgsResult(
+        intent_id="make_call",
+        cara_action="communication.call",
+        args={},
+        missing_required=("contact",),
+        rule_strength=0.5,
+    )
+    complete = ArgsResult(
+        intent_id="make_call",
+        cara_action="communication.call",
+        args={"contact": "Mom"},
+        missing_required=(),
+        rule_strength=0.9,
+    )
+
+    def fake_classify_and_log(text, input_mode, settings_arg, **kwargs):
+        from intentifier.logging_tsv import append_run
+
+        append_run(
+            settings_arg.results_dir,
+            embedder=settings_arg.embedder,
+            embedding_model=settings_arg.embedding_model,
+            comparison_method=settings_arg.comparison_method,
+            input_mode=input_mode,
+            input_text=text,
+            predicted_capability=prediction.capability_id,
+            capability_distance=prediction.capability_distance,
+            top3_capabilities=list(prediction.capability_top_k),
+            predicted_intent=prediction.intent_id,
+            distance=prediction.distance,
+            top3_intents=list(prediction.top_k),
+            embed_ms=prediction.embed_ms,
+            classify_ms=prediction.classify_ms,
+            total_ms=prediction.total_ms,
+            args_json="{}",
+            missing_required="contact",
+            extract_confidence="0.4",
+            route="ask",
+            tool_action="",
+            llm_used="true",
+            response_text="Missing required: contact",
+        )
+        return _decision(
+            prediction,
+            incomplete,
+            route="ask",
+            extract_confidence=0.4,
+            response_text="Missing required: contact",
+            llm_used=True,
+            tool_result=None,
+        )
+
+    def fake_continue_ask_merge_and_log(
+        prior, original, follow_up, input_mode, settings_arg, **kwargs
+    ):
+        from intentifier.logging_tsv import append_run
+
+        assert prior.route == "ask"
+        assert original == "Call"
+        assert follow_up == "Mom"
+        assert input_mode == "type"
+        append_run(
+            settings_arg.results_dir,
+            embedder=settings_arg.embedder,
+            embedding_model=settings_arg.embedding_model,
+            comparison_method=settings_arg.comparison_method,
+            input_mode=input_mode,
+            input_text=follow_up,
+            predicted_capability=prediction.capability_id,
+            capability_distance=prediction.capability_distance,
+            top3_capabilities=list(prediction.capability_top_k),
+            predicted_intent=prediction.intent_id,
+            distance=prediction.distance,
+            top3_intents=list(prediction.top_k),
+            embed_ms=prediction.embed_ms,
+            classify_ms=prediction.classify_ms,
+            total_ms=prediction.total_ms,
+            args_json='{"contact":"Mom"}',
+            missing_required="",
+            extract_confidence="0.9",
+            route="direct",
+            tool_action="communication.call",
+            llm_used="false",
+            response_text='Invoked communication.call with {"contact":"Mom"}',
+        )
+        return _decision(
+            prediction,
+            complete,
+            route="direct",
+            extract_confidence=0.9,
+            response_text='Invoked communication.call with {"contact":"Mom"}',
+            llm_used=False,
+            tool_result={"ok": True},
+        )
+
+    monkeypatch.setattr(
+        "intentifier.tui.screens.type.classify_and_log",
+        fake_classify_and_log,
+    )
+    monkeypatch.setattr(
+        "intentifier.tui.screens.type.continue_ask_merge_and_log",
+        fake_continue_ask_merge_and_log,
+    )
+
+    app = IntentifierApp()
+    async with app.run_test() as pilot:
+        await pilot.pause()
+        await pilot.press("t")
+        await pilot.pause()
+        screen = pilot.app.screen
+        assert isinstance(screen, TypeScreen)
+
+        screen.query_one("#probe-input").value = "Call"
+        await pilot.click("#btn-classify")
+        await pilot.app.workers.wait_for_complete()
+        await pilot.pause()
+
+        assert "Awaiting follow-up" in str(screen.query_one("#type-status").render())
+        assert screen._ask_pending is not None
+        assert "route: ask" in str(screen.query_one("#result-route").render())
+
+        screen.query_one("#probe-input").value = "Mom"
+        await pilot.click("#btn-classify")
+        await pilot.app.workers.wait_for_complete()
+        await pilot.pause()
+
+        assert screen._ask_pending is None
+        assert "route: direct" in str(screen.query_one("#result-route").render())
+        assert "contact=Mom" in str(screen.query_one("#result-args").render())
         assert "Done" in str(screen.query_one("#type-status").render())
+
+        rows = (tmp_path / "results" / "runs.tsv").read_text(encoding="utf-8").splitlines()
+        assert len(rows) == 3  # header + ask + follow-up
+        assert "\tCall\t" in rows[1]
+        assert "\task\t" in rows[1]
+        assert "\tMom\t" in rows[2]
+        assert "\tdirect\t" in rows[2]
 
 
 async def test_type_classify_passes_session_kwargs(
