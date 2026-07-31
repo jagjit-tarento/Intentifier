@@ -2,7 +2,7 @@
 
 Feature map and verify inventory for Intentifier. Must stay aligned with [as-built](../docs/specification/as-built/implementation-status.md).
 
-**Initiatives:** [INIT-INTENTIFIER-001](../docs/specification/product/INIT-INTENTIFIER-001.md) (domain — **Done**) · [INIT-INTENTIFIER-002](../docs/specification/product/INIT-INTENTIFIER-002.md) (TUI — **Done**) · [INIT-INTENTIFIER-003](../docs/specification/product/INIT-INTENTIFIER-003.md) (capability→intent — **Done**) · [INIT-INTENTIFIER-004](../docs/specification/product/INIT-INTENTIFIER-004.md) (latency — **Done**) · [INIT-INTENTIFIER-005](../docs/specification/product/INIT-INTENTIFIER-005.md) (runtime session — **Done**) · [INIT-INTENTIFIER-006](../docs/specification/product/INIT-INTENTIFIER-006.md) (arg extract — **Done**) · [INIT-INTENTIFIER-007](../docs/specification/product/INIT-INTENTIFIER-007.md) (confidence-gated tool path — **Done**) · [INIT-INTENTIFIER-008](../docs/specification/product/INIT-INTENTIFIER-008.md) (assistant reliability — **Done**)
+**Initiatives:** [INIT-INTENTIFIER-001](../docs/specification/product/INIT-INTENTIFIER-001.md) (domain — **Done**) · [INIT-INTENTIFIER-002](../docs/specification/product/INIT-INTENTIFIER-002.md) (TUI — **Done**) · [INIT-INTENTIFIER-003](../docs/specification/product/INIT-INTENTIFIER-003.md) (capability→intent — **Done**) · [INIT-INTENTIFIER-004](../docs/specification/product/INIT-INTENTIFIER-004.md) (latency — **Done**) · [INIT-INTENTIFIER-005](../docs/specification/product/INIT-INTENTIFIER-005.md) (runtime session — **Done**) · [INIT-INTENTIFIER-006](../docs/specification/product/INIT-INTENTIFIER-006.md) (arg extract — **Done**) · [INIT-INTENTIFIER-007](../docs/specification/product/INIT-INTENTIFIER-007.md) (confidence-gated tool path — **Done**) · [INIT-INTENTIFIER-008](../docs/specification/product/INIT-INTENTIFIER-008.md) (assistant reliability — **Done**) · [INIT-INTENTIFIER-009](../docs/specification/product/INIT-INTENTIFIER-009.md) (optional spaCy extract — active)
 
 ## Layout
 
@@ -34,6 +34,8 @@ VERIFY_HF=0 poetry run python -m tests.verify.verify_classify_fixture_intent
 VERIFY_HF=0 poetry run python -m tests.verify.verify_batch_benchmark_tsv
 VERIFY_HF=0 poetry run python -m tests.verify.verify_embedder_bakeoff
 VERIFY_HF=0 poetry run python -m tests.verify.verify_assistant_eval
+poetry run python -m tests.verify.verify_extract_bakeoff
+VERIFY_SPACY=0 poetry run python -m tests.verify.verify_extract_bakeoff
 VERIFY_HF=0 poetry run python -m tests.verify.verify_all
 poetry run python -m tests.verify.verify_all
 ```
@@ -88,6 +90,7 @@ poetry run python -m tests.verify.verify_all
 | Route boost / abstain (§8d) | `test_route_score.py`, `test_route_pipeline.py`, `test_route_s5_s6_floors.py` | — | none (INIT-008 W4; no HF) |
 | Real LlmPort + knowledge phrase | `test_llm_port.py`, `test_llm_openai_compat.py`, `test_route_pipeline.py` | `verify_llm_openai_compat` | skip-or-pass (INIT-008 W5) |
 | TUI Select/Type no-clip results | `test_tui_select_random.py`, `test_tui_type.py` | `verify_tui_type_classify`, `verify_tui_select_random` | `VERIFY_HF=0` SKIP (INIT-008 W6) |
+| Optional spaCy extract (INIT-009) | `test_spacy_extract.py`, `test_config.py` | `verify_extract_bakeoff` | auto SKIP if spaCy/model missing; `VERIFY_SPACY=0` forces SKIP (INIT-009 W1/W2) |
 
 ## Verify inventory
 
@@ -104,4 +107,5 @@ poetry run python -m tests.verify.verify_all
 | `verify_embedder_bakeoff` | INIT-008 W1 | **live** (PASS or SKIP; suite accuracy + embed_ms; decision report) |
 | `verify_assistant_eval` | INIT-008 W2 | **live** (PASS or SKIP; suite intent/cap floors ≥90%/≥92%) |
 | `verify_llm_openai_compat` | INIT-008 W5 | **live** (PASS or SKIP; needs `LLM_PORT=openai_compat` + key) |
+| `verify_extract_bakeoff` | INIT-009 W2 | **live** (PASS or SKIP; dual-run `args_gold`; needs spaCy + `en_core_web_sm`; `VERIFY_SPACY=0` SKIP) |
 | `verify_all` aggregator | all | **live** |

@@ -17,6 +17,7 @@ REGISTERED = (
     "tests.verify.verify_embedder_bakeoff",
     "tests.verify.verify_assistant_eval",
     "tests.verify.verify_llm_openai_compat",
+    "tests.verify.verify_extract_bakeoff",
 )
 
 
