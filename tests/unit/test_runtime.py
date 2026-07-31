@@ -102,6 +102,22 @@ def test_load_runtime_session_warms_spacy_when_engine_spacy(
     assert session.nlp is sentinel
 
 
+def test_load_runtime_session_warms_spacy_when_engine_hybrid(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from dataclasses import replace
+
+    settings, _artifacts, _intents = _prepare_artifacts(tmp_path)
+    settings = replace(settings, extract_engine="hybrid")
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr("intentifier.runtime.build_embedder", lambda s: FakeEmbedder())
+    sentinel = object()
+    monkeypatch.setattr("intentifier.runtime.get_spacy_nlp", lambda: sentinel)
+
+    session = load_runtime_session(settings)
+    assert session.nlp is sentinel
+
+
 def test_load_runtime_session_soft_miss_when_spacy_unavailable(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

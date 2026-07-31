@@ -107,7 +107,7 @@ If gold file absent, batch mode logs predictions only (no accuracy). Under INIT-
 | `RESULTS_DIR` | `results` | Run log dir |
 | `VERIFY_HF` | `1` | `0` skips live HF verify |
 | `TUI_PRELOAD` | `1` | `0` skips Home RuntimeSession warm load at TUI startup |
-| `EXTRACT_ENGINE` | `regex` | `regex` \| `hybrid` \| `spacy` — type fillers for place/clock/contact (INIT-009/010). **`regex`** (default): regex only. **`hybrid`** (**Planned** INIT-010 W4): regex first, spaCy only on miss. **`spacy`**: legacy spaCy-first then regex (INIT-009; bake-off/debug). spaCy needs optional dep + `en_core_web_sm`. When engine needs spaCy, `RuntimeSession` soft-warms `nlp` at preload |
+| `EXTRACT_ENGINE` | `regex` | `regex` \| `hybrid` \| `spacy` — type fillers for place/clock/contact (INIT-009/010). **`regex`** (default): regex only. **`hybrid`** (**live** INIT-010 W4): regex first, spaCy only on **per-arg miss** for place/clock/contact. **`spacy`**: legacy spaCy-first then regex (INIT-009; bake-off/debug). spaCy needs optional dep + `en_core_web_sm`. When engine is `hybrid` or `spacy`, `RuntimeSession` soft-warms `nlp` at preload. Default stays `regex` until INIT-010 W6 Pi gate |
 
 See repo root [`.env.example`](../../../.env.example).
 
@@ -373,8 +373,10 @@ Sibling to `Prediction` — extract does **not** mutate centroid fields.
 | `cara_action` | string | From schema |
 | `args` | `dict[str, str]` | Filled slots only (string values in v1) |
 | `missing_required` | `list[str]` | Required gaps + unresolved XOR members |
-| `unused_spans` | `list[str]` | Optional; may be empty in v1 |
+| `unused_spans` | `list[str]` | Optional; **empty in INIT-010 W4** (S5 Met via enum clear + `rule_strength` / `missing_required`; populate deferred) |
 | `rule_strength` | float | **live** INIT-007 W2 — extractor confidence contribution `[0,1]` (default `1.0` for zero-arg; strong 0.9/0.5; weak 0.3) |
+
+**INIT-010 W4 validators (live):** after schema constraints, enum args whose filled value is not in schema `values` (case-insensitive) are cleared and constraints recomputed; surviving values normalize to canonical spelling. No open-ended place/contact garbage heuristics in W4.
 
 API: `extract_args(text: str, intent_id: str, schema: …) -> ArgsResult`. Orchestration (**live** INIT-006 W3+): `classify_and_extract` → `(Prediction, ArgsResult)`; INIT-006 non-slice skip **removed** in INIT-007 **W2**. `classify_and_log` / `classify_and_route` → `RouteDecision` and write §5d + §5e (INIT-007 W5). TUI (**live** INIT-006 W4+): args/missing; INIT-007 **W5** adds confidence/route/outcome/response.
 

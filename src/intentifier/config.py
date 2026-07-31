@@ -12,7 +12,7 @@ ALLOWED_EMBEDDERS = frozenset({"hf", "openai_compat"})
 ALLOWED_COMPARISON_METHODS = frozenset({"cosine_distance"})
 ALLOWED_TOOL_PORTS = frozenset({"fake"})
 ALLOWED_LLM_PORTS = frozenset({"fake", "openai_compat"})
-ALLOWED_EXTRACT_ENGINES = frozenset({"regex", "spacy"})
+ALLOWED_EXTRACT_ENGINES = frozenset({"regex", "hybrid", "spacy"})
 DEFAULT_LLM_MODEL = "gpt-4o-mini"
 DEFAULT_EXTRACT_ENGINE = "regex"
 

@@ -2,7 +2,8 @@
 
 Built from ``Settings`` / ``.env`` via the embedder factory so model switches
 remain configuration-only. Callers (TUI) may load one session and reuse
-``embedder`` + ``bundle`` (+ ``nlp`` when ``EXTRACT_ENGINE=spacy``) on every probe.
+``embedder`` + ``bundle`` (+ ``nlp`` when ``EXTRACT_ENGINE`` is ``hybrid`` or ``spacy``)
+on every probe.
 """
 
 from __future__ import annotations
@@ -54,8 +55,8 @@ def _resolve_intents_path(settings: Settings, bundle: ArtifactBundle, intents_pa
 
 
 def _warm_spacy_nlp(settings: Settings) -> Any | None:
-    """Load spaCy when engine is spacy; soft-miss → None (extract falls back)."""
-    if settings.extract_engine != "spacy":
+    """Load spaCy when engine is hybrid or spacy; soft-miss → None (extract falls back)."""
+    if settings.extract_engine not in {"hybrid", "spacy"}:
         return None
     try:
         return get_spacy_nlp()
@@ -67,7 +68,8 @@ def load_runtime_session(settings: Settings | None = None) -> RuntimeSession:
     """Load settings (if needed), artifacts, embedder, and optional spaCy nlp.
 
     Raises ``ClassifyError`` / ``ConfigError`` / ``ValueError`` / ``OSError`` on failure.
-    Missing spaCy/model when ``EXTRACT_ENGINE=spacy`` does **not** raise (soft preload).
+    Missing spaCy/model when ``EXTRACT_ENGINE`` is ``hybrid`` or ``spacy`` does **not** raise
+    (soft preload).
     """
     active = settings if settings is not None else Settings.load()
     artifacts_dir = resolve_path(active.artifacts_dir)

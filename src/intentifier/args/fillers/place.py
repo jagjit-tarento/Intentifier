@@ -74,15 +74,7 @@ def _spacy_place(text: str, name: str) -> str | None:
     return None
 
 
-def fill_place(text: str, _arg: ArgDef, *, name: str = "") -> str | None:
-    text = text.strip()
-    name = name.lower()
-
-    if get_extract_engine() == "spacy" and name not in {"near"}:
-        hit = _spacy_place(text, name)
-        if hit:
-            return hit
-
+def _regex_place(text: str, name: str) -> str | None:
     if name in {"near"}:
         if _NEAR.search(text):
             return None  # "near me" ≠ a place value
@@ -120,3 +112,26 @@ def fill_place(text: str, _arg: ArgDef, *, name: str = "") -> str | None:
         if m:
             return _clean(m.group(1))
     return None
+
+
+def fill_place(text: str, _arg: ArgDef, *, name: str = "") -> str | None:
+    text = text.strip()
+    name = name.lower()
+    engine = get_extract_engine()
+
+    if name in {"near"}:
+        return _regex_place(text, name)
+
+    if engine == "spacy":
+        hit = _spacy_place(text, name)
+        if hit:
+            return hit
+        return _regex_place(text, name)
+
+    if engine == "hybrid":
+        hit = _regex_place(text, name)
+        if hit:
+            return hit
+        return _spacy_place(text, name)
+
+    return _regex_place(text, name)

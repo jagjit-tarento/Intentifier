@@ -146,16 +146,34 @@ def fill_text(text: str, arg: ArgDef, *, name: str = "") -> str | None:
     name = (name or arg.name).lower()
 
     if name == "contact":
-        if get_extract_engine() == "spacy":
+        engine = get_extract_engine()
+
+        def _regex_contact() -> str | None:
+            m = _CALL.match(text)
+            if m:
+                return _clean(m.group(1))
+            return None
+
+        def _spacy_contact() -> str | None:
             nlp = get_extract_nlp()
-            if nlp is not None:
-                person = first_person(nlp(text))
-                if person:
-                    return _clean(person)
-        m = _CALL.match(text)
-        if m:
-            return _clean(m.group(1))
-        return None
+            if nlp is None:
+                return None
+            person = first_person(nlp(text))
+            if person:
+                return _clean(person)
+            return None
+
+        if engine == "spacy":
+            hit = _spacy_contact()
+            if hit:
+                return hit
+            return _regex_contact()
+        if engine == "hybrid":
+            hit = _regex_contact()
+            if hit:
+                return hit
+            return _spacy_contact()
+        return _regex_contact()
 
     if name == "place_type":
         lower = text.lower()

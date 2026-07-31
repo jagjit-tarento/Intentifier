@@ -1,53 +1,56 @@
-# Feasibility report — INIT-INTENTIFIER-010 W3
+# Feasibility report — INIT-INTENTIFIER-010 W4
 
 | Field | Value |
 |-------|-------|
 | Initiative | INIT-INTENTIFIER-010 |
-| Wave | **W3** (structured schemas + regex patterns + gold — `music_play` + prioritized stub) |
+| Wave | **W4** (validators + `hybrid` EXTRACT_ENGINE + units) |
 | Spec | [`docs/specification/product/INIT-INTENTIFIER-010.md`](../product/INIT-INTENTIFIER-010.md) |
 | ADR | [`docs/specification/adr/ADR-009-extract-reliability.md`](../adr/ADR-009-extract-reliability.md) |
-| Contracts | [`03-data-contracts.md`](../product/03-data-contracts.md) §7 (W3 music Planned) |
+| Contracts | [`03-data-contracts.md`](../product/03-data-contracts.md) §3 `EXTRACT_ENGINE`; §7 `unused_spans` / strength |
 | Plan | [`Implementation-Plan-INIT-INTENTIFIER-010.md`](Implementation-Plan-INIT-INTENTIFIER-010.md) |
-| Prior | W0–W2 **Done** (S3 Met @ `0ecf746`); tip record `b4d1fa2`; this review is incremental for W3 |
+| Prior | W0–W3 **Done** (S4 Met @ `783cfdf`); tip `0ed82c5`; this review is incremental for W4 |
 | Repo | Intentifier |
 | Date | 2026-07-30 |
 | Branch | `feature/extract-reliability-010` |
 
 ## Summary
 
-**W3 is buildable** on the existing type-platform extract stack (`fill_by_schema` / `fill_text` / `ArgsResult` / gold TSVs / `FakeToolPort`). Work is **schema + regex fillers + gold + FakeToolPort key asserts**, not classify/route math and not `hybrid` (W4). **0 Critical.** Before coding: expand Implementation-Plan Phase W3 and lock (1) `track`/`query` constraint semantics vs current XOR-exactly-one, (2) what “improve `make_call`” means given `contact` already exists, (3) `platform` as `text` vs `enum` (no enum filler today).
+**W4 is buildable** on INIT-009 spaCy fillers + `extract_context` + `ArgsResult.rule_strength` / `unused_spans` fields. Work is **config + engine orchestration + validators + units** — not classify/ask-merge, and **not** flipping default off `regex` (W6). **0 Critical.** Before coding: expand Implementation-Plan Phase W4 and lock (1) hybrid “miss” granularity + spaCy scope, (2) closed validator MVP vs unbounded garbage policy, (3) whether `unused_spans` must be populated or strength-only satisfies S5.
 
-**Findings:** 10 total (0 Critical, 4 Should fix, 3 Verify, 3 Gap)
+**Findings:** 11 total (0 Critical, 4 Should fix, 4 Verify, 3 Gap)
 
 ## Baseline snapshot (F1)
 
 | Area | Current state | Evidence |
 |------|---------------|----------|
-| Unit tests | **303** collected | `pytest --collect-only` |
-| Live verify | 15 scripts under `tests/verify/`; aggregator `verify_all` | `tests/README.md` inventory |
-| Branch / tip | `feature/extract-reliability-010` @ `b4d1fa2` (W2 tip record); deliver `0ecf746` | `git` |
-| `music_play` schema | Single required `query: text`; `cara_action: media.play` | `data/arg_schemas.yaml` L104–110 |
-| `make_call` schema | Single required `contact: text`; `cara_action: communication.call` | `data/arg_schemas.yaml` L185–191 |
-| Type fillers | `fill_text` has `query` / `contact` patterns; **no** `track` / `artist` / `platform` | `src/intentifier/args/fillers/text.py` |
-| Enum fill | Schema allows `enum`; `_FILLERS` has **no** `enum` (skipped silently) | `fillers/__init__.py` L11–16, L26–27; `distance.mode` enum unused by platform |
-| Constraints | Only `xor` (exactly one present; else clear group + mark all missing) | `extract._apply_schema_constraints` L138–143; `schema.py` L201–203 |
-| Gold | Clean + ASR music rows expect `{"query":…}`; call expects `{"contact":…}` | `args_gold.tsv` L73–87; `args_gold_asr.tsv` L22–25 |
-| FakeToolPort | Records `(cara_action, args)`; no schema-key validation | `tools/fake.py`; `test_tool_port.py` |
-| Plan Phase W3 | **Stub only** (“Cut Phase W3 plan before music schema coding”) | Implementation-Plan L122–124 |
-| As-built | Structured music/call **Planned** INIT-010 W3 | `implementation-status.md` L146 / L49 |
-| AGENTS / README | Active INIT-010 W3–W6 Planned; W2 feature map row present; no W3 row yet | `AGENTS.md` L20; `tests/README.md` L95 |
+| Unit tests | **313** collected | `pytest --collect-only` |
+| Tip | `0ed82c5` (W3 tip); deliver `783cfdf` | `git` |
+| `EXTRACT_ENGINE` allowed | **`regex` \| `spacy` only** — `hybrid` **rejected** by config | `config.ALLOWED_EXTRACT_ENGINES` L15; `test_config` |
+| Contracts / `.env.example` | Document `hybrid` as **Planned** W4 | contracts L110; `.env.example` L37 |
+| Engine resolve | Anything ≠ `spacy` → behave as **regex** (no spaCy) | `extract._resolve_engine` L63–64 |
+| spaCy fillers | Place / clock / contact check `engine == "spacy"` (spaCy-**first**) | `fillers/place.py` L81; `clock.py`; `text.py` contact |
+| Strong rules | `navigate_direct` / `distance` / `set_reminder` bypass type fillers | `extract._RULES` L23–27 |
+| Validators | **None** — no post-fill clear/downgrade module | `extract._extract_args_inner` returns filled as-is after constraints |
+| `unused_spans` | Field exists; always `()` | `ArgsResult`; `extract.py` L89–121 |
+| `rule_strength` | Zero-arg / strong / weak tiers exist | `STRENGTH_*` in `extract.py` |
+| Runtime spaCy warm | Only when `extract_engine == "spacy"` | `runtime._warm_spacy_nlp` L58–59 |
+| Bake-off | regex always; spaCy optional; **no hybrid leg** | `verify_extract_bakeoff.py` |
+| Plan Phase W4 | **Stub only** | Implementation-Plan L146–148 |
+| As-built | `hybrid` **Planned** INIT-010 W4 | as-built L146 / L50 |
+| Default | Must stay `regex` until W6 Pi gate | Spec L13, L66–67, L108 |
 
-## Traceability matrix (W3 / S4)
+## Traceability matrix (W4 / S5)
 
 | Spec ref | Spec claim | Code evidence | Unit | Verify | Status |
 |----------|------------|---------------|------|--------|--------|
-| S4 `music_play` structured | Add `track` (req unless `query`), optional `artist`/`platform`; keep `query` fallback | Schema still `query`-only | gold + filler units | bake-off optional | **gap** |
-| S4 regex-first fill | Patterns for structured music utterances | `_PLAY` fills whole blob into `query` only | `test_arg_fillers` / `test_extract_args` | — | **partial** — need new name branches |
-| S4 gold | Clean (+ ASR if wave includes) rows for structured fills | query-only music gold | extract gold suite | bake-off uses both | **gap** until rewritten/extended |
-| S4 ≥1 other stub | Default `make_call` improved | `contact` already required + `_CALL` regex | exists | — | **partial** — improvement bar unlocked |
-| S4 FakeToolPort keys | Assert structured keys on invoke | Fake records args; no music key assert | extend `test_tool_port` / route pipeline | n/a for Fake | **gap** |
-| Contracts §7 | Exact required/XOR group locked in W3 **plan** before code | Contracts L411 Planned; plan stub | — | — | **drift** — unlocked |
-| OOS W3 | No `hybrid`, validators, ask-merge, default flip | Spec W4–W6 | — | — | **aligned** |
+| S5 `hybrid` wired | regex first; spaCy on miss; keep legacy `spacy` | Config rejects `hybrid`; resolve collapses non-spacy→regex; fillers are spaCy-first | config / extract / fillers | bake-off optional | **gap** |
+| S5 spaCy scope | place / clock / contact only | Fillers already scoped; music `text` untouched | `test_spacy_extract` | — | **exists** (reuse) |
+| S5 strong rules | Stay regex SSOT | `_RULES` path ignores engine spaCy | extract units | — | **exists** — keep for hybrid |
+| S5 validators | Reject garbage → missing / lower strength | No validators | — | — | **gap** — policy unlocked |
+| S5 unused_spans policy | Named in S5 | Always empty tuple | — | — | **partial** — field only |
+| S5 units w/o spaCy | `make test` green without spaCy | spaCy tests skip/gate today | `test_spacy_extract` | — | **aligned** — preserve |
+| S5 default | Do **not** flip default to hybrid | Default `regex` | config | — | **aligned** for W4 |
+| OOS W4 | Ask-merge, Pi promote, Cara | Spec W5–W6 | — | — | **aligned** |
 
 ## Findings by severity
 
@@ -61,85 +64,85 @@
 
 | ID | Check | Finding | Evidence |
 |----|-------|---------|----------|
-| SF1 | F6 / F11 | **No Phase W3 TASK/FILE/TEST** in Implementation-Plan — only stub. Cut Phase W3 before schema coding. | Plan L122–124; Spec S4 L103 |
-| SF2 | F10 | **`track` unless `query` ≠ current XOR.** Spec: track required unless query filled (at-least-one / prefer structured). Runtime XOR: if `len(present) != 1`, **clears all** group members and marks **every** name missing — so filling both `track` and `query` fails completeness. Plan must lock: (A) `xor: [track, query]` + filler exclusivity (never emit both), or (B) new constraint (`require_one_of` / soft OR), or (C) both optional + custom completeness (not supported today). | INIT-010 L61; `extract.py` L138–143; contracts L411 |
-| SF3 | F10 | **`make_call` improvement undefined.** Schema already has required `contact`; gold/ASR already score contact fills. S4 “≥1 other high-value stub improved (default: `make_call`)” needs a closed Done bar (e.g. phone-digit pattern + gold rows; `contact`/`number` split; stronger “call my brother” → still contact string). | Spec L62, L103; `arg_schemas.yaml` L185–191; `args_gold.tsv` L75, L87 |
-| SF4 | F2 / F10 | **Contracts defer exact constraint group to W3 plan** — still unlocked. Spec Locked Decisions name fields; contracts say “Exact required/XOR group locked in W3 implementation plan before code.” | contracts §7 L411; Spec L61 |
+| SF1 | F6 / F11 | **No Phase W4 TASK/FILE/TEST** — plan stub only. Cut Phase W4 before coding. | Plan L146–148; Spec S5 L104 |
+| SF2 | F2 / F10 | **`hybrid` documented but not implementable as-is.** Contracts/`.env` advertise `hybrid`; `ALLOWED_EXTRACT_ENGINES` omits it; even if allowed, `_resolve_engine` would treat it as regex and never spaCy-on-miss. Need: allow `hybrid` + per-arg (or per-miss) regex-then-spaCy path without changing spaCy-first legacy. | contracts L110; `config.py` L15; `extract.py` L63–64; ADR-009 L22 |
+| SF3 | F10 | **Validator MVP unlocked.** Spec: “Reject garbage fills → `missing_required` / lower strength.” No closed list (enum mismatch? absurd place tokens? digit length? music platform alias?). Without a closed catalog, S5 is unbounded. | Spec Goals L43; S5 L104; flow L85 |
+| SF4 | F10 | **`unused_spans` policy unlocked.** S5 names “strength/unused_spans policy” but spans are never populated. Lock: (A) populate leftover token spans when validators clear, (B) keep `()` and document strength-only as S5 Met, or (C) defer spans to later wave with Spec amend. | Spec S5 L104; contracts §7b L376; `extract.py` always `()` |
 
 ### Verify
 
 | ID | Check | Finding | Evidence |
 |----|-------|---------|----------|
-| V1 | F4 | **Filler surface gap:** new arg names `track`/`artist`/`platform` need `fill_text` (or dedicated) regex; if `platform` is `enum`, need an **enum filler** (today skipped) or keep `text` + closed alias list in filler. | `fillers/__init__.py` L11–27; bank examples already use Spotify / YouTube Music (`intents.yaml` L106–116) |
-| V2 | F3 / F8 | **S4 Done bar is unit-heavy.** No dedicated live verify required by Spec beyond gate `make check`/`make test`; FakeToolPort asserts are units. Optional: extend `args_gold` / ASR so `verify_extract_bakeoff` still green. `VERIFY_HF=0` / `VERIFY_SPACY=0` must stay non-blocking. | Spec Testing L144–146; `tests/README.md` bake-off row |
-| V3 | F7 | **Overlap risk low** if structured music asserts stay in `test_extract_args` / `test_arg_fillers` / `test_tool_port` and live bake-off only reports aggregate metrics (no duplicate per-utterance asserts). | overlap policy in `tests/README.md` |
+| V1 | F2 | **Hybrid miss granularity.** Spec: “spaCy only on miss.” Ambiguous: (i) per required/xor arg None after regex, (ii) entire fill empty, (iii) incomplete `missing_required` non-empty. Recommend **(i)** for place/clock/contact only; do not spaCy `text` blobs. | Spec L58–60, L82–84; fillers spaCy gates |
+| V2 | F2 | **RuntimeSession must soft-warm spaCy for `hybrid` too** (same soft-miss as `spacy`). Today warm only if `== "spacy"`. | `runtime.py` L56–59; contracts L110 |
+| V3 | F3 / F8 | **S5 Done is unit-first.** Gate `make check`/`make test`; spaCy optional. Optional: extend `verify_extract_bakeoff` with hybrid leg when model present — **not** required for S5 if units cover hybrid+validators; full hybrid-vs-regex gate is **S7/W6**. `VERIFY_SPACY=0` must not fail core. | Spec Testing L144–146; S7 L106–108 |
+| V4 | F7 | Keep hybrid/validator asserts in `tests/unit/`; bake-off remains aggregate metrics (no duplicate gold-row asserts). | `tests/README.md` overlap policy |
 
 ### Gap
 
 | ID | Check | Finding | Evidence |
 |----|-------|---------|----------|
-| G1 | F5 | As-built already lists structured music/call **Planned**; flip to Done + verification matrix row when W3 lands. | as-built L146, L90 |
-| G2 | F9 | Cara live HTTP optional; `media.play` arg key set will change from `{query}` to structured keys — document in contracts/as-built; FakeToolPort does not enforce Cara. | Spec L66; `FakeToolPort.invoke` |
-| G3 | F6 | `tests/README.md` / Spec revision table lack W3 feature-map row until wave ships. | README L94–95; Spec Revision L158 |
+| G1 | F5 | As-built hybrid row **Planned** — accurate until W4 lands. | as-built L146 |
+| G2 | F4 | Likely new units: `test_config` hybrid; extract hybrid miss path (mock nlp); validator clear/strength; spaCy skip when missing. Cascade: runtime warm, pipeline engine pass-through. | impact surface |
+| G3 | F9 | Cara/HTTP N/A; FakeToolPort unchanged. | Spec L66 |
 
 ## Impact surface
 
 | Wave / area | Likely files/modules | Test touch |
 |-------------|----------------------|------------|
-| Schema | `data/arg_schemas.yaml` (+ draft sync if used) | `test_arg_schema.py` |
-| Constraints (if new OR) | `src/intentifier/args/schema.py`, `extract.py`, repair path | constraint units |
-| Fillers | `src/intentifier/args/fillers/text.py` (± enum filler) | `test_arg_fillers.py` |
-| Gold | `tests/fixtures/args_gold.tsv`, `args_gold_asr.tsv` | `test_extract_args.py` |
-| Tool asserts | `tests/unit/test_tool_port.py` (± pipeline) | FakeToolPort key asserts |
-| Cascade units | pipeline / llm / format_args / route floors / batch_summary expecting `query` | grep `music_play` + `query` |
-| Docs | Spec S4 Met, contracts §7 live, as-built, plan Phase W3, README | — |
-| Out of W3 | `hybrid`, validators, ask-merge, default engine flip | W4–W6 |
+| Config | `src/intentifier/config.py`, `.env.example` | `test_config.py` |
+| Engine resolve + hybrid fill | `extract.py`, `engine_ctx.py`, `fillers/{place,clock,text}.py` | `test_spacy_extract.py`, new hybrid units |
+| Validators | new `args/validate.py` (or inline post-fill) | unit cases for clear/strength |
+| Runtime warm | `runtime.py` | `test_runtime.py` |
+| Bake-off (optional) | `verify_extract_bakeoff.py` | hybrid leg if locked in |
+| Docs | Spec S5 Met; contracts `hybrid` live; as-built; README; plan tip | — |
+| Out of W4 | ask-merge; default flip; Pi promote | W5–W6 |
 
 ## Risks & assumptions
 
 | ID | Risk / assumption | Mitigation |
 |----|-------------------|------------|
-| A1 | Naïve XOR + dual fill → empty args on “play X by Y” if query still fills | Prefer structured fill; suppress `query` when `track` present (lock in plan) |
-| A2 | Broad `_PLAY` regex regresses vague “play some jazz” / podcast collisions | Intent-scoped glue or ordered patterns; gold for both structured + vague |
-| A3 | `make_call` “improved” becomes unbounded phone/NER work | Cap W3 to named Done bar (recommend: digit + “call &lt;name&gt;” gold only; no schema split unless PM chooses) |
-| A4 | Cascade unit failures on `missing_required=("query",)` / `{"query":"song"}` | Budget update list; keep FakeEmbedder pipeline probes intentional |
-| A5 | Enum platform without filler → always missing optional (OK) or never filled (product miss) | Prefer `text` + alias normalize, or add enum filler in W3 |
+| A1 | Naïve spaCy-on-miss after spaCy-first short-circuit patterns | Separate hybrid branch: regex attempt first; spaCy only if that arg still empty |
+| A2 | Validators clear good ASR-ish fills → completeness drop | Closed allowlist; unit gold for borderline cases; false-complete still report-only until W6 |
+| A3 | `hybrid` without model soft-falls to regex silently | Same soft-miss as INIT-009; document; units without spaCy still pass |
+| A4 | Strong-rule path accidentally gets validators that fight SSOT | Apply validators after fill; keep strong rules regex-only for entity source; validators may still clear garbage |
+| A5 | Bake-off hybrid leg conflated with W6 promote gate | W4 = wire + units; W6 = Pi comparison + default decision |
 
 ## Recommended spec / plan edits
 
-- Expand **Phase W3** Implementation-Plan: REQ/TASK/FILE/TEST + locked constraint table + Done checklist.
-- Lock music constraint: recommend **`xor: [track, query]`** with filler rule **if track matched → do not set query**; `artist`/`platform` optional outside XOR.
-- Lock `make_call` Done bar (recommend: **no schema split**; add ≥2 gold rows for digit dial + name; optional `_CALL`/`dial` pattern tighten).
-- Lock `platform` type: recommend **`text`** with filler aliases (`spotify`, `youtube music`, …); defer enum filler unless needed.
-- After lock: update contracts §7 W3 line from Planned → normative field list; as-built on wave Done.
+- Expand **Phase W4** Implementation-Plan: REQ/TASK/FILE/TEST + locks below.
+- Lock hybrid: allow in config; `_resolve_engine` retains nlp for `hybrid`/`spacy`; fillers or orchestrator implement **regex-first then spaCy-on-per-arg-miss** for place/clock/contact; legacy `spacy` unchanged; default remains `regex`.
+- Lock validators MVP (recommend): (1) `enum` values must match schema list; (2) optional place/contact length / empty-after-strip already handled; (3) clear invalid → add to `missing_required` and drop strength to weak/incomplete — **no** open-ended NER garbage model.
+- Lock `unused_spans`: recommend **(B)** keep `()` for W4; document strength/clear policy as S5 Met; populate spans only if a cheap leftover capture is free.
+- Contracts: flip `hybrid` from Planned → live when coded; as-built Done on tip.
 
 ## PM questions
 
 ### Blocking
 
-1. **Music constraint:** Prefer (A) `xor [track, query]` + exclusive fill, (B) new `require_one_of` / OR constraint in schema loader, or (C) other? (Recommend: **A** — no schema-engine change.)
-2. **`make_call` S4 bar:** Schema already has `contact`. Is W3 Done = (i) stronger regex + gold only, (ii) split `contact` vs `phone_number`, or (iii) pick a different stub (`play_podcast` / `live_data`)? (Recommend: **i**.)
-3. **`platform` typing:** `text` with alias normalize, or `enum` with closed values (requires new filler)? (Recommend: **text**.)
+1. **Validator MVP catalog:** Closed list for W4 — e.g. (i) enum membership only, (ii) enum + numeric range sanity, (iii) broader place/contact heuristics? (Recommend: **i**, plus clear empty/whitespace already done by constraints.)
+2. **`unused_spans`:** Require non-empty policy in W4, or strength/clear-only with spans remaining `()`? (Recommend: **strength/clear-only**; spans deferred.)
+3. **Hybrid miss unit:** Per-arg regex-miss then spaCy (place/clock/contact), or only when entire extract incomplete? (Recommend: **per-arg** for those types only.)
 
 ### Defer
 
-1. Include podcast / live_data schema splits in W3, or strictly music + make_call only?
-2. Update `assistant_eval.tsv` `args_json` for music/call rows this wave, or leave `{}` (classify-only) until extract suite waves?
-3. Must ASR gold gain structured music rows in W3, or clean gold only + keep existing ASR `query` rows as vague fallback?
+1. Add hybrid leg to `verify_extract_bakeoff` in W4, or wait for W6 Pi bake-off?
+2. Apply validators to strong-rule fills too, or type-platform only?
+3. Soft-fail behavior when `EXTRACT_ENGINE=hybrid` but spaCy missing — identical to `spacy` soft regex (recommend **yes**)?
 
 ## Check summary
 
 | Check | Status | Findings |
 |-------|--------|----------|
-| F1 Baseline | PASS | 303 units; schemas query/contact; plan stub; tip `b4d1fa2` |
-| F2 Spec → service | FAIL | music structured fields + fillers absent; constraint semantics mismatch |
-| F3 Spec → verify | PASS | S4 unit/FakeToolPort; bake-off optional; no missing named script |
-| F4 Spec → unit | FAIL | need filler/gold/tool units; enum gap if chosen |
-| F5 As-built drift | PASS | Planned row accurate; Done after wave |
-| F6 Docs drift | FAIL | Phase W3 plan stub; README W3 row pending |
-| F7 Overlap risk | PASS | keep asserts in unit; bake-off aggregate |
-| F8 CI vs live | PASS | gate = check+test; HF/spaCy skip preserved |
-| F9 Cross-service | PASS | Cara optional; document key change |
-| F10 Assumptions | FAIL | constraint / make_call / platform unlocked |
-| F11 Effort drivers | PASS | schema+regex+gold+cascade units; optional constraint engine |
+| F1 Baseline | PASS | 313 units; hybrid Planned docs vs regex\|spacy code; plan stub |
+| F2 Spec → service | FAIL | hybrid not wired; validators absent; resolve collapses hybrid |
+| F3 Spec → verify | PASS | S5 unit-first; bake-off optional; VERIFY_SPACY=0 preserved |
+| F4 Spec → unit | FAIL | need hybrid/validator/config/runtime units |
+| F5 As-built drift | PASS | Planned row accurate |
+| F6 Docs drift | FAIL | Phase W4 stub; contracts ahead of code |
+| F7 Overlap risk | PASS | keep asserts in unit |
+| F8 CI vs live | PASS | no spaCy required for Done; default regex |
+| F9 Cross-service | PASS | Cara OOS |
+| F10 Assumptions | FAIL | validator / unused_spans / miss granularity unlocked |
+| F11 Effort drivers | PASS | config+orchestrate+validate+warm; no classify |
 | F12 PM questions | PASS | 3 blocking + 3 defer |

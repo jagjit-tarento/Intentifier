@@ -69,6 +69,12 @@ def test_extract_engine_spacy(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -
     assert Settings.load(env).extract_engine == "spacy"
 
 
+def test_extract_engine_hybrid(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("EXTRACT_ENGINE", raising=False)
+    env = _write_env(tmp_path / ".env", HF_ENV + "EXTRACT_ENGINE=hybrid\n")
+    assert Settings.load(env).extract_engine == "hybrid"
+
+
 def test_extract_engine_invalid(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("EXTRACT_ENGINE", raising=False)
     env = _write_env(tmp_path / ".env", HF_ENV + "EXTRACT_ENGINE=flair\n")

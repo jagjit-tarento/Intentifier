@@ -18,6 +18,7 @@ from intentifier.args.schema import (
 )
 from intentifier.args.spacy_nlp import SpacyUnavailableError, get_spacy_nlp
 from intentifier.args.types import ArgsResult
+from intentifier.args.validate import apply_enum_validators
 from intentifier.config import Settings
 
 _RULES: dict[str, Callable[[str, IntentArgSchema], dict[str, str]]] = {
@@ -60,16 +61,40 @@ def _resolve_engine(
     else:
         engine = extract_engine
 
-    if engine != "spacy":
+    if engine == "regex":
+        return "regex", None
+
+    if engine not in {"hybrid", "spacy"}:
         return "regex", None
 
     if nlp is not None:
-        return "spacy", nlp
+        return engine, nlp
     try:
-        return "spacy", get_spacy_nlp()
+        return engine, get_spacy_nlp()
     except SpacyUnavailableError:
         # Soft fallback: behave as regex so probes still work without the model.
         return "regex", None
+
+
+def _finalize_filled(
+    filled: dict[str, str],
+    intent_schema: IntentArgSchema,
+    *,
+    strong_rule: bool,
+) -> tuple[dict[str, str], tuple[str, ...], float]:
+    filled, missing = _apply_schema_constraints(filled, intent_schema)
+    filled, cleared = apply_enum_validators(filled, intent_schema)
+    if cleared:
+        filled, missing = _apply_schema_constraints(filled, intent_schema)
+    if strong_rule:
+        strength = STRENGTH_STRONG_COMPLETE if not missing else STRENGTH_STRONG_INCOMPLETE
+    elif not filled:
+        strength = STRENGTH_DEFAULT_WEAK
+    elif missing:
+        strength = STRENGTH_STRONG_INCOMPLETE
+    else:
+        strength = STRENGTH_STRONG_COMPLETE
+    return filled, missing, strength
 
 
 def _extract_args_inner(
@@ -93,8 +118,7 @@ def _extract_args_inner(
     rule = _RULES.get(intent_id)
     if rule is not None:
         filled = dict(rule(text, intent_schema))
-        filled, missing = _apply_schema_constraints(filled, intent_schema)
-        strength = STRENGTH_STRONG_COMPLETE if not missing else STRENGTH_STRONG_INCOMPLETE
+        filled, missing, strength = _finalize_filled(filled, intent_schema, strong_rule=True)
         return ArgsResult(
             intent_id=intent_id,
             cara_action=intent_schema.cara_action,
@@ -106,13 +130,7 @@ def _extract_args_inner(
 
     # Type-platform path (INIT-008 W3) — never raise for known schema ids
     filled = dict(default_fill(text, intent_schema))
-    filled, missing = _apply_schema_constraints(filled, intent_schema)
-    if not filled:
-        strength = STRENGTH_DEFAULT_WEAK
-    elif missing:
-        strength = STRENGTH_STRONG_INCOMPLETE
-    else:
-        strength = STRENGTH_STRONG_COMPLETE
+    filled, missing, strength = _finalize_filled(filled, intent_schema, strong_rule=False)
     return ArgsResult(
         intent_id=intent_id,
         cara_action=intent_schema.cara_action,
