@@ -20,7 +20,7 @@ adr: docs/specification/adr/ADR-009-extract-reliability.md
 | W0 | **Done** | Spec + ADR-009 @ `5a9bd59` |
 | W1 | **Done** | ASR gold + false-complete + TUI `(zero-arg)`; S2 Met @ `bb5f96d` |
 | W2 | **Done** | Thin-list hygiene + assistant_eval 100%/100%; S3 Met @ `0ecf746` |
-| W3 | **Done** | Structured music / make_call; S4 Met — tip pending commit |
+| W3 | **Done** | Structured music / make_call; S4 Met @ `783cfdf` |
 | W4 | **Planned** | Validators + `hybrid` |
 | W5 | **Planned** | Ask-merge |
 | W6 | **Planned** | Full-bank acceptance + Pi bake-off + close |
