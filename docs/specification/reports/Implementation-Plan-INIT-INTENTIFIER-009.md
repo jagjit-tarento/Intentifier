@@ -14,13 +14,13 @@ adr: docs/specification/adr/ADR-008-optional-spacy-extract.md
 
 **Branch:** `feature/implementing-spaCy-basic`  
 **W1 tip:** `a7af5c8` — Deliver INIT-INTENTIFIER-009 W1 optional spaCy extract wiring.  
-**W2 tip:** `de0cbb2` — dual-engine `verify_extract_bakeoff` + [Extract-Bakeoff-INIT-INTENTIFIER-009.md](Extract-Bakeoff-INIT-INTENTIFIER-009.md)
+**W2 tip:** `dd901e3` — dual-engine `verify_extract_bakeoff` + [Extract-Bakeoff-INIT-INTENTIFIER-009.md](Extract-Bakeoff-INIT-INTENTIFIER-009.md)
 
 | Wave | Status | Tip / note |
 |------|--------|------------|
 | W0 | **Done** | Spec + ADR-008 |
 | W1 | **Done** | Config + SpacyNlp + fillers + gated units @ `a7af5c8` |
-| W2 | **Done** | Dual-engine extract bake-off; S3 Met @ `de0cbb2` |
+| W2 | **Done** | Dual-engine extract bake-off; S3 Met @ `dd901e3` |
 | W3 | Planned | RuntimeSession preload + as-built |
 | W4 | Planned | Ground-spec + promote-or-opt-in + close |
 
