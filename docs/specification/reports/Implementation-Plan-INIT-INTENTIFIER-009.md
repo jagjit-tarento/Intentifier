@@ -16,7 +16,7 @@ adr: docs/specification/adr/ADR-008-optional-spacy-extract.md
 **W1 tip:** `a7af5c8` — Deliver INIT-INTENTIFIER-009 W1 optional spaCy extract wiring.  
 **W2 tip:** `dd901e3` — dual-engine `verify_extract_bakeoff` + [Extract-Bakeoff-INIT-INTENTIFIER-009.md](Extract-Bakeoff-INIT-INTENTIFIER-009.md)  
 **W3 tip:** `34971cf` — RuntimeSession soft-warm `nlp` + as-built/docs (S4 Met).  
-**W4 tip:** pending commit — remain opt-in + ground-spec close (S5 Met).
+**W4 tip:** `57e6eb9` — remain opt-in + ground-spec close (S5 Met).
 
 | Wave | Status | Tip / note |
 |------|--------|------------|
