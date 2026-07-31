@@ -23,7 +23,7 @@ adr: docs/specification/adr/ADR-009-extract-reliability.md
 | W3 | **Done** | Structured music / make_call; S4 Met @ `783cfdf` |
 | W4 | **Done** | Validators + `hybrid`; S5 Met @ `0216856` |
 | W5 | **Done** | Type ask-merge; S6 Met @ `f386d06` (tip `8ac7297`) |
-| W6 | **Done** | Pi bake-off remain (RSS); acceptance; S7 Met — tip recorded after deliver commit |
+| W6 | **Done** | Pi bake-off remain (RSS); acceptance; S7 Met @ `da3d05d` |
 
 ---
 
@@ -227,4 +227,4 @@ PM blocking questions unanswered at plan time; **recommended defaults locked** (
 | P9 As-built / README in PR | PASS — TASK-W6-06 |
 | P10 Self-contained | PASS — decision algorithm + locks + commands |
 
-**Next:** none — INIT-010 closed. Record W6 tip SHA after deliver commit.
+**Next:** none — INIT-010 closed @ `da3d05d`.
