@@ -22,7 +22,7 @@
 | Full-bank schemas + confidence route + ToolPort/LlmPort fakes (INIT-007 **Done**) | Live Cara/LLM **required** for Done |
 | Assistant reliability: eval suite, latency bake-off, extract platform, abstain, real LlmPort, Select/Type visibility (INIT-008 **Done**) | Always-on LLM classify; soft ML re-rank head; large embedders that break latency budget |
 | Optional spaCy extract backend (INIT-009 **Done** — remain opt-in; default `regex`) | spaCy as unconditional default; `md`/`lg`/`trf` models; spaCy for classify |
-| Full-bank extract reliability (INIT-010 **Accepted** — W0; W1–W6 Planned): ASR gold, structured slots, `hybrid` engine, validators, ask-merge | spaCy-first as default; always-on LLM extract; larger spaCy models |
+| Full-bank extract reliability (INIT-010 **Done** — remain default `regex`; `hybrid` opt-in): ASR gold, structured slots, validators, ask-merge, Pi bake-off | spaCy-first as default; always-on LLM extract; larger spaCy models |
 | Textual TUI: type / select / random / batch | **Typer / Click CLI** (removed by INIT-002) |
 | Tabular run logs + batch summary (`results/`) | Shipping embedding artifacts in git |
 | Library APIs for TUI + tests (`classify`, `run_batch`, …) | Multi-tenant HTTP service |

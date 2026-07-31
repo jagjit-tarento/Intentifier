@@ -3,14 +3,14 @@
 | Field | Value |
 |-------|-------|
 | **Initiative** | `INIT-INTENTIFIER-010` |
-| **Status** | **Accepted** — W0–W4 Done (S2–S5 Met); W5–W6 Planned |
+| **Status** | **Done** — W0–W6 (S1–S7 Met); default `EXTRACT_ENGINE` remains **`regex`** (W6 remain — RSS over budget) |
 | **delivery_model** | `waves` |
 | **Depends on** | [`INIT-INTENTIFIER-009`](INIT-INTENTIFIER-009.md) (**Done** — spaCy opt-in; default `regex`), [`INIT-INTENTIFIER-008`](INIT-INTENTIFIER-008.md) (**Done** — assistant suite + type platform) |
 | **Board** | One issue / tip per wave after W0 |
 
 **Type:** Make Intentifier a **well-rounded** vehicle-assistant probe across **all** capabilities and leaves: fair extract measurement (incl. ASR-style gold + false-complete), bank hygiene, **structured** slots for tool-critical free-text intents, **regex-first** extract with optional spaCy-on-miss (`hybrid`), validators, multi-turn ask-merge, and a full-bank acceptance bar — without promoting spaCy-first or always-on LLM classify.
 
-**Constraint:** **Do not** add initiative-specific blocks to `AGENTS.md` (router row only). Keep Textual as the only user surface. **No** soft ML re-rank / always-on LLM classify. **No** `md`/`lg`/`trf` spaCy models. Core `make test` stays green **without** spaCy installed. Live Cara HTTP remains optional (FakeToolPort = CI Done). Default `EXTRACT_ENGINE` stays **`regex`** until W6 hybrid gate passes on **Pi**.
+**Constraint:** **Do not** add initiative-specific blocks to `AGENTS.md` (router row only). Keep Textual as the only user surface. **No** soft ML re-rank / always-on LLM classify. **No** `md`/`lg`/`trf` spaCy models. Core `make test` stays green **without** spaCy installed. Live Cara HTTP remains optional (FakeToolPort = CI Done). Default `EXTRACT_ENGINE` remains **`regex`** after W6 Pi gate (**remain** — see [Extract-Bakeoff W6](../reports/Extract-Bakeoff-INIT-INTENTIFIER-010-W6.md)); `hybrid` stays opt-in.
 
 ---
 
@@ -103,7 +103,7 @@ Profile: [00-service-profile](00-service-profile.md). Contracts: [03-data-contra
 | S4 | `music_play` structured schema + regex-first fill + gold; ≥1 other high-value stub improved (default: `make_call`); FakeToolPort asserts keys | **W3 — Met** |
 | S5 | Validators + strength/unused_spans policy; `hybrid` engine wired; units without spaCy still pass | **W4 — Met** |
 | S6 | Ask-merge multi-turn on Type (and Select if shared session path); llm repair still for residual missing | **W5 — Met** (Type-only; Select deferred) |
-| S7 | Full-bank acceptance report (per-capability); hybrid vs regex bake-off on Pi; default remain-or-promote documented; INIT Done; `make check` + `make test` green | **W6** |
+| S7 | Full-bank acceptance report (per-capability); hybrid vs regex bake-off on Pi; default remain-or-promote documented; INIT Done; `make check` + `make test` green | **W6 — Met** — remain `regex` ([bake-off](../reports/Extract-Bakeoff-INIT-INTENTIFIER-010-W6.md); [acceptance](../reports/Full-Bank-Acceptance-INIT-INTENTIFIER-010-W6.md)) |
 
 **Hybrid promote-default gate (W6):** On ASR gold, `hybrid` completeness ≥ `regex` **and** false-complete ≤ `regex`; no regress on clean strong-rule exact 100%; p95 `extract_ms` / RSS within budgets locked in W6 plan on Pi. Else remain default `regex`, keep `hybrid` opt-in.
 
@@ -119,7 +119,7 @@ Profile: [00-service-profile](00-service-profile.md). Contracts: [03-data-contra
 | **W3** | Structured schemas + regex patterns + gold (`music_play` + prioritized stub) — **Done** (S4 Met) |
 | **W4** | Validators + `hybrid` EXTRACT_ENGINE + units — **Done** (S5 Met) |
 | **W5** | Ask-merge dialogue + re-extract/re-route — **Done** (S6 Met; Type-only) |
-| **W6** | Full-bank acceptance + Pi bake-off + promote/remain + ground-spec Done |
+| **W6** | Full-bank acceptance + Pi bake-off + promote/remain + ground-spec — **Done** (S7 Met; remain `regex`) |
 
 **Suggested branch:** `feature/extract-reliability-010`
 
@@ -159,3 +159,4 @@ Feature map: [`tests/README.md`](../../../tests/README.md) — update each wave.
 | 0.4 | 2026-07-30 | **W3 Done** — structured `music_play` + `make_call` gold/FakeToolPort keys; S4 Met |
 | 0.5 | 2026-07-30 | **W4 Done** — `hybrid` engine + enum validators; unused_spans remain empty; S5 Met |
 | 0.6 | 2026-07-30 | **W5 Done** — Type ask-merge (1 follow-up, sticky intent, merge C); Select deferred; S6 Met |
+| 0.7 | 2026-07-31 | **W6 Done** — Pi hybrid bake-off remain (RSS); full-bank acceptance; INIT Done; S7 Met |

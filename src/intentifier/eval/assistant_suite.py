@@ -156,8 +156,53 @@ def score_predictions(
     )
 
 
+@dataclass(frozen=True)
+class CapabilityScore:
+    """Per-capability classify accuracy (INIT-010 W6 acceptance report)."""
+
+    capability_id: str
+    n: int
+    capability_top1: float
+    intent_top1: float
+    capability_correct: int
+    intent_correct: int
+
+
 def capability_coverage(rows: list[EvalRow]) -> set[str]:
     return {r.expected_capability for r in rows}
+
+
+def score_by_capability(
+    rows: list[EvalRow],
+    predictions: list[EvalPrediction],
+) -> list[CapabilityScore]:
+    """Per expected_capability top-1 rates; sorted by capability_id."""
+    if len(rows) != len(predictions):
+        raise ValueError(f"row/prediction length mismatch: {len(rows)} vs {len(predictions)}")
+    if not rows:
+        raise ValueError("empty eval set")
+
+    buckets: dict[str, list[tuple[EvalRow, EvalPrediction]]] = {}
+    for row, pred in zip(rows, predictions, strict=True):
+        buckets.setdefault(row.expected_capability, []).append((row, pred))
+
+    out: list[CapabilityScore] = []
+    for cap_id in sorted(buckets):
+        pairs = buckets[cap_id]
+        n = len(pairs)
+        cap_ok = sum(1 for row, pred in pairs if pred.capability_id == row.expected_capability)
+        intent_ok = sum(1 for row, pred in pairs if pred.intent_id == row.expected_intent)
+        out.append(
+            CapabilityScore(
+                capability_id=cap_id,
+                n=n,
+                capability_top1=cap_ok / n,
+                intent_top1=intent_ok / n,
+                capability_correct=cap_ok,
+                intent_correct=intent_ok,
+            )
+        )
+    return out
 
 
 def run_suite_classify(

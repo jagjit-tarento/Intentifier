@@ -96,6 +96,7 @@ poetry run python -m tests.verify.verify_all
 | INIT-010 W3 structured music/call | `test_arg_fillers.py`, `test_extract_args.py`, `test_tool_port.py` | `verify_extract_bakeoff` (optional) | `music_play` track/artist/platform/query xor; make_call gold; FakeToolPort keys |
 | INIT-010 W4 hybrid + validators | `test_hybrid_extract.py`, `test_arg_validators.py`, `test_config.py`, `test_runtime.py` | `verify_extract_bakeoff` (optional; no hybrid leg required) | `EXTRACT_ENGINE=hybrid` regex-first; enum clear; default `regex`; unused_spans empty |
 | INIT-010 W5 ask-merge | `test_ask_merge.py`, `test_tui_type.py` | — | Type sticky merge C, 1 follow-up, clarify/stop; Select deferred |
+| INIT-010 W6 acceptance + bake-off | `test_extract_promote.py`, `test_assistant_eval_metrics.py` | `verify_extract_bakeoff`, `verify_full_bank_acceptance` | Pi hybrid vs regex; remain `regex` (RSS); per-cap acceptance; `VERIFY_SPACY=0` does not clobber W6 Decision report |
 
 ## Verify inventory
 
@@ -112,5 +113,6 @@ poetry run python -m tests.verify.verify_all
 | `verify_embedder_bakeoff` | INIT-008 W1 | **live** (PASS or SKIP; suite accuracy + embed_ms; decision report) |
 | `verify_assistant_eval` | INIT-008 W2 | **live** (PASS or SKIP; suite intent/cap floors ≥90%/≥92%) |
 | `verify_llm_openai_compat` | INIT-008 W5 | **live** (PASS or SKIP; needs `LLM_PORT=openai_compat` + key) |
-| `verify_extract_bakeoff` | INIT-010 W1 (extends 009) | **live** (PASS; regex always on clean+ASR; spaCy leg optional; `VERIFY_SPACY=0` skips spaCy only; report `Extract-Bakeoff-INIT-INTENTIFIER-010-W1.md`) |
+| `verify_extract_bakeoff` | INIT-010 W6 (extends W1) | **live** (PASS; regex always; hybrid+spacy when model present; W6 Decision report; `VERIFY_SPACY=0` → results-only nospacy artifact) |
+| `verify_full_bank_acceptance` | INIT-010 W6 | **live** (PASS or SKIP classify if `VERIFY_HF=0`; writes Full-Bank-Acceptance W6 report) |
 | `verify_all` aggregator | all | **live** |

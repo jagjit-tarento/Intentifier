@@ -30,7 +30,7 @@ Vehicle-assistant production needs **predictable** extract, **structured** tool 
 
 6. **Ask-merge in scope:** when route yields ask (or llm→ask), accept a follow-up utterance, merge into slot state / combined text, re-extract, re-score. Single-shot ask is insufficient for production UX.
 
-7. **Measurement:** keep clean `args_gold.tsv`; add ASR-style gold; report **false-complete** alongside exact/completeness. Promote default to `hybrid` only after Pi gate in INIT-010 W6; else remain `regex`.
+7. **Measurement:** keep clean `args_gold.tsv`; add ASR-style gold; report **false-complete** alongside exact/completeness. Promote default to `hybrid` only after Pi gate in INIT-010 W6; else remain `regex`. **W6 outcome (2026-07-31):** quality+p95 gates passed on Pi; peak RSS exceeded 512 MiB budget → **remain `regex`**; `hybrid` stays opt-in.
 
 8. **TUI:** distinguish zero-arg empty args from extract-miss empty args.
 

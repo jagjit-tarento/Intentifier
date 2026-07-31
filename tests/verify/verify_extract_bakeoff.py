@@ -1,4 +1,4 @@
-"""Skip-or-pass extract bake-off on clean + ASR gold (INIT-010 W1; extends INIT-009)."""
+"""Skip-or-pass extract bake-off on clean + ASR gold (INIT-010 W6; extends W1)."""
 
 from __future__ import annotations
 
@@ -6,6 +6,7 @@ import csv
 import json
 import os
 import platform
+import resource
 import statistics
 import sys
 import time
@@ -18,6 +19,14 @@ from intentifier.args.gold_metrics import is_exact, is_false_complete
 from intentifier.args.schema import ArgSchemaBank, ArgSchemaError
 from intentifier.args.spacy_nlp import SpacyUnavailableError, get_spacy_nlp
 from intentifier.args.types import ArgsResult
+from intentifier.eval.extract_promote import (
+    DECISION_PROMOTE,
+    DECISION_REMAIN,
+    DECISION_SKIPPED,
+    P95_BUDGET_MS,
+    RSS_BUDGET_MIB,
+    decide_extract_default,
+)
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 CLEAN_GOLD_PATH = REPO_ROOT / "tests" / "fixtures" / "args_gold.tsv"
@@ -25,9 +34,11 @@ ASR_GOLD_PATH = REPO_ROOT / "tests" / "fixtures" / "args_gold_asr.tsv"
 SCHEMAS_PATH = REPO_ROOT / "data" / "arg_schemas.yaml"
 INTENTS_PATH = REPO_ROOT / "data" / "intents.yaml"
 REPORT_PATH = (
-    REPO_ROOT / "docs" / "specification" / "reports" / "Extract-Bakeoff-INIT-INTENTIFIER-010-W1.md"
+    REPO_ROOT / "docs" / "specification" / "reports" / "Extract-Bakeoff-INIT-INTENTIFIER-010-W6.md"
 )
 RAW_JSON_PATH = REPO_ROOT / "results" / "extract_bakeoff_raw.json"
+DECISION_JSON_PATH = REPO_ROOT / "results" / "extract_bakeoff_decision.json"
+REPORT_PATH_NOSPACY = REPO_ROOT / "results" / "extract_bakeoff_nospacy.md"
 
 STRONG_RULE_IDS = frozenset({"navigate_direct", "distance", "set_reminder"})
 
@@ -114,7 +125,9 @@ def _run_engine(
     schemas: ArgSchemaBank,
     nlp: Any | None,
 ) -> list[dict[str, Any]]:
+    """Run extract for one engine. Pass warm nlp for hybrid/spacy (no soft-fallback)."""
     out: list[dict[str, Any]] = []
+    use_nlp = nlp if engine in {"hybrid", "spacy"} else None
     for row in gold_rows:
         utterance = row["utterance"]
         intent_id = row["intent_id"]
@@ -127,7 +140,7 @@ def _run_engine(
             intent_id,
             schemas,
             extract_engine=engine,
-            nlp=nlp if engine == "spacy" else None,
+            nlp=use_nlp,
         )
         extract_ms = (time.perf_counter() - t0) * 1000.0
 
@@ -174,37 +187,63 @@ def _load_gold(path: Path) -> list[dict[str, str]]:
     return rows
 
 
+def _peak_rss_mib() -> float:
+    # Linux ru_maxrss is kilobytes.
+    return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024.0
+
+
+def _slice_of(
+    suite_summaries: dict[str, list[dict[str, Any]]],
+    suite: str,
+    engine: str,
+    slice_name: str,
+) -> dict[str, Any] | None:
+    for summary in suite_summaries.get(suite, []):
+        if summary["engine"] == engine:
+            return summary["slices"][slice_name]
+    return None
+
+
 def _write_report(
     *,
     suite_summaries: dict[str, list[dict[str, Any]]],
     host: str,
     engines_run: list[str],
+    decision: str,
+    decision_reason: str,
+    peak_rss_mib: float | None,
+    report_path: Path,
 ) -> None:
-    REPORT_PATH.parent.mkdir(parents=True, exist_ok=True)
+    report_path.parent.mkdir(parents=True, exist_ok=True)
+    default_engine = "hybrid" if decision == DECISION_PROMOTE else "regex"
     lines = [
         "---",
-        "goal: INIT-INTENTIFIER-010 W1 extract bake-off",
+        "goal: INIT-INTENTIFIER-010 W6 extract bake-off",
         "initiative: INIT-INTENTIFIER-010",
         f"date: {datetime.now(UTC).date().isoformat()}",
         f"host: {host}",
         "suites: tests/fixtures/args_gold.tsv; tests/fixtures/args_gold_asr.tsv",
         f"engines: {', '.join(engines_run)}",
+        f"decision: {decision}",
         "---",
         "",
-        "# Extract bake-off — INIT-INTENTIFIER-010 W1",
+        "# Extract bake-off — INIT-INTENTIFIER-010 W6",
         "",
         f"**Host:** `{host}` (`{platform.platform()}`)",
         "**Suites:** clean `args_gold.tsv` + ASR `args_gold_asr.tsv`",
         f"**Engines run:** {', '.join(engines_run)}",
         "",
-        "## Locks (W1)",
+        "## Locks (W6)",
         "",
         "- Exact = `args` + `missing_required` match gold",
         "- Completeness = exact on gold rows expecting no missing",
-        "- False-complete = wrong value on gold-complete nonempty args (report-only)",
+        "- False-complete = wrong value on gold-complete nonempty args",
         "- Timing = harness `extract_ms` (spaCy warm once when present)",
-        "- Regex always; spaCy leg optional",
-        "- Default `EXTRACT_ENGINE` unchanged (`regex`)",
+        "- Promote engines: `regex` + `hybrid` when spaCy available; legacy `spacy` optional",
+        "- Hybrid leg requires warm `nlp` (soft-fallback must not count as hybrid)",
+        f"- p95 budget (promote only after quality): ≤ {P95_BUDGET_MS:.1f} ms ASR overall hybrid",
+        f"- RSS budget if measured: ≤ {RSS_BUDGET_MIB:.0f} MiB; else unused",
+        "- W1 report left untouched",
         "",
         "## Results",
         "",
@@ -240,20 +279,29 @@ def _write_report(
                 )
             lines.append("")
 
+    rss_line = (
+        f"**Peak RSS (appendix):** {peak_rss_mib:.1f} MiB"
+        if peak_rss_mib is not None
+        else "**Peak RSS (appendix):** not recorded"
+    )
     lines.extend(
         [
             "## Decision",
             "",
-            "**Default extract engine:** `regex` (unchanged — W1 measurement only)",
+            f"**Decision:** `{decision}`",
             "",
-            "False-complete is report-only. Hybrid promote gate remains INIT-010 W6.",
+            f"**Default extract engine:** `{default_engine}`",
             "",
-            "INIT-009 bake-off report left untouched.",
+            f"**Reason:** {decision_reason}",
+            "",
+            rss_line,
+            "",
+            "W1 bake-off report left untouched.",
             "",
         ]
     )
-    REPORT_PATH.write_text("\n".join(lines), encoding="utf-8")
-    print(f"Wrote {REPORT_PATH.relative_to(REPO_ROOT)}")
+    report_path.write_text("\n".join(lines), encoding="utf-8")
+    print(f"Wrote {report_path.relative_to(REPO_ROOT)}")
 
 
 def main() -> int:
@@ -283,14 +331,19 @@ def main() -> int:
 
     nlp = None
     engines = ["regex"]
+    hybrid_available = False
     if _env_forces_skip_spacy():
-        print("NOTE: spaCy leg skipped (VERIFY_SPACY=0)")
+        print("NOTE: hybrid/spaCy legs skipped (VERIFY_SPACY=0)")
     else:
         try:
             nlp = get_spacy_nlp()
+            # Warm once before timed legs.
+            _ = nlp("warm up spaCy for extract bake-off")
+            engines.append("hybrid")
             engines.append("spacy")
+            hybrid_available = True
         except SpacyUnavailableError as exc:
-            print(f"NOTE: spaCy leg skipped ({exc})")
+            print(f"NOTE: hybrid/spaCy legs skipped ({exc})")
 
     slices = _intent_slices(schemas)
     suite_summaries: dict[str, list[dict[str, Any]]] = {}
@@ -305,7 +358,7 @@ def main() -> int:
                 engine=engine,
                 gold_rows=gold_rows,
                 schemas=schemas,
-                nlp=nlp if engine == "spacy" else None,
+                nlp=nlp,
             )
             summary = _summarize(engine, row_results, slices)
             summaries.append(summary)
@@ -321,28 +374,69 @@ def main() -> int:
         suite_summaries[suite_name] = summaries
         raw_suites[suite_name] = raw_rows
 
-    host = platform.node() or "unknown"
-    _write_report(suite_summaries=suite_summaries, host=host, engines_run=engines)
-
-    RAW_JSON_PATH.parent.mkdir(parents=True, exist_ok=True)
-    RAW_JSON_PATH.write_text(
-        json.dumps(
-            {
-                "host": host,
-                "platform": platform.platform(),
-                "engines": engines,
-                "n_clean": len(clean_rows),
-                "n_asr": len(asr_rows),
-                "summaries": suite_summaries,
-                "rows": raw_suites,
-            },
-            indent=2,
-            default=str,
-        ),
-        encoding="utf-8",
+    peak_rss_mib = _peak_rss_mib()
+    decision, reason = decide_extract_default(
+        hybrid_available=hybrid_available,
+        regex_asr_overall=_slice_of(suite_summaries, "asr", "regex", "overall"),
+        hybrid_asr_overall=_slice_of(suite_summaries, "asr", "hybrid", "overall"),
+        hybrid_clean_strong_rule=_slice_of(suite_summaries, "clean", "hybrid", "strong_rule"),
+        peak_rss_mib=peak_rss_mib if hybrid_available else None,
     )
 
-    print("PASS verify_extract_bakeoff (INIT-010 W1; default=regex)")
+    host = platform.node() or "unknown"
+    # Do not clobber the Pi hybrid Decision report when spaCy is skipped (CI smoke).
+    report_path = REPORT_PATH if hybrid_available else REPORT_PATH_NOSPACY
+    _write_report(
+        suite_summaries=suite_summaries,
+        host=host,
+        engines_run=engines,
+        decision=decision,
+        decision_reason=reason,
+        peak_rss_mib=peak_rss_mib if hybrid_available else None,
+        report_path=report_path,
+    )
+
+    RAW_JSON_PATH.parent.mkdir(parents=True, exist_ok=True)
+    payload = {
+        "host": host,
+        "platform": platform.platform(),
+        "engines": engines,
+        "n_clean": len(clean_rows),
+        "n_asr": len(asr_rows),
+        "decision": decision,
+        "decision_reason": reason,
+        "peak_rss_mib": peak_rss_mib if hybrid_available else None,
+        "default_extract_engine": "hybrid" if decision == DECISION_PROMOTE else "regex",
+        "summaries": suite_summaries,
+        "rows": raw_suites,
+    }
+    # Persist Decision JSON only for hybrid-capable runs (canonical remain/promote).
+    if hybrid_available:
+        RAW_JSON_PATH.write_text(json.dumps(payload, indent=2, default=str), encoding="utf-8")
+        DECISION_JSON_PATH.write_text(
+            json.dumps(
+                {
+                    "decision": decision,
+                    "reason": reason,
+                    "default_extract_engine": payload["default_extract_engine"],
+                    "peak_rss_mib": payload["peak_rss_mib"],
+                },
+                indent=2,
+            ),
+            encoding="utf-8",
+        )
+    else:
+        (REPO_ROOT / "results" / "extract_bakeoff_raw_nospacy.json").write_text(
+            json.dumps(payload, indent=2, default=str),
+            encoding="utf-8",
+        )
+
+    print(
+        f"PASS verify_extract_bakeoff (INIT-010 W6; decision={decision}; "
+        f"default={payload['default_extract_engine']})"
+    )
+    # CI must not fail on REMAIN/SKIPPED; PROMOTE is also PASS (flip is a separate docs task).
+    _ = (DECISION_REMAIN, DECISION_SKIPPED, DECISION_PROMOTE)
     return 0
 
 

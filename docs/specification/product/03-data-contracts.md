@@ -107,7 +107,7 @@ If gold file absent, batch mode logs predictions only (no accuracy). Under INIT-
 | `RESULTS_DIR` | `results` | Run log dir |
 | `VERIFY_HF` | `1` | `0` skips live HF verify |
 | `TUI_PRELOAD` | `1` | `0` skips Home RuntimeSession warm load at TUI startup |
-| `EXTRACT_ENGINE` | `regex` | `regex` \| `hybrid` \| `spacy` — type fillers for place/clock/contact (INIT-009/010). **`regex`** (default): regex only. **`hybrid`** (**live** INIT-010 W4): regex first, spaCy only on **per-arg miss** for place/clock/contact. **`spacy`**: legacy spaCy-first then regex (INIT-009; bake-off/debug). spaCy needs optional dep + `en_core_web_sm`. When engine is `hybrid` or `spacy`, `RuntimeSession` soft-warms `nlp` at preload. Default stays `regex` until INIT-010 W6 Pi gate |
+| `EXTRACT_ENGINE` | `regex` | `regex` \| `hybrid` \| `spacy` — type fillers for place/clock/contact (INIT-009/010). **`regex`** (default): regex only. **`hybrid`** (**live** INIT-010 W4): regex first, spaCy only on **per-arg miss** for place/clock/contact. **`spacy`**: legacy spaCy-first then regex (INIT-009; bake-off/debug). spaCy needs optional dep + `en_core_web_sm`. When engine is `hybrid` or `spacy`, `RuntimeSession` soft-warms `nlp` at preload. Default remains `regex` after INIT-010 W6 Pi gate (**remain** — RSS over budget; `hybrid` opt-in) |
 
 See repo root [`.env.example`](../../../.env.example).
 
