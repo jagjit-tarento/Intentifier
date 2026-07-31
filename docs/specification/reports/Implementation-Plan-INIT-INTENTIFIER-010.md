@@ -22,7 +22,7 @@ adr: docs/specification/adr/ADR-009-extract-reliability.md
 | W2 | **Done** | Thin-list hygiene + assistant_eval 100%/100%; S3 Met @ `0ecf746` |
 | W3 | **Done** | Structured music / make_call; S4 Met @ `783cfdf` |
 | W4 | **Done** | Validators + `hybrid`; S5 Met @ `0216856` |
-| W5 | **Done** | Type ask-merge; S6 Met — tip on commit |
+| W5 | **Done** | Type ask-merge; S6 Met @ `f386d06` |
 | W6 | **Planned** | Full-bank acceptance + Pi bake-off + close |
 
 ---
@@ -95,6 +95,7 @@ else:
 |------|-----|
 | W0–W3 | `@5a9bd59` / `@bb5f96d` / `@0ecf746` / `@783cfdf` |
 | W4 | `@0216856` (tip record `95eebb6`) |
+| W5 | `@f386d06` |
 
 ### Phase W5 — Ask-merge — **Done**
 
@@ -201,4 +202,4 @@ Do **not** implement until W5 tip recorded. Cut Phase W6 plan before full-bank /
 | P9 As-built / README in PR | PASS — TASK-W5-05 |
 | P10 Self-contained | PASS — algorithm + locks + commands |
 
-**Next:** Commit W5 tip SHA into this plan; then `/initiative-feasibility` + expand Phase W6 before coding.
+**Next:** `/initiative-feasibility` + expand Phase W6 before coding.
