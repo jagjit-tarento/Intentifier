@@ -12,5 +12,6 @@ Accepted decisions for Intentifier. Index only; each ADR is a separate file.
 | [ADR-006](ADR-006-confidence-gated-tool-path.md) | Confidence-gated tool / LLM path | Accepted |
 | [ADR-007](ADR-007-assistant-reliability.md) | Assistant reliability (latency-aware) | Accepted |
 | [ADR-008](ADR-008-optional-spacy-extract.md) | Optional spaCy extract backend | Accepted — applied (INIT-009 Done; remain opt-in) |
+| [ADR-009](ADR-009-extract-reliability.md) | Full-bank extract reliability (regex-first / hybrid / ask-merge) | Accepted (INIT-010) |
 
 New ADRs require `/spec-technical-review` (or equivalent PE review) on the Spec / wave PR that introduces them.

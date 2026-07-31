@@ -1,6 +1,6 @@
 # 03 — Data contracts
 
-Canonical schemas for Intentifier. **Runtime (INIT-INTENTIFIER-003 W1+):** schema **version 2** only (`capabilities → intents`). Flat v1 banks are **rejected**. **Classify (W3+):** hard hierarchy — capability then intent. **Logging (W4+):** `runs.tsv` and Type/Select/Random TUI expose capability + intent. **Latency (INIT-INTENTIFIER-004):** `embed_ms` / `classify_ms` / `total_ms` on `Prediction` (**live** W1+) and `runs.tsv` (**live** W2+; contracts §5c). **Arg extract (INIT-INTENTIFIER-006):** per-intent arg schemas + `ArgsResult` (**live** W1–W2; contracts §7); `runs.tsv` `args_json` / `missing_required` (**live** W3+; §5d); TUI Type/Select/Random args + missing (**live** W4+). **Confidence-gated tool path (INIT-INTENTIFIER-007):** full-bank schemas (**live** W1; contracts §7); `RouteDecision` score+route (**live** W3; §8a–§8b); ToolPort (**live** W4; §8c); LlmPort (**live** W5; §8c); `runs.tsv` route/tool/llm cols (**live** W3–W5; §5e). **Assistant reliability (INIT-INTENTIFIER-008):** stratified eval (§5f **live** W1); routing boost + `abstain` (§8d **live** W4); real LlmPort **live-optional** W5.
+Canonical schemas for Intentifier. **Runtime (INIT-INTENTIFIER-003 W1+):** schema **version 2** only (`capabilities → intents`). Flat v1 banks are **rejected**. **Classify (W3+):** hard hierarchy — capability then intent. **Logging (W4+):** `runs.tsv` and Type/Select/Random TUI expose capability + intent. **Latency (INIT-INTENTIFIER-004):** `embed_ms` / `classify_ms` / `total_ms` on `Prediction` (**live** W1+) and `runs.tsv` (**live** W2+; contracts §5c). **Arg extract (INIT-INTENTIFIER-006):** per-intent arg schemas + `ArgsResult` (**live** W1–W2; contracts §7); `runs.tsv` `args_json` / `missing_required` (**live** W3+; §5d); TUI Type/Select/Random args + missing (**live** W4+). **Confidence-gated tool path (INIT-INTENTIFIER-007):** full-bank schemas (**live** W1; contracts §7); `RouteDecision` score+route (**live** W3; §8a–§8b); ToolPort (**live** W4; §8c); LlmPort (**live** W5; §8c); `runs.tsv` route/tool/llm cols (**live** W3–W5; §5e). **Assistant reliability (INIT-INTENTIFIER-008):** stratified eval (§5f **live** W1); routing boost + `abstain` (§8d **live** W4); real LlmPort **live-optional** W5. **Extract reliability (INIT-INTENTIFIER-010):** ASR gold + false-complete (**Planned** W1); structured music/call schemas (**Planned** W3); `EXTRACT_ENGINE=hybrid` (**Planned** W4); ask-merge (§8e **Planned** W5) — see [INIT-INTENTIFIER-010](INIT-INTENTIFIER-010.md) / [ADR-009](../adr/ADR-009-extract-reliability.md).
 
 Draft references: [`drafts/intents-v2-capabilities.yaml`](drafts/intents-v2-capabilities.yaml) (promoted in INIT-003 W1); [`drafts/arg_schemas_v1.yaml`](drafts/arg_schemas_v1.yaml) + [`drafts/args_gold_v1.tsv`](drafts/args_gold_v1.tsv) (promoted in INIT-006 W1–W2); [`drafts/arg_schemas_v2.yaml`](drafts/arg_schemas_v2.yaml) (full bank — **promoted** INIT-007 W1).
 
@@ -107,7 +107,7 @@ If gold file absent, batch mode logs predictions only (no accuracy). Under INIT-
 | `RESULTS_DIR` | `results` | Run log dir |
 | `VERIFY_HF` | `1` | `0` skips live HF verify |
 | `TUI_PRELOAD` | `1` | `0` skips Home RuntimeSession warm load at TUI startup |
-| `EXTRACT_ENGINE` | `regex` | `regex` \| `spacy` — type fillers for place/clock/contact; spaCy needs optional dep + `en_core_web_sm` (INIT-009). When `spacy`, `RuntimeSession` soft-warms `nlp` at preload and pipeline/TUI reuse it |
+| `EXTRACT_ENGINE` | `regex` | `regex` \| `hybrid` \| `spacy` — type fillers for place/clock/contact (INIT-009/010). **`regex`** (default): regex only. **`hybrid`** (**Planned** INIT-010 W4): regex first, spaCy only on miss. **`spacy`**: legacy spaCy-first then regex (INIT-009; bake-off/debug). spaCy needs optional dep + `en_core_web_sm`. When engine needs spaCy, `RuntimeSession` soft-warms `nlp` at preload |
 
 See repo root [`.env.example`](../../../.env.example).
 
@@ -297,7 +297,7 @@ then L2-normalize \(\bar{e}_c\). Equivalent to the mean of all child example emb
 
 ## 7. Arg schemas + ArgsResult (INIT-006 live; INIT-007 full-bank **Planned** W1+)
 
-Path: `data/arg_schemas.yaml` (override later via env if needed). Canon drafts: [`drafts/arg_schemas_v1.yaml`](drafts/arg_schemas_v1.yaml) (slice — promoted INIT-006); [`drafts/arg_schemas_v2.yaml`](drafts/arg_schemas_v2.yaml) (full bank — promote INIT-007 **W1**). Library: `intentifier.args.load_arg_schemas` / `extract_args` / `ArgsResult`. Gold: `tests/fixtures/args_gold.tsv` (expand in INIT-007 W2).
+Path: `data/arg_schemas.yaml` (override later via env if needed). Canon drafts: [`drafts/arg_schemas_v1.yaml`](drafts/arg_schemas_v1.yaml) (slice — promoted INIT-006); [`drafts/arg_schemas_v2.yaml`](drafts/arg_schemas_v2.yaml) (full bank — promote INIT-007 **W1**). Library: `intentifier.args.load_arg_schemas` / `extract_args` / `ArgsResult`. Gold: `tests/fixtures/args_gold.tsv` (clean regress); ASR-style gold **Planned** INIT-010 W1 (`tests/fixtures/args_gold_asr.tsv` or Spec-named equivalent).
 
 Arg schemas are **separate** from `intents.yaml`. Classify still uses the intent bank only; extract loads this SSOT by `intent_id`.
 
@@ -397,9 +397,24 @@ Remind me to drink water	set_reminder	{"task":"drink water"}	time;delay
 
 INIT-006: ~20 rows per slice intent. INIT-007 S2: expanded gold must all pass unit extract.
 
+**INIT-010 W1+ metrics (normative for bake-off reports):**
+
+| Metric | Definition |
+|--------|------------|
+| Exact | Filled `args` + `missing_required` match gold |
+| Completeness | Exact on gold rows that expect no missing |
+| False-complete | Required slots filled but value ≠ gold (wrong fill) |
+| `extract_ms` | Harness timing (report; Pi budgets locked at W6 promote) |
+
+Clean gold remains the CI regress suite. ASR gold is additional; do not replace clean rows.
+
+**INIT-010 W3 — `music_play` structured args (Planned):** extend beyond single `query` — at minimum `track`, optional `artist`, optional `platform`, with `query` retained as vague-request fallback. Exact required/XOR group locked in W3 implementation plan before code. `make_call` contact structuring follows same wave priority.
+
+**TUI display (INIT-010 W1 Planned):** zero-arg intents must not be indistinguishable from extract-miss — e.g. `args: (zero-arg)` vs `args: (none)` with `missing_required` listed.
+
 ---
 
-## 8. RouteDecision + ports (INIT-007 live; INIT-008 extensions **Planned**)
+## 8. RouteDecision + ports (INIT-007 live; INIT-008 extensions live; INIT-010 ask-merge **Planned**)
 
 ### 8a. Env / thresholds
 
@@ -467,3 +482,16 @@ else:
 `abstain`: no `ToolPort` invoke; `response_text` clarifies weak match; `llm_used=false` unless Spec later routes abstain through LlmPort (default: **no**).
 
 See [`INIT-INTENTIFIER-008`](INIT-INTENTIFIER-008.md) and [ADR-007](../adr/ADR-007-assistant-reliability.md).
+
+### 8e. Ask-merge dialogue (INIT-010 **Planned** W5)
+
+When `route=ask` (or llm yields ask), the Type screen (Select if shared session path) **accepts a follow-up utterance**, merges it into slot state and/or concatenated probe text, **re-runs extract** for the same `intent_id` (re-classify only if Spec wave locks re-classify — default W5: **keep intent**, re-extract + re-score), then re-branches.
+
+| Rule | Choice |
+|------|--------|
+| Max turns | Spec default **1** follow-up merge (2 extract passes) unless W5 plan raises |
+| Intent sticky | Keep predicted `intent_id` across merge unless user cancels |
+| Still missing after merge | Ask again or stop with clarify — no `direct` |
+| FakeLlmPort | Must exercise ask path in units without network |
+
+See [`INIT-INTENTIFIER-010`](INIT-INTENTIFIER-010.md) and [ADR-009](../adr/ADR-009-extract-reliability.md).

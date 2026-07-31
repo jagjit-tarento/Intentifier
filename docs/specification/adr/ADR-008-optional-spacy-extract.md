@@ -42,4 +42,5 @@ ADR-005 / ADR-007 lock **deterministic** extract after classify: schemas + rules
 
 - Initiative: [INIT-INTENTIFIER-009](../product/INIT-INTENTIFIER-009.md) (**Done** — remain opt-in; default `regex`)
 - Bake-off: [Extract-Bakeoff-INIT-INTENTIFIER-009.md](../reports/Extract-Bakeoff-INIT-INTENTIFIER-009.md)
+- Follow-on: [ADR-009](ADR-009-extract-reliability.md) / [INIT-INTENTIFIER-010](../product/INIT-INTENTIFIER-010.md) — adds `hybrid` (regex-first) + ASR gold; does not flip default on W0
 - Prior: [ADR-005](ADR-005-constrained-arg-extract.md), [ADR-007](ADR-007-assistant-reliability.md)

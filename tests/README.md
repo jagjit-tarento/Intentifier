@@ -91,6 +91,7 @@ poetry run python -m tests.verify.verify_all
 | Real LlmPort + knowledge phrase | `test_llm_port.py`, `test_llm_openai_compat.py`, `test_route_pipeline.py` | `verify_llm_openai_compat` | skip-or-pass (INIT-008 W5) |
 | TUI Select/Type no-clip results | `test_tui_select_random.py`, `test_tui_type.py` | `verify_tui_type_classify`, `verify_tui_select_random` | `VERIFY_HF=0` SKIP (INIT-008 W6) |
 | Optional spaCy extract (INIT-009) | `test_spacy_extract.py`, `test_config.py`, `test_runtime.py`, `test_pipeline.py` | `verify_extract_bakeoff` | auto SKIP if spaCy/model missing; `VERIFY_SPACY=0` forces SKIP; session soft-warms `nlp` when engine=spacy (INIT-009 W1–W3) |
+| Full-bank extract reliability (INIT-010) | — (W1+) | — | Spec W0 Accepted; ASR gold / hybrid / ask-merge Planned |
 
 ## Verify inventory
 
