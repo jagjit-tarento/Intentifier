@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import re
 
+from intentifier.args.engine_ctx import get_extract_engine, get_extract_nlp
 from intentifier.args.schema import ArgDef
+from intentifier.args.spacy_fill import first_time
 
 _WHEN = re.compile(
     r"(?i)\b("
@@ -20,7 +22,14 @@ _WHEN = re.compile(
 
 def fill_clock_or_datetime(text: str, _arg: ArgDef, *, name: str = "") -> str | None:
     del name
-    m = _WHEN.search(text.strip())
+    text = text.strip()
+    if get_extract_engine() == "spacy":
+        nlp = get_extract_nlp()
+        if nlp is not None:
+            hit = first_time(nlp(text))
+            if hit:
+                return re.sub(r"(?i)^at\s+", "", hit).strip() or None
+    m = _WHEN.search(text)
     if not m:
         return None
     value = m.group(1).strip()

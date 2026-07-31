@@ -9,5 +9,8 @@ Accepted decisions for Intentifier. Index only; each ADR is a separate file.
 | [ADR-003](ADR-003-textual-tui.md) | Textual TUI replaces Typer CLI | Accepted |
 | [ADR-004](ADR-004-capability-intent-hierarchy.md) | Capability → intent hierarchical classification | Accepted |
 | [ADR-005](ADR-005-constrained-arg-extract.md) | Constrained arg extract after classify | Accepted |
+| [ADR-006](ADR-006-confidence-gated-tool-path.md) | Confidence-gated tool / LLM path | Accepted |
+| [ADR-007](ADR-007-assistant-reliability.md) | Assistant reliability (latency-aware) | Accepted |
+| [ADR-008](ADR-008-optional-spacy-extract.md) | Optional spaCy extract backend | Accepted |
 
 New ADRs require `/spec-technical-review` (or equivalent PE review) on the Spec / wave PR that introduces them.

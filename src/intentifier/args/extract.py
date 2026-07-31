@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from typing import Any
 
 from intentifier.args.default_extract import default_fill
+from intentifier.args.engine_ctx import extract_context
 from intentifier.args.rules_distance import extract_distance
 from intentifier.args.rules_navigate import extract_navigate_direct
 from intentifier.args.rules_reminder import extract_set_reminder
@@ -14,7 +16,9 @@ from intentifier.args.schema import (
     IntentArgSchema,
     load_arg_schemas,
 )
+from intentifier.args.spacy_nlp import SpacyUnavailableError, get_spacy_nlp
 from intentifier.args.types import ArgsResult
+from intentifier.config import Settings
 
 _RULES: dict[str, Callable[[str, IntentArgSchema], dict[str, str]]] = {
     "navigate_direct": extract_navigate_direct,
@@ -32,6 +36,46 @@ def extract_args(
     text: str,
     intent_id: str,
     schema: IntentArgSchema | ArgSchemaBank | None = None,
+    *,
+    extract_engine: str | None = None,
+    nlp: Any | None = None,
+    settings: Settings | None = None,
+) -> ArgsResult:
+    engine, resolved_nlp = _resolve_engine(extract_engine, nlp, settings)
+    with extract_context(engine=engine, nlp=resolved_nlp):
+        return _extract_args_inner(text, intent_id, schema)
+
+
+def _resolve_engine(
+    extract_engine: str | None,
+    nlp: Any | None,
+    settings: Settings | None,
+) -> tuple[str, Any | None]:
+    if extract_engine is None:
+        try:
+            active = settings if settings is not None else Settings.load()
+            engine = active.extract_engine
+        except Exception:
+            engine = "regex"
+    else:
+        engine = extract_engine
+
+    if engine != "spacy":
+        return "regex", None
+
+    if nlp is not None:
+        return "spacy", nlp
+    try:
+        return "spacy", get_spacy_nlp()
+    except SpacyUnavailableError:
+        # Soft fallback: behave as regex so probes still work without the model.
+        return "regex", None
+
+
+def _extract_args_inner(
+    text: str,
+    intent_id: str,
+    schema: IntentArgSchema | ArgSchemaBank | None,
 ) -> ArgsResult:
     intent_schema = _resolve_schema(intent_id, schema)
 

@@ -12,7 +12,9 @@ ALLOWED_EMBEDDERS = frozenset({"hf", "openai_compat"})
 ALLOWED_COMPARISON_METHODS = frozenset({"cosine_distance"})
 ALLOWED_TOOL_PORTS = frozenset({"fake"})
 ALLOWED_LLM_PORTS = frozenset({"fake", "openai_compat"})
+ALLOWED_EXTRACT_ENGINES = frozenset({"regex", "spacy"})
 DEFAULT_LLM_MODEL = "gpt-4o-mini"
+DEFAULT_EXTRACT_ENGINE = "regex"
 
 
 class ConfigError(ValueError):
@@ -40,6 +42,7 @@ class Settings:
     tool_port: str
     llm_port: str
     llm_model: str
+    extract_engine: str
     env_path: Path
 
     @classmethod
@@ -93,6 +96,15 @@ class Settings:
 
         llm_model = merged.get("LLM_MODEL", DEFAULT_LLM_MODEL).strip() or DEFAULT_LLM_MODEL
 
+        extract_engine = (
+            merged.get("EXTRACT_ENGINE", DEFAULT_EXTRACT_ENGINE).strip() or DEFAULT_EXTRACT_ENGINE
+        )
+        if extract_engine not in ALLOWED_EXTRACT_ENGINES:
+            raise ConfigError(
+                f"Invalid EXTRACT_ENGINE={extract_engine!r}; "
+                f"allowed: {sorted(ALLOWED_EXTRACT_ENGINES)}"
+            )
+
         return cls(
             embedder=embedder,
             embedding_model=_require(merged, "EMBEDDING_MODEL").strip(),
@@ -113,6 +125,7 @@ class Settings:
             tool_port=tool_port,
             llm_port=llm_port,
             llm_model=llm_model,
+            extract_engine=extract_engine,
             env_path=path,
         )
 
@@ -138,6 +151,7 @@ _ENV_KEYS = frozenset(
         "TOOL_PORT",
         "LLM_PORT",
         "LLM_MODEL",
+        "EXTRACT_ENGINE",
     }
 )
 

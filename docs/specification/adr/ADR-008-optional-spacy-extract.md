@@ -1,0 +1,43 @@
+# ADR-008 — Optional spaCy extract backend
+
+| Field | Value |
+|-------|-------|
+| **Status** | Accepted |
+| **Date** | 2026-07-29 |
+| **Initiative** | INIT-INTENTIFIER-009 |
+| **Deciders** | Intentifier eng (Spec on `feature/implementing-spaCy-basic`) |
+
+## Context
+
+ADR-005 / ADR-007 lock **deterministic** extract after classify: schemas + rules / type fillers; LLM fill only on `route=llm`. Regex fillers miss many place/time/contact spans. spaCy NER can recover entities without an always-on LLM, but adds RAM/latency and a heavy optional dependency — unsuitable as an unconditional default on Pi-class targets.
+
+## Decision
+
+1. **Keep classify unchanged** (ADR-002 / ADR-004).
+2. **Add `EXTRACT_ENGINE`:** `regex` (default) \| `spacy`.
+3. When `spacy`: run `en_core_web_sm` NER (and light deps as needed) inside type fillers for **place**, **clock_or_datetime**, and **contact**; **fallback to existing regex** on miss.
+4. **Intent-specific rules** (`navigate_direct`, `distance`, `set_reminder`) stay regex/rule SSOT for this INIT.
+5. **Optional dependency** — core tests must pass without spaCy installed; spaCy path skip-or-fail clearly when model missing.
+6. **Promote default to spaCy** only after INIT-009 bake-off gates (completeness + latency/RAM); otherwise remain opt-in.
+
+## Consequences
+
+| Positive | Negative / mitigations |
+|----------|------------------------|
+| Better place/time/contact fill without LLM | Extra RAM/latency — preload + `sm` only |
+| Gold-comparable dual engine | NER false positives — regex fallback + gold bake-off |
+| CI stays light | Model download is operator setup |
+
+## Alternatives considered
+
+| Alternative | Why not (this INIT) |
+|-------------|---------------------|
+| Always-on spaCy default | Breaks Pi budget / CI without evidence |
+| `md`/`lg`/`trf` | Latency/RAM vs local target |
+| spaCy replaces strong rules | Regress risk on already-green gold |
+| LLM extract for all slots | Fights ADR-005/007 latency story |
+
+## Related
+
+- Initiative: [INIT-INTENTIFIER-009](../product/INIT-INTENTIFIER-009.md)
+- Prior: [ADR-005](ADR-005-constrained-arg-extract.md), [ADR-007](ADR-007-assistant-reliability.md)

@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import re
 
+from intentifier.args.engine_ctx import get_extract_engine, get_extract_nlp
 from intentifier.args.schema import ArgDef
+from intentifier.args.spacy_fill import first_place, pobj_after_prep
 
 _NEAR = re.compile(r"(?i)\b(?:near(?:\s+me)?|around\s+me|nearby)\s*[?.!]?\s*$")
 _NEAR_PLACE = re.compile(r"(?i)\bnear\s+(.+?)\s*[?.!]?\s*$")
@@ -52,9 +54,34 @@ def _clean(value: str) -> str | None:
     return value
 
 
+def _spacy_place(text: str, name: str) -> str | None:
+    nlp = get_extract_nlp()
+    if nlp is None:
+        return None
+    doc = nlp(text)
+    if name in {"origin"}:
+        via_prep = pobj_after_prep(doc, frozenset({"from"}))
+        cleaned = _clean(via_prep) if via_prep else None
+        if cleaned and cleaned.lower() != "here":
+            return cleaned
+        return _clean(first_place(doc) or "")
+    if name in {"location", "destination", "place"}:
+        via_prep = pobj_after_prep(doc, frozenset({"to", "towards", "in", "at", "for"}))
+        cleaned = _clean(via_prep) if via_prep else None
+        if cleaned and cleaned.lower() not in {"between", "via"}:
+            return cleaned
+        return _clean(first_place(doc) or "")
+    return None
+
+
 def fill_place(text: str, _arg: ArgDef, *, name: str = "") -> str | None:
     text = text.strip()
     name = name.lower()
+
+    if get_extract_engine() == "spacy" and name not in {"near"}:
+        hit = _spacy_place(text, name)
+        if hit:
+            return hit
 
     if name in {"near"}:
         if _NEAR.search(text):

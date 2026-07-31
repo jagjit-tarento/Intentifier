@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import re
 
+from intentifier.args.engine_ctx import get_extract_engine, get_extract_nlp
 from intentifier.args.schema import ArgDef
+from intentifier.args.spacy_fill import first_person
 
 _CALL = re.compile(r"(?i)^(?:please\s+)?call\s+(.+?)\s*[?.!]?\s*$")
 _FIND_NEAR = re.compile(
@@ -64,6 +66,12 @@ def fill_text(text: str, arg: ArgDef, *, name: str = "") -> str | None:
     name = (name or arg.name).lower()
 
     if name == "contact":
+        if get_extract_engine() == "spacy":
+            nlp = get_extract_nlp()
+            if nlp is not None:
+                person = first_person(nlp(text))
+                if person:
+                    return _clean(person)
         m = _CALL.match(text)
         if m:
             return _clean(m.group(1))

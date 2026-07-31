@@ -35,10 +35,19 @@ Copy `.env.example` → `.env`. Important knobs:
 |----------|------|
 | `EMBEDDER` / `EMBEDDING_MODEL` | `hf` (default MiniLM) or `openai_compat` |
 | `TUI_PRELOAD` | Warm-load session at startup (`1` / `0`) |
+| `EXTRACT_ENGINE` | `regex` (default) or `spacy` (optional; see below) |
 | `ROUTE_*` | Confidence gate, margins, boost, abstain |
 | `TOOL_PORT` | Tool invoke (`fake` by default) |
 | `LLM_PORT` / `LLM_MODEL` | LLM repair / knowledge (`fake` or `openai_compat`) |
 | `VERIFY_HF` | Live HF verify (`0` skips download/encode) |
+
+Optional spaCy extract (INIT-009 trial):
+
+```bash
+poetry install --with spacy
+poetry run python -m spacy download en_core_web_sm
+# then set EXTRACT_ENGINE=spacy in .env
+```
 
 Full contract: [docs/specification/product/03-data-contracts.md](docs/specification/product/03-data-contracts.md).
 

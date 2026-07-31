@@ -57,10 +57,23 @@ def test_hf_allows_empty_api_key(tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     assert settings.llm_port == "fake"
 
 
-def test_tui_preload_defaults_on(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv("TUI_PRELOAD", raising=False)
+def test_extract_engine_defaults_regex(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("EXTRACT_ENGINE", raising=False)
     env = _write_env(tmp_path / ".env", HF_ENV)
-    assert Settings.load(env).tui_preload is True
+    assert Settings.load(env).extract_engine == "regex"
+
+
+def test_extract_engine_spacy(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("EXTRACT_ENGINE", raising=False)
+    env = _write_env(tmp_path / ".env", HF_ENV + "EXTRACT_ENGINE=spacy\n")
+    assert Settings.load(env).extract_engine == "spacy"
+
+
+def test_extract_engine_invalid(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("EXTRACT_ENGINE", raising=False)
+    env = _write_env(tmp_path / ".env", HF_ENV + "EXTRACT_ENGINE=flair\n")
+    with pytest.raises(ConfigError, match="EXTRACT_ENGINE"):
+        Settings.load(env)
 
 
 def test_tui_preload_off(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
