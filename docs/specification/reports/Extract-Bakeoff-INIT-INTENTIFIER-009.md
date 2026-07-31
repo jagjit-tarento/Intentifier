@@ -26,27 +26,29 @@ suite: tests/fixtures/args_gold.tsv
 
 | Engine | n | Exact | Completeness (n=63) | extract_ms mean | p50 | p95 |
 |--------|--:|------:|-----------------------------:|---------------:|----:|----:|
-| regex | 90 | 100.0% | 100.0% | 0.08 | 0.02 | 0.27 |
-| spacy | 90 | 98.9% | 98.4% | 2.23 | 0.02 | 9.43 |
+| regex | 90 | 100.0% | 100.0% | 0.07 | 0.02 | 0.36 |
+| spacy | 90 | 98.9% | 98.4% | 0.82 | 0.03 | 8.34 |
 
 ### Place / clock-bearing
 
 | Engine | n | Exact | Completeness (n=53) | extract_ms mean | p50 | p95 |
 |--------|--:|------:|-----------------------------:|---------------:|----:|----:|
-| regex | 69 | 100.0% | 100.0% | 0.09 | 0.03 | 0.49 |
-| spacy | 69 | 98.6% | 98.1% | 2.53 | 0.03 | 6.04 |
+| regex | 69 | 100.0% | 100.0% | 0.09 | 0.03 | 0.44 |
+| spacy | 69 | 98.6% | 98.1% | 0.81 | 0.05 | 5.42 |
 
 ### Strong-rule
 
 | Engine | n | Exact | Completeness (n=45) | extract_ms mean | p50 | p95 |
 |--------|--:|------:|-----------------------------:|---------------:|----:|----:|
-| regex | 60 | 100.0% | 100.0% | 0.10 | 0.03 | 0.61 |
-| spacy | 60 | 100.0% | 100.0% | 0.03 | 0.03 | 0.05 |
+| regex | 60 | 100.0% | 100.0% | 0.09 | 0.04 | 0.47 |
+| spacy | 60 | 100.0% | 100.0% | 0.04 | 0.04 | 0.06 |
 
 ## Decision
 
-**Default extract engine:** `regex` (unchanged)
+**Default extract engine:** `regex` (**remain opt-in** — INIT-009 W4)
 
-**Notes:** place/clock completeness Δ = **-1.89 pp** (spacy 98.1% vs regex 100.0%); strong-rule exact regex 100.0% / spacy 100.0%. Promote-or-opt-in deferred to INIT-009 W4.
+**Reason:** Promote-default gate requires place/clock-bearing completeness↑ vs regex. Measured Δ = **−1.89 pp** (spaCy 98.1% vs regex 100.0%). Strong-rule exact match **100%** under both engines (no regress). Spec p95 `extract_ms` / RSS budgets were never locked; RSS not measured — unused because completeness already fails promote.
 
-Contact gold is thin; do not gate on contact-only delta.
+**Caveat:** `args_gold.tsv` is regex-aligned; ASR-ish gold remains out of this INIT. Contact gold is thin; do not gate on contact-only delta.
+
+**Operator path:** set `EXTRACT_ENGINE=spacy` after `poetry install --with spacy` and `python -m spacy download en_core_web_sm`.

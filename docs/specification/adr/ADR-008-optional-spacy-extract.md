@@ -2,10 +2,11 @@
 
 | Field | Value |
 |-------|-------|
-| **Status** | Accepted |
+| **Status** | Accepted — applied (INIT-009 **Done**: remain opt-in) |
 | **Date** | 2026-07-29 |
+| **Closed** | 2026-07-30 — [Extract-Bakeoff-INIT-INTENTIFIER-009.md](../reports/Extract-Bakeoff-INIT-INTENTIFIER-009.md) |
 | **Initiative** | INIT-INTENTIFIER-009 |
-| **Deciders** | Intentifier eng (Spec on `feature/implementing-spaCy-basic`) |
+| **Deciders** | Intentifier eng |
 
 ## Context
 
@@ -39,5 +40,6 @@ ADR-005 / ADR-007 lock **deterministic** extract after classify: schemas + rules
 
 ## Related
 
-- Initiative: [INIT-INTENTIFIER-009](../product/INIT-INTENTIFIER-009.md)
+- Initiative: [INIT-INTENTIFIER-009](../product/INIT-INTENTIFIER-009.md) (**Done** — remain opt-in; default `regex`)
+- Bake-off: [Extract-Bakeoff-INIT-INTENTIFIER-009.md](../reports/Extract-Bakeoff-INIT-INTENTIFIER-009.md)
 - Prior: [ADR-005](ADR-005-constrained-arg-extract.md), [ADR-007](ADR-007-assistant-reliability.md)

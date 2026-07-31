@@ -3,7 +3,7 @@
 | Field | Value |
 |-------|-------|
 | **Initiative** | `INIT-INTENTIFIER-009` |
-| **Status** | **Accepted** — W0 Spec; implementation on `feature/implementing-spaCy-basic` |
+| **Status** | **Done** — remain opt-in (`EXTRACT_ENGINE=regex` default); W0–W4 on `feature/implementing-spaCy-basic` |
 | **delivery_model** | `waves` |
 | **Depends on** | [`INIT-INTENTIFIER-008`](INIT-INTENTIFIER-008.md) (**Done** — type extract platform + assistant reliability) |
 | **Board** | Single long-lived branch for trial; wave tips recorded in plan |
@@ -57,7 +57,7 @@ INIT-008 delivered type-based regex fillers. Place/time/contact slots still fail
 | S2 | `EXTRACT_ENGINE=spacy` fills place/clock/contact via spaCy+fallback; regex default unchanged | W1 |
 | S3 | Bake-off report on `args_gold` (completeness / exact match / extract_ms) — **Met**; see [Extract-Bakeoff-INIT-INTENTIFIER-009.md](../reports/Extract-Bakeoff-INIT-INTENTIFIER-009.md) | W2 |
 | S4 | RuntimeSession preload when spaCy; `.env.example` + as-built — **Met** | W3 |
-| S5 | Promote-or-opt-in decision documented; INIT Done; `make check` + `make test` green | W4 |
+| S5 | Promote-or-opt-in decision documented; INIT Done; `make check` + `make test` green — **Met** (remain opt-in; see [Extract-Bakeoff](../reports/Extract-Bakeoff-INIT-INTENTIFIER-009.md)) | W4 |
 
 **Promote-default gate (optional):** spaCy beats regex on place/clock-bearing gold completeness **and** p95 `extract_ms` / RSS within Spec budget on target hardware; no regress on strong-rule gold under both engines.
 
@@ -81,6 +81,6 @@ INIT-008 delivered type-based regex fillers. Place/time/contact slots still fail
 | W1 | Config + SpacyNlp + filler wiring + gated units |
 | W2 | Dual-engine bake-off harness — **Done** (S3 Met) |
 | W3 | RuntimeSession preload + docs/contracts/as-built — **Done** (S4 Met) |
-| W4 | Ground-spec + promote decision + close |
+| W4 | Ground-spec + promote decision + close — **Done** (remain opt-in; S5 Met) |
 
 **Branch:** `feature/implementing-spaCy-basic`

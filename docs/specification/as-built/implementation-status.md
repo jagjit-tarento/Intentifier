@@ -44,7 +44,7 @@
 | Route boost + abstain | **Done** | INIT-008 W4 — boost + `abstain`; S5–S6 Met |
 | Real LlmPort (env-gated) + knowledge phrase | **Done** | INIT-008 W5 — openai_compat; knowledge no-tool; S7 Met |
 | Assistant reliability (INIT-008 close) | **Done** | INIT-008 W6 — Select/Type scroll; S8 Met |
-| Optional spaCy extract + session preload | **Live** (opt-in) | INIT-009 W1–W3 — `EXTRACT_ENGINE`; bake-off report; RuntimeSession soft-warm `nlp` |
+| Optional spaCy extract + session preload | **Done** (opt-in) | INIT-009 W0–W4 — remain `EXTRACT_ENGINE=regex`; spaCy optional; S1–S5 Met |
 
 ## Verification matrix
 
@@ -84,11 +84,11 @@
 | Assistant eval suite (§5f) | yes | skip-or-pass | INIT-008 W1/W2; `test_assistant_eval_*`; `verify_assistant_eval` floors |
 | Embedder bake-off | n/a | skip-or-pass | INIT-008 W1; `verify_embedder_bakeoff`; keep MiniLM |
 | Bank collision hygiene | yes | skip-or-pass | INIT-008 W2; `test_bank_collisions`; suite remeasure |
-| Optional spaCy extract + session preload | yes | skip-or-pass | INIT-009 W1–W3; `test_spacy_extract` / `test_runtime` / `test_pipeline`; `verify_extract_bakeoff` |
+| Optional spaCy extract + session preload | yes | skip-or-pass | INIT-009 W0–W4 Done; `test_spacy_extract` / `test_runtime` / `test_pipeline`; `verify_extract_bakeoff`; remain opt-in |
 
 ## Testing harness
 
-Domain: [`INIT-INTENTIFIER-001`](../product/INIT-INTENTIFIER-001.md). Surface: [`INIT-INTENTIFIER-002`](../product/INIT-INTENTIFIER-002.md) (**Done** on `main`). Hierarchy: [`INIT-INTENTIFIER-003`](../product/INIT-INTENTIFIER-003.md) (**Done**). Latency: [`INIT-INTENTIFIER-004`](../product/INIT-INTENTIFIER-004.md) (**Done**). Runtime session: [`INIT-INTENTIFIER-005`](../product/INIT-INTENTIFIER-005.md) (**Done**). Arg extract: [`INIT-INTENTIFIER-006`](../product/INIT-INTENTIFIER-006.md) (**Done**). Confidence-gated tool path: [`INIT-INTENTIFIER-007`](../product/INIT-INTENTIFIER-007.md) (**Done**). Assistant reliability: [`INIT-INTENTIFIER-008`](../product/INIT-INTENTIFIER-008.md) (**Done** — W0–W6; S1–S8 Met). Optional spaCy extract: [`INIT-INTENTIFIER-009`](../product/INIT-INTENTIFIER-009.md) (**Active** — W0–W3; S1–S4 Met; promote W4). Feature map: [`tests/README.md`](../../../tests/README.md).
+Domain: [`INIT-INTENTIFIER-001`](../product/INIT-INTENTIFIER-001.md). Surface: [`INIT-INTENTIFIER-002`](../product/INIT-INTENTIFIER-002.md) (**Done** on `main`). Hierarchy: [`INIT-INTENTIFIER-003`](../product/INIT-INTENTIFIER-003.md) (**Done**). Latency: [`INIT-INTENTIFIER-004`](../product/INIT-INTENTIFIER-004.md) (**Done**). Runtime session: [`INIT-INTENTIFIER-005`](../product/INIT-INTENTIFIER-005.md) (**Done**). Arg extract: [`INIT-INTENTIFIER-006`](../product/INIT-INTENTIFIER-006.md) (**Done**). Confidence-gated tool path: [`INIT-INTENTIFIER-007`](../product/INIT-INTENTIFIER-007.md) (**Done**). Assistant reliability: [`INIT-INTENTIFIER-008`](../product/INIT-INTENTIFIER-008.md) (**Done** — W0–W6; S1–S8 Met). Optional spaCy extract: [`INIT-INTENTIFIER-009`](../product/INIT-INTENTIFIER-009.md) (**Done** — W0–W4; S1–S5 Met; remain opt-in). Feature map: [`tests/README.md`](../../../tests/README.md).
 
 | Item | Value |
 |------|-------|

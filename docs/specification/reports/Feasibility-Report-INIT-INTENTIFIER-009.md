@@ -1,4 +1,4 @@
-# Feasibility report — INIT-INTENTIFIER-009 (W3)
+# Feasibility report — INIT-INTENTIFIER-009 (W4)
 
 | Field | Value |
 |-------|-------|
@@ -7,38 +7,36 @@
 | Repo | Intentifier |
 | Date | 2026-07-30 |
 | Branch | `feature/implementing-spaCy-basic` |
-| Review scope | **W3** — RuntimeSession spaCy preload + docs/contracts/as-built (S4) |
-| Prior | W2 Done @ `dd901e3`; bake-off report live; plan `active_wave: W3` |
+| Review scope | **W4** — promote-or-opt-in + ground-spec + close (S5) |
+| Prior | W1–W3 Done (`a7af5c8` / `dd901e3` / `34971cf`); plan `active_wave: W4` |
 
 ## Summary
 
-W3 is **buildable**. `RuntimeSession` / `load_runtime_session` already warm embedder+artifacts; W1 already provides `get_spacy_nlp()` and `extract_args(..., nlp=)`. The gap is **plumbing**: session has no `nlp` field, and `pipeline.args_result_for_prediction` / `classify_and_extract` never pass session NLP — so TUI/batch still cold-load (or soft-fallback) per extract despite Goal “Warm-load spaCy with RuntimeSession.” Docs/as-built lag is expected and in-scope for S4. No Critical blockers if preload failure policy is locked (soft vs hard).
+W4 is **buildable as a docs/decision close-out** — almost certainly **no product-code change**. Bake-off evidence already **fails the promote-default gate** on place/clock completeness (spaCy **−1.89 pp** vs regex) while strong-rule gold holds at 100% both engines. Numeric Spec budgets for p95 `extract_ms` / RSS were never locked and RSS was never measured; for a **remain-opt-in** decision those budgets are moot if completeness does not improve. Main work: document the decision, mark INIT **Done**, ground as-built/AGENTS/service-profile pointers, re-run `make check` / `make test`.
 
-**Findings:** 8 total (0 Critical, 4 Should fix, 2 Verify, 2 Gap)
+**Findings:** 7 total (0 Critical, 3 Should fix, 2 Verify, 2 Gap)
 
 ## Baseline snapshot (F1)
 
 | Area | Current state | Evidence |
 |------|---------------|----------|
-| Unit tests | `test_runtime.py` covers session load + classify reuse; spaCy units gated/faked; **no** session.`nlp` tests | `tests/unit/test_runtime.py`, `test_spacy_extract.py` |
-| Live verify | Extract bake-off Done; TUI verifies inject `RuntimeSession` via `session_helpers` (no nlp) | `verify_extract_bakeoff`; `tests/verify/session_helpers.py` |
-| As-built | INIT-008 closed; **no** INIT-009 / spaCy / bake-off rows (deferred from W2) | `docs/specification/as-built/implementation-status.md` |
-| Session API | `RuntimeSession(settings, embedder, bundle, artifacts_dir, intents_path)` only | `src/intentifier/runtime.py` |
-| Pipeline extract | `extract_args(text, intent_id)` — Settings soft path; no `nlp=` | `src/intentifier/pipeline.py` `args_result_for_prediction` |
-| `.env.example` | `EXTRACT_ENGINE=regex` already documented | `.env.example` L37–38 |
-| Contracts | `EXTRACT_ENGINE` row exists; no RuntimeSession preload note for spaCy | `03-data-contracts.md` § env table |
+| Unit / verify | SpaCy wiring + bake-off + session preload live; core CI without spaCy | W1–W3 tips; `tests/README.md` INIT-009 row |
+| Bake-off | Report committed; place/clock completeness regex 100% vs spaCy 98.1%; strong-rule exact 100%/100%; spaCy p95 `extract_ms` ~6–9 ms (warm) on Pi host | `docs/specification/reports/Extract-Bakeoff-INIT-INTENTIFIER-009.md` |
+| Default engine | Still `regex` in Settings / `.env.example` | `config.py` `DEFAULT_EXTRACT_ENGINE`; `.env.example` |
+| As-built | INIT-009 capability **Live (opt-in)**; harness says Active W0–W3; promote W4 | `implementation-status.md` |
+| AGENTS | Active INIT → INIT-009 | `AGENTS.md` |
+| Plan W4 | Stub: TASK-W4-01 decision; TASK-W4-02 ground-spec + Done | Implementation-Plan Phase W4 |
+| RSS | Not measured | Bake-off locks: “RSS = out of W2 (W4)” — still absent |
 
 ## Traceability matrix
 
 | Spec ref / wave | Spec claim | Code evidence | Unit | Verify | Status |
 |-----------------|------------|---------------|------|--------|--------|
-| S4 / W3 | RuntimeSession preload when spaCy | No `nlp` on session; load does not call `get_spacy_nlp` | gap | gap | **gap** |
-| S4 / W3 | `.env.example` | Present for `EXTRACT_ENGINE` | — | — | **partial** (polish only) |
-| S4 / W3 | as-built | No INIT-009 rows | — | — | **gap** (planned) |
-| Goals Session | Warm-load with RuntimeSession | Process cache in `spacy_nlp.py` exists but **not** session-owned / not threaded to pipeline | partial | — | **partial** |
-| S2 / W1 | spaCy fillers + fallback | fillers + soft `_resolve_engine` | `test_spacy_extract` | — | **exists** |
-| S3 / W2 | Bake-off report | `verify_extract_bakeoff` + report | — | live | **exists** |
-| ADR-008 | Optional dep; CI without spaCy | Poetry group; soft fallback | yes | SKIP bake-off | **exists** |
+| S1–S4 | Spec/ADR, wiring, bake-off, session | Tips W0–W3 | yes | bake-off | **exists** |
+| Promote gate | place/clock completeness↑ **and** latency/RSS budget **and** no strong-rule regress | Completeness ↓; strong OK; no budget/RSS | — | bake-off | **fail promote** (evidence) |
+| S5 / W4 | Promote-or-opt-in documented; INIT Done; gates green | Decision text still “deferred to W4” | — | — | **gap** (docs) |
+| Goals Promote | Default stays regex unless gates pass | Default already regex | — | — | **aligns with remain-opt-in** |
+| ADR-008 §6 | Promote only after gates; else opt-in | ADR Accepted; decision not finalized in report | — | — | **partial** |
 
 ## Findings by severity
 
@@ -52,80 +50,79 @@ W3 is **buildable**. `RuntimeSession` / `load_runtime_session` already warm embe
 
 | ID | Check | Finding | Evidence |
 |----|-------|---------|----------|
-| SF1 | F2 / F10 | **Session ↔ extract not wired.** Adding `nlp` to `RuntimeSession` alone does not satisfy Goal/S4 unless `classify_and_extract` / `args_result_for_prediction` (and thus TUI Type/Select/Random/Batch) pass `nlp=` + engine from `session.settings`. | INIT Goal “Warm-load spaCy with RuntimeSession”; `pipeline.py` L45–47; `runtime.py` L21–29 |
-| SF2 | F10 | **Preload failure policy unset.** If `EXTRACT_ENGINE=spacy` but model missing: fail `load_runtime_session` (hard), or set `nlp=None` and keep soft extract fallback (soft)? Hard breaks TUI boot without spaCy; soft matches W1 interactive behavior but weakens “preload” claim. | INIT constraint CI without spaCy; `SpacyUnavailableError` in `spacy_nlp.py`; ADR-008 optional dep |
-| SF3 | F4 / F7 | **Unit coverage plan needed; avoid verify overlap.** Prefer `test_runtime.py` with mocked `get_spacy_nlp` (engine=spacy → session.nlp set; engine=regex → nlp is None). Do not add live spaCy requirement to TUI verify / `make test`. | Overlap policy in as-built Testing harness; existing FakeEmbedder pattern in `test_runtime.py` |
-| SF4 | F5 / F6 | **As-built + contracts polish are the other half of S4.** Update capability + verification matrix for spaCy extract + bake-off; optionally note session preload in contracts env/`RuntimeSession` prose. Plan stub only lists TASK-W3-01/02 — lock FILE list in implementation plan. | INIT S4; as-built ends INIT-008; plan Phase W3 stub |
+| SF1 | F10 | **Promote is not justified by current gold.** Place/clock completeness Δ = **−1.89 pp**; overall exact also slightly worse. Gate requires completeness↑. Recommend **remain opt-in** (`EXTRACT_ENGINE` default `regex`). | INIT promote gate; Extract-Bakeoff Decision notes; place/clock table |
+| SF2 | F10 | **Spec latency/RSS budgets still undefined.** Measuring RSS now only matters if promoting. For remain-opt-in, document **RSS not required** / budgets unused. Do not invent promote numbers post-hoc to force a flip. | INIT “within Spec budget”; no numbers in contracts/INIT; bake-off report-only |
+| SF3 | F5 / F6 | **Ground-spec doc surface for Done.** Update INIT Status → Done + S5 Met; bake-off Decision final; as-built Live→**Done** + harness Active→Done; `AGENTS.md` Active INIT → none (INIT-009 in prior closed); optional `00-service-profile.md` one-liner; plan W4 Done + tip. | INIT S5; as-built “Active … promote W4”; `AGENTS.md` Active INIT-009 |
 
 ### Verify
 
 | ID | Check | Finding | Evidence |
 |----|-------|---------|----------|
-| V1 | F3 | No new live verify **required** for W3 if units prove preload; optional assert session.nlp non-None when `EXTRACT_ENGINE=spacy` in an existing TUI inject path is nice-to-have but risks spaCy in verify_all. Prefer unit-only for S4. | `verify_all` already heavy; bake-off covers extract quality |
-| V2 | F11 | Call sites constructing `RuntimeSession(` must gain optional `nlp=None` default — frozen dataclass field addition touches production + 4 unit helpers + `session_helpers`. | Grep: `runtime.py`, `test_tui_*.py`, `session_helpers.py` |
+| V1 | F8 | Re-run `make check` + `make test` at close (S5). Optional: `VERIFY_SPACY=0` bake-off still SKIP. No new verify script required. | INIT S5; plan TASK-W4-02 |
+| V2 | F7 | Gold is regex-shaped (exact-match floors). spaCy “loss” may understate messy-ASR value. Remain-opt-in still correct for **this** gate; future INIT may need ASR-ish gold if promote revisited. | `tests/fixtures/args_gold.tsv`; bake-off Δ negative |
 
 ### Gap
 
 | ID | Check | Finding | Evidence |
 |----|-------|---------|----------|
-| G1 | F8 | CI boundary unchanged: preload must not make `make test` need spaCy (mock load). | INIT constraint |
-| G2 | F9 | No cross-service; contracts polish local only. | INIT OOS Cara |
+| G1 | F2 | W4 maps to **docs only** if remain-opt-in — no `src/` / default flip. | DEFAULT already regex |
+| G2 | F9 | No cross-service. | INIT OOS Cara |
 
 ## Impact surface
 
 | Wave / area | Likely files/modules | Test touch |
 |-------------|----------------------|------------|
-| Session | `src/intentifier/runtime.py` — optional `nlp`; warm in `load_runtime_session` | `tests/unit/test_runtime.py` |
-| Pipeline | `src/intentifier/pipeline.py` — thread `nlp` / `extract_engine` from settings+session | `test_pipeline.py` (mocked) |
-| Callers | TUI screens already pass session settings/embedder/bundle — ensure extract path gets nlp | existing TUI units if signatures change |
-| Helpers | `tests/verify/session_helpers.py`, `_fake_session` helpers | compile defaults `nlp=None` |
-| Docs | as-built capability + matrix; contracts optional sentence; `.env.example` one-liner on preload | — |
-| Plan | Expand W3 locked decisions + FILE/TEST tables | — |
+| Decision | `Extract-Bakeoff-INIT-INTENTIFIER-009.md` Decision section; INIT S5 / Status / W4 Done | — |
+| ADR (optional) | ADR-008 Consequences note “INIT-009 closed: remain opt-in” | — |
+| As-built | capability Status **Done**; harness Active→Done | — |
+| Tracker | `AGENTS.md` Active INIT | — |
+| Plan | W4 Done + tip; `status` / `active_wave` | — |
+| Service profile | `00-service-profile.md` if other INITs listed there | — |
+| Code | **None** expected for remain-opt-in | `make check` / `make test` |
 
 ## Risks & assumptions
 
 | ID | Risk / assumption | Mitigation |
 |----|-------------------|------------|
-| R1 | Double-load: session warms NLP and extract also calls `get_spacy_nlp()` | Process cache already singleton — pass `session.nlp` explicitly anyway |
-| R2 | Hard fail on missing model breaks regex-default users who set spacy by mistake | Soft preload + log/status, or clear ConfigError at load |
-| R3 | Frozen dataclass breaks tests missing new field | Default `nlp: Any \| None = None` |
-| A1 | W3 Done = S4 Met; promote decision remains W4 | Matches INIT waves |
-| A2 | `.env.example` already sufficient except preload note | Polish only |
+| R1 | Operators expect spaCy default after INIT | Explicit remain-opt-in in bake-off + INIT Status Done |
+| R2 | Skipping RSS looks incomplete | State: completeness gate failed first; RSS N/A for this close |
+| A1 | Remain-opt-in is the W4 product decision | Matches bake-off + Goals Promote |
+| A2 | Ground-spec = docs alignment + green gates, not new features | Matches S5 |
 
 ## Recommended spec / plan edits
 
-- Expand Implementation Plan Phase W3 with locked decisions: soft vs hard preload fail; pipeline threading; unit-only gate; as-built row text.
-- Optionally clarify INIT S4: “preload attempts when `EXTRACT_ENGINE=spacy`; unavailable → documented soft/hard behavior.”
-- Contracts: one line that RuntimeSession may hold warm spaCy `nlp` when engine is `spacy`.
+- Expand Implementation Plan Phase W4 locks: **decision = remain opt-in**; no default flip; RSS deferred indefinitely (or “not measured; not needed for remain-opt-in”); FILE list for docs; gate commands.
+- Bake-off Decision: replace “deferred to W4” with final **remain opt-in** + rationale (Δ pp, strong-rule OK, latency/RSS unused).
+- INIT: Status **Done**; S5 Met; W4 Done.
 
 ## PM questions
 
 ### Blocking
 
-*(none — W3 can start under documented assumptions)*
+*(none — remain-opt-in is strongly evidenced; proceed with documented assumption)*
 
 ### Defer
 
-1. **Missing model when `EXTRACT_ENGINE=spacy`:** soft (`nlp=None`, extract falls back) vs hard (`load_runtime_session` raises)? Recommendation: **soft** + Home status hint if easy; keep TUI usable.
-2. **Pipeline API:** add optional `nlp=` to `classify_and_extract` / `classify_and_route` only, or also plumb through a session-aware helper?
-3. **Live verify for preload:** unit-only OK for S4, or require skip-or-pass TUI check?
-4. **As-built wording:** single capability row “Optional spaCy extract + session preload (INIT-009 W1–W3)” vs separate bake-off / preload rows?
+1. **Confirm remain-opt-in** (recommended) vs force-promote despite −1.89 pp (would violate locked gate)?
+2. **RSS:** skip for close, or one-shot measure for the report appendix only (not gate)?
+3. **ADR-008:** add short “Closed INIT-009: remain opt-in” note, or leave ADR as-is and point from INIT only?
+4. **Gold caveat:** mention in decision that `args_gold` is regex-aligned (future ASR gold OOS this INIT)?
 
 ## Check summary
 
 | Check | Status | Findings |
 |-------|--------|----------|
-| F1 Baseline snapshot | PASS | Session/pipeline/as-built inventoried |
-| F2 Spec → service map | FAIL | Preload + pipeline thread **gap** — SF1 |
-| F3 Spec → verify map | PASS | No mandatory new verify (V1) |
-| F4 Spec → unit map | FAIL | Need runtime/pipeline units — SF3 |
-| F5 As-built drift | FAIL | Expected; in W3 scope — SF4 |
-| F6 Docs drift | FAIL | Contracts/as-built polish — SF4 |
-| F7 Overlap risk | PASS | Prefer units over live spaCy TUI assert |
-| F8 CI vs live boundary | PASS | Must keep spaCy out of `make test` — G1 |
+| F1 Baseline snapshot | PASS | Bake-off + as-built + tips inventoried |
+| F2 Spec → service map | PASS | Docs-only for remain-opt-in — G1 |
+| F3 Spec → verify map | PASS | No new verify; re-run gates — V1 |
+| F4 Spec → unit map | PASS | No new units required |
+| F5 As-built drift | FAIL | Still Active/Live pending Done — SF3 |
+| F6 Docs drift | FAIL | INIT/AGENTS/bake-off Decision pending — SF3 |
+| F7 Overlap risk | PASS | No duplicate assert risk |
+| F8 CI vs live boundary | PASS | Unchanged |
 | F9 Cross-service | PASS / N/A | — |
-| F10 Assumptions | FAIL | Soft/hard preload — SF2 |
-| F11 Effort drivers | PASS | Small surface; dataclass call-site churn — V2 |
+| F10 Assumptions | FAIL | Budgets unused; promote fails completeness — SF1, SF2 |
+| F11 Effort drivers | PASS | Docs + decision; low effort |
 | F12 PM questions | PASS | Defer Q1–Q4 |
 
-**Verdict:** **Buildable** — lock soft-vs-hard preload, then implement session field + pipeline thread + as-built/docs.
+**Verdict:** **Buildable** — close as **remain opt-in**; document decision + ground-spec; do not flip default.
