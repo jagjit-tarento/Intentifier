@@ -18,6 +18,7 @@ from intentifier.args.extract import (
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 GOLD_PATH = REPO_ROOT / "tests" / "fixtures" / "args_gold.tsv"
+ASR_GOLD_PATH = REPO_ROOT / "tests" / "fixtures" / "args_gold_asr.tsv"
 SCHEMAS_PATH = REPO_ROOT / "data" / "arg_schemas.yaml"
 
 
@@ -57,7 +58,7 @@ def test_extract_matches_gold(
     args_json: str,
     missing: str,
 ) -> None:
-    result = extract_args(utterance, intent_id, schema_bank)
+    result = extract_args(utterance, intent_id, schema_bank, extract_engine="regex")
     assert result.args == json.loads(args_json)
     expected_missing = tuple(p for p in missing.split(";") if p)
     assert result.missing_required == expected_missing
@@ -113,3 +114,17 @@ def test_every_bank_intent_extracts(schema_bank) -> None:
         result = extract_args("probe", intent_id, schema_bank)
         assert result.intent_id == intent_id
         assert 0.0 <= result.rule_strength <= 1.0
+
+
+def test_asr_gold_loads_and_extracts(schema_bank) -> None:
+    """INIT-010 W1: ASR fixture smoke — no exact-match floor."""
+    assert ASR_GOLD_PATH.is_file()
+    with ASR_GOLD_PATH.open(encoding="utf-8", newline="") as fh:
+        rows = list(csv.DictReader(fh, delimiter="\t"))
+    assert len(rows) >= 30
+    for row in rows:
+        result = extract_args(
+            row["utterance"], row["intent_id"], schema_bank, extract_engine="regex"
+        )
+        assert result.intent_id == row["intent_id"]
+        assert isinstance(result.args, dict)

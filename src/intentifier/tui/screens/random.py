@@ -9,6 +9,7 @@ from textual.containers import Vertical
 from textual.screen import Screen
 from textual.widgets import Button, Footer, Header, Input, Static
 
+from intentifier.args import ArgSchemaError, load_arg_schemas
 from intentifier.classify import ClassifyError
 from intentifier.config import ConfigError, Settings
 from intentifier.data.sentences import SentenceBank, SentenceDataError
@@ -167,7 +168,12 @@ class RandomScreen(Screen[None]):
         self.query_one("#result-classify-ms", Static).update(
             f"classify_ms: {format_latency_ms(prediction.classify_ms)}"
         )
-        args_line, missing_line = format_args_display(args_result)
+        schema = None
+        try:
+            schema = load_arg_schemas().for_intent(args_result.intent_id)
+        except (ArgSchemaError, OSError, ValueError):
+            schema = None
+        args_line, missing_line = format_args_display(args_result, schema=schema)
         self.query_one("#result-args", Static).update(args_line)
         self.query_one("#result-missing", Static).update(missing_line)
         conf_line, route_line, outcome_line, response_line = format_route_display(decision)

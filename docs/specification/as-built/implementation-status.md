@@ -45,7 +45,7 @@
 | Real LlmPort (env-gated) + knowledge phrase | **Done** | INIT-008 W5 — openai_compat; knowledge no-tool; S7 Met |
 | Assistant reliability (INIT-008 close) | **Done** | INIT-008 W6 — Select/Type scroll; S8 Met |
 | Optional spaCy extract + session preload | **Done** (opt-in) | INIT-009 W0–W4 — remain `EXTRACT_ENGINE=regex`; spaCy optional; S1–S5 Met |
-| Full-bank extract reliability (ASR gold, structured slots, hybrid, ask-merge) | **Planned** | INIT-010 W0 Spec **Accepted**; W1–W6 Planned |
+| Full-bank extract reliability (ASR gold, structured slots, hybrid, ask-merge) | **In progress** | INIT-010 W0 Spec **Accepted**; **W1** ASR gold + false-complete + TUI zero-arg (**live**); W2–W6 Planned |
 
 ## Verification matrix
 
@@ -86,7 +86,7 @@
 | Embedder bake-off | n/a | skip-or-pass | INIT-008 W1; `verify_embedder_bakeoff`; keep MiniLM |
 | Bank collision hygiene | yes | skip-or-pass | INIT-008 W2; `test_bank_collisions`; suite remeasure |
 | Optional spaCy extract + session preload | yes | skip-or-pass | INIT-009 W0–W4 Done; `test_spacy_extract` / `test_runtime` / `test_pipeline`; `verify_extract_bakeoff`; remain opt-in |
-| Full-bank extract reliability (INIT-010) | — | — | Spec W0 Accepted; code W1+ Planned |
+| Full-bank extract reliability (INIT-010) | yes (W1) | skip-or-pass | W1: `test_gold_metrics` / `test_format_args` / ASR smoke; `verify_extract_bakeoff` regex-always + optional spaCy |
 
 ## Testing harness
 
@@ -139,7 +139,8 @@ Domain: [`INIT-INTENTIFIER-001`](../product/INIT-INTENTIFIER-001.md). Surface: [
 | LLM slot-fill / repair | Fake **live**; real `openai_compat` adapter **live-optional** INIT-008 W5 |
 | Arg schemas for full intent bank | **Delivered** INIT-007 W1 (was OOS INIT-006) |
 | Ask-for-missing → merge → re-check dialogue | **Planned** INIT-010 W5 (was deferred through INIT-008/009) |
-| ASR-style args gold + false-complete metric | **Planned** INIT-010 W1 |
+| ASR-style args gold + false-complete metric | **Done** INIT-010 W1 (`args_gold_asr.tsv`; bake-off report-only false-complete) |
+| TUI zero-arg vs miss args display | **Done** INIT-010 W1 (`args: (zero-arg)`) |
 | `EXTRACT_ENGINE=hybrid` (regex-first, spaCy-on-miss) | **Planned** INIT-010 W4 |
 | Structured music / call arg schemas | **Planned** INIT-010 W3 |
 | Pipe-delimited Cara formatter that invokes tools | **Deferred** — live Cara HTTP still optional |

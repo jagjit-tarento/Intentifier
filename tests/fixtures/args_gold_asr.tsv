@@ -1,0 +1,33 @@
+utterance	intent_id	args_json	missing_required
+um can you navigate me to marina beach	navigate_direct	{"destination":"marina beach"}	
+hey take me to the airport	navigate_direct	{"destination":"the airport"}	
+navigate me to office	navigate_direct	{"destination":"office"}	
+uh can you navigate me to burger king	navigate_direct	{"destination":"burger king"}	
+please take me to cubbon park	navigate_direct	{"destination":"cubbon park"}	
+start navigation to madhavan park	navigate_direct	{"destination":"madhavan park"}	
+how far is lal bagh from here	distance	{"destination":"lal bagh"}	
+how far is mysore from here	distance	{"destination":"mysore"}	
+whats the distance from bangalore to chennai	distance	{"destination":"chennai","origin":"bangalore"}	
+how long would it take me to reach nandi hills	distance	{"destination":"nandi hills"}	
+um how long to walk to cubbon park	distance	{"destination":"cubbon park","mode":"walk"}	
+distance to the airport	distance	{"destination":"the airport"}	
+hey remind me tomorrow morning to call mom	set_reminder	{"task":"call mom","time":"tomorrow morning"}	
+remind me in 10 minutes to take medicine	set_reminder	{"task":"take medicine","delay":"10 minutes"}	
+can you remind me at 5 pm to pick up the kids	set_reminder	{"task":"pick up the kids","time":"5 pm"}	
+uh set a reminder in 15 minutes to stretch	set_reminder	{"task":"stretch","delay":"15 minutes"}	
+remind me tonight at 9 pm to charge my phone	set_reminder	{"task":"charge my phone","time":"9 pm"}	
+set a reminder to buy milk	set_reminder	{"task":"buy milk"}	time;delay
+what time is it in tokyo	time_in_location	{"location":"tokyo"}	
+will it rain tomorrow in bangalore	rain_forecast	{"location":"bangalore"}	
+hey call mom	make_call	{"contact":"mom"}	
+um call neha	make_call	{"contact":"neha"}	
+play some jazz	music_play	{"query":"jazz"}	
+hey can you play bohemian rhapsody	music_play	{"query":"bohemian rhapsody"}	
+pause the music	pause_media	{}	
+resume playback	resume_media	{}	
+skip to the next track	next_track	{}	
+lock the doors	lock_doors	{}	
+tell me a joke	tell_joke	{}	
+set volume to fifty	set_volume	{"level":"50"}	
+find restaurants on the way	on_route_places	{"place_type":"restaurants"}	
+find tesla nearby	places_search_text	{"query":"tesla"}	

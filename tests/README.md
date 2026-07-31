@@ -90,8 +90,8 @@ poetry run python -m tests.verify.verify_all
 | Route boost / abstain (§8d) | `test_route_score.py`, `test_route_pipeline.py`, `test_route_s5_s6_floors.py` | — | none (INIT-008 W4; no HF) |
 | Real LlmPort + knowledge phrase | `test_llm_port.py`, `test_llm_openai_compat.py`, `test_route_pipeline.py` | `verify_llm_openai_compat` | skip-or-pass (INIT-008 W5) |
 | TUI Select/Type no-clip results | `test_tui_select_random.py`, `test_tui_type.py` | `verify_tui_type_classify`, `verify_tui_select_random` | `VERIFY_HF=0` SKIP (INIT-008 W6) |
-| Optional spaCy extract (INIT-009) | `test_spacy_extract.py`, `test_config.py`, `test_runtime.py`, `test_pipeline.py` | `verify_extract_bakeoff` | auto SKIP if spaCy/model missing; `VERIFY_SPACY=0` forces SKIP; session soft-warms `nlp` when engine=spacy (INIT-009 W1–W3) |
-| Full-bank extract reliability (INIT-010) | — (W1+) | — | Spec W0 Accepted; ASR gold / hybrid / ask-merge Planned |
+| Optional spaCy extract (INIT-009) | `test_spacy_extract.py`, `test_config.py`, `test_runtime.py`, `test_pipeline.py` | `verify_extract_bakeoff` | auto SKIP spaCy leg if model missing / `VERIFY_SPACY=0`; regex always runs (INIT-010 W1) |
+| Full-bank extract reliability (INIT-010 W1) | `test_gold_metrics.py`, `test_format_args.py` | `verify_extract_bakeoff` | ASR gold `args_gold_asr.tsv`; false-complete report-only; TUI `(zero-arg)` |
 
 ## Verify inventory
 
@@ -108,5 +108,5 @@ poetry run python -m tests.verify.verify_all
 | `verify_embedder_bakeoff` | INIT-008 W1 | **live** (PASS or SKIP; suite accuracy + embed_ms; decision report) |
 | `verify_assistant_eval` | INIT-008 W2 | **live** (PASS or SKIP; suite intent/cap floors ≥90%/≥92%) |
 | `verify_llm_openai_compat` | INIT-008 W5 | **live** (PASS or SKIP; needs `LLM_PORT=openai_compat` + key) |
-| `verify_extract_bakeoff` | INIT-009 W2 | **live** (PASS or SKIP; dual-run `args_gold`; needs spaCy + `en_core_web_sm`; `VERIFY_SPACY=0` SKIP) |
+| `verify_extract_bakeoff` | INIT-010 W1 (extends 009) | **live** (PASS; regex always on clean+ASR; spaCy leg optional; `VERIFY_SPACY=0` skips spaCy only; report `Extract-Bakeoff-INIT-INTENTIFIER-010-W1.md`) |
 | `verify_all` aggregator | all | **live** |

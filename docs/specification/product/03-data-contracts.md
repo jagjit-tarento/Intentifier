@@ -297,7 +297,7 @@ then L2-normalize \(\bar{e}_c\). Equivalent to the mean of all child example emb
 
 ## 7. Arg schemas + ArgsResult (INIT-006 live; INIT-007 full-bank **Planned** W1+)
 
-Path: `data/arg_schemas.yaml` (override later via env if needed). Canon drafts: [`drafts/arg_schemas_v1.yaml`](drafts/arg_schemas_v1.yaml) (slice — promoted INIT-006); [`drafts/arg_schemas_v2.yaml`](drafts/arg_schemas_v2.yaml) (full bank — promote INIT-007 **W1**). Library: `intentifier.args.load_arg_schemas` / `extract_args` / `ArgsResult`. Gold: `tests/fixtures/args_gold.tsv` (clean regress); ASR-style gold **Planned** INIT-010 W1 (`tests/fixtures/args_gold_asr.tsv` or Spec-named equivalent).
+Path: `data/arg_schemas.yaml` (override later via env if needed). Canon drafts: [`drafts/arg_schemas_v1.yaml`](drafts/arg_schemas_v1.yaml) (slice — promoted INIT-006); [`drafts/arg_schemas_v2.yaml`](drafts/arg_schemas_v2.yaml) (full bank — promote INIT-007 **W1**). Library: `intentifier.args.load_arg_schemas` / `extract_args` / `ArgsResult`. Gold: `tests/fixtures/args_gold.tsv` (clean regress); ASR-style gold **live** INIT-010 W1 (`tests/fixtures/args_gold_asr.tsv`).
 
 Arg schemas are **separate** from `intents.yaml`. Classify still uses the intent bank only; extract loads this SSOT by `intent_id`.
 
@@ -397,20 +397,20 @@ Remind me to drink water	set_reminder	{"task":"drink water"}	time;delay
 
 INIT-006: ~20 rows per slice intent. INIT-007 S2: expanded gold must all pass unit extract.
 
-**INIT-010 W1+ metrics (normative for bake-off reports):**
+**INIT-010 W1+ metrics (normative for bake-off reports) — live W1:**
 
 | Metric | Definition |
 |--------|------------|
 | Exact | Filled `args` + `missing_required` match gold |
 | Completeness | Exact on gold rows that expect no missing |
-| False-complete | Required slots filled but value ≠ gold (wrong fill) |
+| False-complete | Required slots filled but value ≠ gold (wrong fill); report-only in W1 |
 | `extract_ms` | Harness timing (report; Pi budgets locked at W6 promote) |
 
-Clean gold remains the CI regress suite. ASR gold is additional; do not replace clean rows.
+Clean gold remains the CI regress suite. ASR gold is additional; do not replace clean rows. Library helpers: `intentifier.args.gold_metrics.is_exact` / `is_false_complete`.
 
 **INIT-010 W3 — `music_play` structured args (Planned):** extend beyond single `query` — at minimum `track`, optional `artist`, optional `platform`, with `query` retained as vague-request fallback. Exact required/XOR group locked in W3 implementation plan before code. `make_call` contact structuring follows same wave priority.
 
-**TUI display (INIT-010 W1 Planned):** zero-arg intents must not be indistinguishable from extract-miss — e.g. `args: (zero-arg)` vs `args: (none)` with `missing_required` listed.
+**TUI display (INIT-010 W1 live):** `format_args_display(result, schema=…)` — zero-arg schemas show `args: (zero-arg)`; otherwise empty fills show `args: (none)` (with `missing_required` as applicable).
 
 ---
 

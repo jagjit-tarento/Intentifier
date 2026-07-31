@@ -1,4 +1,4 @@
-"""Skip-or-pass dual-engine extract bake-off on args_gold (INIT-009 W2)."""
+"""Skip-or-pass extract bake-off on clean + ASR gold (INIT-010 W1; extends INIT-009)."""
 
 from __future__ import annotations
 
@@ -14,24 +14,25 @@ from pathlib import Path
 from typing import Any
 
 from intentifier.args import extract_args, load_arg_schemas
+from intentifier.args.gold_metrics import is_exact, is_false_complete
 from intentifier.args.schema import ArgSchemaBank, ArgSchemaError
 from intentifier.args.spacy_nlp import SpacyUnavailableError, get_spacy_nlp
 from intentifier.args.types import ArgsResult
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-GOLD_PATH = REPO_ROOT / "tests" / "fixtures" / "args_gold.tsv"
+CLEAN_GOLD_PATH = REPO_ROOT / "tests" / "fixtures" / "args_gold.tsv"
+ASR_GOLD_PATH = REPO_ROOT / "tests" / "fixtures" / "args_gold_asr.tsv"
 SCHEMAS_PATH = REPO_ROOT / "data" / "arg_schemas.yaml"
 INTENTS_PATH = REPO_ROOT / "data" / "intents.yaml"
 REPORT_PATH = (
-    REPO_ROOT / "docs" / "specification" / "reports" / "Extract-Bakeoff-INIT-INTENTIFIER-009.md"
+    REPO_ROOT / "docs" / "specification" / "reports" / "Extract-Bakeoff-INIT-INTENTIFIER-010-W1.md"
 )
 RAW_JSON_PATH = REPO_ROOT / "results" / "extract_bakeoff_raw.json"
 
 STRONG_RULE_IDS = frozenset({"navigate_direct", "distance", "set_reminder"})
-ENGINES = ("regex", "spacy")
 
 
-def _env_forces_skip() -> bool:
+def _env_forces_skip_spacy() -> bool:
     raw = os.environ.get("VERIFY_SPACY")
     if raw is None:
         return False
@@ -40,10 +41,6 @@ def _env_forces_skip() -> bool:
 
 def _parse_missing(cell: str) -> frozenset[str]:
     return frozenset(p for p in (cell or "").split(";") if p)
-
-
-def _is_exact(result: ArgsResult, gold_args: dict[str, str], gold_missing: frozenset[str]) -> bool:
-    return result.args == gold_args and frozenset(result.missing_required) == gold_missing
 
 
 def _percentile(sorted_vals: list[float], pct: float) -> float:
@@ -84,6 +81,8 @@ def _slice_metrics(
             "exact_rate": 0.0,
             "completeness_rate": 0.0,
             "completeness_n": 0,
+            "false_complete_rate": 0.0,
+            "false_complete_n": 0,
             "extract_ms_mean": 0.0,
             "extract_ms_p50": 0.0,
             "extract_ms_p95": 0.0,
@@ -92,12 +91,16 @@ def _slice_metrics(
     exact_hits = sum(1 for r in subset if r["exact"])
     complete_denom = [r for r in subset if r["gold_args"] and not r["gold_missing"]]
     complete_hits = sum(1 for r in complete_denom if r["exact"])
+    fc_denom = complete_denom
+    fc_hits = sum(1 for r in fc_denom if r["false_complete"])
     times = sorted(float(r["extract_ms"]) for r in subset)
     return {
         "n": n,
         "exact_rate": exact_hits / n,
         "completeness_rate": (complete_hits / len(complete_denom)) if complete_denom else 0.0,
         "completeness_n": len(complete_denom),
+        "false_complete_rate": (fc_hits / len(fc_denom)) if fc_denom else 0.0,
+        "false_complete_n": len(fc_denom),
         "extract_ms_mean": statistics.fmean(times),
         "extract_ms_p50": _percentile(times, 50),
         "extract_ms_p95": _percentile(times, 95),
@@ -119,22 +122,13 @@ def _run_engine(
         gold_missing = _parse_missing(row.get("missing_required") or "")
 
         t0 = time.perf_counter()
-        if engine == "spacy":
-            result = extract_args(
-                utterance,
-                intent_id,
-                schemas,
-                extract_engine="spacy",
-                nlp=nlp,
-            )
-        else:
-            result = extract_args(
-                utterance,
-                intent_id,
-                schemas,
-                extract_engine="regex",
-                nlp=None,
-            )
+        result: ArgsResult = extract_args(
+            utterance,
+            intent_id,
+            schemas,
+            extract_engine=engine,
+            nlp=nlp if engine == "spacy" else None,
+        )
         extract_ms = (time.perf_counter() - t0) * 1000.0
 
         out.append(
@@ -143,7 +137,8 @@ def _run_engine(
                 "intent_id": intent_id,
                 "gold_args": gold_args,
                 "gold_missing": sorted(gold_missing),
-                "exact": _is_exact(result, gold_args, gold_missing),
+                "exact": is_exact(result, gold_args, gold_missing),
+                "false_complete": is_false_complete(result, gold_args, gold_missing),
                 "extract_ms": extract_ms,
                 "pred_args": result.args,
                 "pred_missing": list(result.missing_required),
@@ -171,89 +166,89 @@ def _fmt_ms(val: float) -> str:
     return f"{val:.2f}"
 
 
-def _write_report(summaries: list[dict[str, Any]], host: str) -> None:
-    REPORT_PATH.parent.mkdir(parents=True, exist_ok=True)
-    by_engine = {s["engine"]: s for s in summaries}
-    regex = by_engine["regex"]
-    spacy = by_engine["spacy"]
+def _load_gold(path: Path) -> list[dict[str, str]]:
+    with path.open(encoding="utf-8", newline="") as fh:
+        rows = list(csv.DictReader(fh, delimiter="\t"))
+    if not rows:
+        raise ValueError(f"{path} has no data rows")
+    return rows
 
+
+def _write_report(
+    *,
+    suite_summaries: dict[str, list[dict[str, Any]]],
+    host: str,
+    engines_run: list[str],
+) -> None:
+    REPORT_PATH.parent.mkdir(parents=True, exist_ok=True)
     lines = [
         "---",
-        "goal: INIT-INTENTIFIER-009 W2 extract bake-off",
-        "initiative: INIT-INTENTIFIER-009",
+        "goal: INIT-INTENTIFIER-010 W1 extract bake-off",
+        "initiative: INIT-INTENTIFIER-010",
         f"date: {datetime.now(UTC).date().isoformat()}",
         f"host: {host}",
-        "suite: tests/fixtures/args_gold.tsv",
+        "suites: tests/fixtures/args_gold.tsv; tests/fixtures/args_gold_asr.tsv",
+        f"engines: {', '.join(engines_run)}",
         "---",
         "",
-        "# Extract bake-off — INIT-INTENTIFIER-009 W2",
+        "# Extract bake-off — INIT-INTENTIFIER-010 W1",
         "",
         f"**Host:** `{host}` (`{platform.platform()}`)",
-        "**Suite:** `tests/fixtures/args_gold.tsv`",
-        "**Model:** `en_core_web_sm` (spaCy leg; warm-loaded once)",
+        "**Suites:** clean `args_gold.tsv` + ASR `args_gold_asr.tsv`",
+        f"**Engines run:** {', '.join(engines_run)}",
         "",
-        "## Locks (W2)",
+        "## Locks (W1)",
         "",
         "- Exact = `args` + `missing_required` match gold",
-        "- Completeness = exact on gold-with-slots rows that expect no missing (S4-equivalent)",
-        "- Timing = harness `extract_ms` after one NLP warm; report-only (no promote gate)",
-        "- RSS = out of W2 (W4)",
+        "- Completeness = exact on gold rows expecting no missing",
+        "- False-complete = wrong value on gold-complete nonempty args (report-only)",
+        "- Timing = harness `extract_ms` (spaCy warm once when present)",
+        "- Regex always; spaCy leg optional",
         "- Default `EXTRACT_ENGINE` unchanged (`regex`)",
         "",
         "## Results",
         "",
     ]
 
-    for slice_name, label in (
-        ("overall", "Overall"),
-        ("place_clock", "Place / clock-bearing"),
-        ("strong_rule", "Strong-rule"),
-    ):
-        r = regex["slices"][slice_name]
-        s = spacy["slices"][slice_name]
-        lines.extend(
-            [
-                f"### {label}",
-                "",
-                (
-                    "| Engine | n | Exact | Completeness "
-                    f"(n={r['completeness_n']}) | extract_ms mean | p50 | p95 |"
-                ),
-                "|--------|--:|------:|-----------------------------:|---------------:|----:|----:|",
-                (
-                    f"| regex | {r['n']} | {_fmt_pct(r['exact_rate'])} | "
-                    f"{_fmt_pct(r['completeness_rate'])} | {_fmt_ms(r['extract_ms_mean'])} | "
-                    f"{_fmt_ms(r['extract_ms_p50'])} | {_fmt_ms(r['extract_ms_p95'])} |"
-                ),
-                (
-                    f"| spacy | {s['n']} | {_fmt_pct(s['exact_rate'])} | "
-                    f"{_fmt_pct(s['completeness_rate'])} | {_fmt_ms(s['extract_ms_mean'])} | "
-                    f"{_fmt_ms(s['extract_ms_p50'])} | {_fmt_ms(s['extract_ms_p95'])} |"
-                ),
-                "",
-            ]
-        )
-
-    pc_r = regex["slices"]["place_clock"]["completeness_rate"]
-    pc_s = spacy["slices"]["place_clock"]["completeness_rate"]
-    strong_r = regex["slices"]["strong_rule"]["exact_rate"]
-    strong_s = spacy["slices"]["strong_rule"]["exact_rate"]
-    delta_pp = (pc_s - pc_r) * 100.0
+    for suite_name, summaries in suite_summaries.items():
+        by_engine = {s["engine"]: s for s in summaries}
+        lines.extend([f"### Suite: `{suite_name}`", ""])
+        for slice_name, label in (
+            ("overall", "Overall"),
+            ("place_clock", "Place / clock-bearing"),
+            ("strong_rule", "Strong-rule"),
+        ):
+            lines.extend(
+                [
+                    f"#### {label}",
+                    "",
+                    (
+                        "| Engine | n | Exact | Completeness "
+                        "| False-complete | extract_ms mean | p50 | p95 |"
+                    ),
+                    "|--------|--:|------:|-------------:|---------------:|---------------:|----:|----:|",
+                ]
+            )
+            for engine in engines_run:
+                m = by_engine[engine]["slices"][slice_name]
+                lines.append(
+                    f"| {engine} | {m['n']} | {_fmt_pct(m['exact_rate'])} | "
+                    f"{_fmt_pct(m['completeness_rate'])} (n={m['completeness_n']}) | "
+                    f"{_fmt_pct(m['false_complete_rate'])} (n={m['false_complete_n']}) | "
+                    f"{_fmt_ms(m['extract_ms_mean'])} | {_fmt_ms(m['extract_ms_p50'])} | "
+                    f"{_fmt_ms(m['extract_ms_p95'])} |"
+                )
+            lines.append("")
 
     lines.extend(
         [
             "## Decision",
             "",
-            "**Default extract engine:** `regex` (unchanged)",
+            "**Default extract engine:** `regex` (unchanged — W1 measurement only)",
             "",
-            (
-                f"**Notes:** place/clock completeness Δ = **{delta_pp:+.2f} pp** "
-                f"(spacy {_fmt_pct(pc_s)} vs regex {_fmt_pct(pc_r)}); "
-                f"strong-rule exact regex {_fmt_pct(strong_r)} / spacy {_fmt_pct(strong_s)}. "
-                "Promote-or-opt-in deferred to INIT-009 W4."
-            ),
+            "False-complete is report-only. Hybrid promote gate remains INIT-010 W6.",
             "",
-            "Contact gold is thin; do not gate on contact-only delta.",
+            "INIT-009 bake-off report left untouched.",
             "",
         ]
     )
@@ -262,19 +257,12 @@ def _write_report(summaries: list[dict[str, Any]], host: str) -> None:
 
 
 def main() -> int:
-    if _env_forces_skip():
-        print("SKIP verify_extract_bakeoff (VERIFY_SPACY=0)")
-        return 0
-
-    if not GOLD_PATH.is_file():
-        print(f"FAIL: missing gold {GOLD_PATH}", file=sys.stderr)
+    if not CLEAN_GOLD_PATH.is_file():
+        print(f"FAIL: missing gold {CLEAN_GOLD_PATH}", file=sys.stderr)
         return 1
-
-    try:
-        nlp = get_spacy_nlp()
-    except SpacyUnavailableError as exc:
-        print(f"SKIP verify_extract_bakeoff ({exc})")
-        return 0
+    if not ASR_GOLD_PATH.is_file():
+        print(f"FAIL: missing ASR gold {ASR_GOLD_PATH}", file=sys.stderr)
+        return 1
 
     try:
         schemas = load_arg_schemas(SCHEMAS_PATH, intents_path=INTENTS_PATH)
@@ -282,35 +270,59 @@ def main() -> int:
         print(f"FAIL: {exc}", file=sys.stderr)
         return 1
 
-    with GOLD_PATH.open(encoding="utf-8", newline="") as fh:
-        gold_rows = list(csv.DictReader(fh, delimiter="\t"))
-    if not gold_rows:
-        print("FAIL: args_gold.tsv has no data rows", file=sys.stderr)
+    try:
+        clean_rows = _load_gold(CLEAN_GOLD_PATH)
+        asr_rows = _load_gold(ASR_GOLD_PATH)
+    except (OSError, ValueError) as exc:
+        print(f"FAIL: {exc}", file=sys.stderr)
         return 1
 
-    slices = _intent_slices(schemas)
-    summaries: list[dict[str, Any]] = []
+    if len(asr_rows) < 30:
+        print(f"FAIL: ASR gold needs ≥30 rows; got {len(asr_rows)}", file=sys.stderr)
+        return 1
 
-    for engine in ENGINES:
-        print(f"bake-off extract_engine={engine}")
-        row_results = _run_engine(
-            engine=engine,
-            gold_rows=gold_rows,
-            schemas=schemas,
-            nlp=nlp if engine == "spacy" else None,
-        )
-        summary = _summarize(engine, row_results, slices)
-        summaries.append(summary)
-        overall = summary["slices"]["overall"]
-        print(
-            f"  exact={overall['exact_rate']:.1%} "
-            f"completeness={overall['completeness_rate']:.1%} "
-            f"extract_ms mean={overall['extract_ms_mean']:.2f} "
-            f"p95={overall['extract_ms_p95']:.2f}"
-        )
+    nlp = None
+    engines = ["regex"]
+    if _env_forces_skip_spacy():
+        print("NOTE: spaCy leg skipped (VERIFY_SPACY=0)")
+    else:
+        try:
+            nlp = get_spacy_nlp()
+            engines.append("spacy")
+        except SpacyUnavailableError as exc:
+            print(f"NOTE: spaCy leg skipped ({exc})")
+
+    slices = _intent_slices(schemas)
+    suite_summaries: dict[str, list[dict[str, Any]]] = {}
+    raw_suites: dict[str, Any] = {}
+
+    for suite_name, gold_rows in (("clean", clean_rows), ("asr", asr_rows)):
+        summaries: list[dict[str, Any]] = []
+        raw_rows: dict[str, Any] = {}
+        for engine in engines:
+            print(f"bake-off suite={suite_name} extract_engine={engine}")
+            row_results = _run_engine(
+                engine=engine,
+                gold_rows=gold_rows,
+                schemas=schemas,
+                nlp=nlp if engine == "spacy" else None,
+            )
+            summary = _summarize(engine, row_results, slices)
+            summaries.append(summary)
+            raw_rows[engine] = row_results
+            overall = summary["slices"]["overall"]
+            print(
+                f"  exact={overall['exact_rate']:.1%} "
+                f"completeness={overall['completeness_rate']:.1%} "
+                f"false_complete={overall['false_complete_rate']:.1%} "
+                f"extract_ms mean={overall['extract_ms_mean']:.2f} "
+                f"p95={overall['extract_ms_p95']:.2f}"
+            )
+        suite_summaries[suite_name] = summaries
+        raw_suites[suite_name] = raw_rows
 
     host = platform.node() or "unknown"
-    _write_report(summaries, host)
+    _write_report(suite_summaries=suite_summaries, host=host, engines_run=engines)
 
     RAW_JSON_PATH.parent.mkdir(parents=True, exist_ok=True)
     RAW_JSON_PATH.write_text(
@@ -318,15 +330,19 @@ def main() -> int:
             {
                 "host": host,
                 "platform": platform.platform(),
-                "n_rows": len(gold_rows),
-                "summaries": summaries,
+                "engines": engines,
+                "n_clean": len(clean_rows),
+                "n_asr": len(asr_rows),
+                "summaries": suite_summaries,
+                "rows": raw_suites,
             },
             indent=2,
+            default=str,
         ),
         encoding="utf-8",
     )
 
-    print("PASS verify_extract_bakeoff default=regex (no promote this wave)")
+    print("PASS verify_extract_bakeoff (INIT-010 W1; default=regex)")
     return 0
 
 
