@@ -152,7 +152,7 @@ def test_s5_collision_like_no_wrong_tool(tmp_path: Path, monkeypatch: pytest.Mon
     )
     monkeypatch.setattr(
         "intentifier.pipeline.extract_args",
-        lambda text, intent_id: ArgsResult(
+        lambda text, intent_id, *args, **kwargs: ArgsResult(
             intent_id=intent_id,
             cara_action="vehicle_settings.open_audio_settings",
             args={},

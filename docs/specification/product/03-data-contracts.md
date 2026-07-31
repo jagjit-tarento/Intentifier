@@ -107,7 +107,7 @@ If gold file absent, batch mode logs predictions only (no accuracy). Under INIT-
 | `RESULTS_DIR` | `results` | Run log dir |
 | `VERIFY_HF` | `1` | `0` skips live HF verify |
 | `TUI_PRELOAD` | `1` | `0` skips Home RuntimeSession warm load at TUI startup |
-| `EXTRACT_ENGINE` | `regex` | `regex` \| `spacy` — type fillers for place/clock/contact; spaCy needs optional dep + `en_core_web_sm` (INIT-009) |
+| `EXTRACT_ENGINE` | `regex` | `regex` \| `spacy` — type fillers for place/clock/contact; spaCy needs optional dep + `en_core_web_sm` (INIT-009). When `spacy`, `RuntimeSession` soft-warms `nlp` at preload and pipeline/TUI reuse it |
 
 See repo root [`.env.example`](../../../.env.example).
 

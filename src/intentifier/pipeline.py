@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from typing import Any
 
 from intentifier.args import ArgsResult, extract_args
 from intentifier.artifacts import ArtifactBundle
@@ -42,9 +43,22 @@ def format_args_for_tsv(args_result: ArgsResult) -> tuple[str, str]:
     return args_json, missing
 
 
-def args_result_for_prediction(text: str, intent_id: str) -> ArgsResult:
+def args_result_for_prediction(
+    text: str,
+    intent_id: str,
+    *,
+    settings: Settings | None = None,
+    nlp: Any | None = None,
+) -> ArgsResult:
     """Extract args for the predicted intent (full-bank schemas; INIT-007 W2)."""
-    return extract_args(text, intent_id)
+    extract_engine = settings.extract_engine if settings is not None else None
+    return extract_args(
+        text,
+        intent_id,
+        extract_engine=extract_engine,
+        nlp=nlp,
+        settings=settings,
+    )
 
 
 def classify_and_extract(
@@ -55,6 +69,7 @@ def classify_and_extract(
     intents_path: Path | None = None,
     embedder=None,
     bundle: ArtifactBundle | None = None,
+    nlp: Any | None = None,
 ) -> tuple[Prediction, ArgsResult]:
     """Classify probe then extract args for the predicted intent."""
     if artifacts_dir is not None:
@@ -74,7 +89,12 @@ def classify_and_extract(
         embedder=embedder,
         bundle=bundle,
     )
-    args_result = args_result_for_prediction(text, prediction.intent_id)
+    args_result = args_result_for_prediction(
+        text,
+        prediction.intent_id,
+        settings=settings,
+        nlp=nlp,
+    )
     return prediction, args_result
 
 
@@ -86,6 +106,7 @@ def classify_and_route(
     intents_path: Path | None = None,
     embedder=None,
     bundle: ArtifactBundle | None = None,
+    nlp: Any | None = None,
     tool_port: ToolPort | None = None,
     llm_port: LlmPort | None = None,
 ) -> RouteDecision:
@@ -97,6 +118,7 @@ def classify_and_route(
         intents_path=intents_path,
         embedder=embedder,
         bundle=bundle,
+        nlp=nlp,
     )
     confidence = extract_confidence(
         prediction,
@@ -196,6 +218,7 @@ def classify_and_log(
     intents_path: Path | None = None,
     embedder=None,
     bundle: ArtifactBundle | None = None,
+    nlp: Any | None = None,
     tool_port: ToolPort | None = None,
     llm_port: LlmPort | None = None,
 ) -> RouteDecision:
@@ -207,6 +230,7 @@ def classify_and_log(
         intents_path=intents_path,
         embedder=embedder,
         bundle=bundle,
+        nlp=nlp,
         tool_port=tool_port,
         llm_port=llm_port,
     )

@@ -124,7 +124,7 @@ def test_classify_and_route_abstain(tmp_path: Path, monkeypatch: pytest.MonkeyPa
         ),
     )
 
-    def _complete_zero_arg(text: str, intent_id: str) -> ArgsResult:
+    def _complete_zero_arg(text: str, intent_id: str, *args, **kwargs) -> ArgsResult:
         return ArgsResult(
             intent_id=intent_id,
             cara_action="unsupported.out_of_scope",
@@ -159,7 +159,7 @@ def test_classify_and_route_low_llm_then_tool(
         ),
     )
 
-    def _weak_extract(text: str, intent_id: str) -> ArgsResult:
+    def _weak_extract(text: str, intent_id: str, *args, **kwargs) -> ArgsResult:
         return ArgsResult(
             intent_id=intent_id,
             cara_action="navigation.distance",
@@ -203,7 +203,7 @@ def test_classify_and_route_knowledge_no_tool(
     )
     monkeypatch.setattr(
         "intentifier.pipeline.extract_args",
-        lambda text, intent_id: ArgsResult(
+        lambda text, intent_id, *args, **kwargs: ArgsResult(
             intent_id=intent_id,
             cara_action="knowledge.live_data",
             args={"query": "Prime Minister of India"},

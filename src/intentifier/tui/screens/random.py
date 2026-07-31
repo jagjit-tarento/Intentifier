@@ -141,6 +141,7 @@ class RandomScreen(Screen[None]):
                     bundle=session.bundle,
                     artifacts_dir=session.artifacts_dir,
                     intents_path=session.intents_path,
+                    nlp=session.nlp,
                 )
             else:
                 decision = classify_and_log(text, "random", Settings.load())

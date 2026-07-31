@@ -4,7 +4,7 @@ initiative: INIT-INTENTIFIER-009
 status: Active
 date_created: 2026-07-29
 updated: 2026-07-30
-active_wave: W3
+active_wave: W4
 source_spec: docs/specification/product/INIT-INTENTIFIER-009.md
 feasibility_report: docs/specification/reports/Feasibility-Report-INIT-INTENTIFIER-009.md
 adr: docs/specification/adr/ADR-008-optional-spacy-extract.md
@@ -21,7 +21,7 @@ adr: docs/specification/adr/ADR-008-optional-spacy-extract.md
 | W0 | **Done** | Spec + ADR-008 |
 | W1 | **Done** | Config + SpacyNlp + fillers + gated units @ `a7af5c8` |
 | W2 | **Done** | Dual-engine extract bake-off; S3 Met @ `dd901e3` |
-| W3 | Planned | RuntimeSession preload + as-built |
+| W3 | **Done** | RuntimeSession spaCy soft-warm + as-built/docs; S4 Met |
 | W4 | Planned | Ground-spec + promote-or-opt-in + close |
 
 ### W1 locked decisions (shipped)
@@ -34,29 +34,29 @@ adr: docs/specification/adr/ADR-008-optional-spacy-extract.md
 | Strong rules | Unchanged (`_RULES` short-circuit) |
 | Dep | Poetry group `spacy` + `srsly>=2.5`; python `>=3.11,<3.15` |
 
-### W2 locked decisions (from feasibility Defer — accepted as plan locks)
+### W2 locked decisions (shipped)
+
+See prior section in git history @ `dd901e3` — bake-off skip-or-pass; report-only latency; as-built deferred to W3.
+
+### W3 locked decisions (from feasibility Defer — accepted as plan locks)
 
 | Topic | Decision |
 |-------|----------|
-| Script | `tests/verify/verify_extract_bakeoff.py` |
-| Aggregator | Append to `tests/verify/verify_all.py` REGISTERED |
-| Gold | `tests/fixtures/args_gold.tsv` (dual-run regex vs spacy) |
-| Skip | **Auto SKIP** if spaCy or `en_core_web_sm` unavailable (`SpacyUnavailableError` / import fail). Exit 0. Optional override: `VERIFY_SPACY=0` forces SKIP even if installed. |
-| CI | **Not** in `make test`. Core CI stays green without spaCy. |
-| Timing | Warm `get_spacy_nlp()` **once** before timed loop; harness-side `time.perf_counter` around each `extract_args` → `extract_ms`. Do **not** add field to `ArgsResult` this wave. |
-| Strict spaCy | Bake-off must **not** soft-fallback to regex for the spaCy leg. If warm load fails → SKIP. Pass `nlp=` + `extract_engine="spacy"` so `_resolve_engine` does not degrade. |
-| Exact match | Row exact = `result.args == gold.args_json` **and** `result.missing_required` == gold `missing_required` (semicolon-split, order-insensitive set compare OK). |
-| Completeness | Among rows with non-empty gold `args_json`: fraction where exact match **and** gold had empty `missing_required` (same definition as INIT-008 S4 `test_s4_gold_completeness`). Also report exact-match rate on **all** rows. |
-| Slices | Report three slices for each engine: **overall**, **place/clock-bearing** (schema has `place` or `clock_or_datetime`), **strong-rule** (`navigate_direct` / `distance` / `set_reminder`). |
-| Latency | **Report-only** in W2: mean / p50 / p95 `extract_ms` per engine. No numeric promote gate this wave (W4). |
-| RSS | **Out of W2** — defer to W4 promote decision. |
-| Report | `docs/specification/reports/Extract-Bakeoff-INIT-INTENTIFIER-009.md` (overwrite on each successful run) |
-| Raw (optional) | `results/extract_bakeoff_raw.json` (gitignored dir OK) |
-| Promote text | Report states **no default change**; W4 decides promote-or-opt-in using this data. |
-| As-built | **Not** W2 — INIT S4 / W3. W2 updates `tests/README.md` only. |
-| Contact | Note thin gold (~2 rows); do not gate on contact-only delta. |
+| Session field | `RuntimeSession.nlp: Any \| None = None` (frozen dataclass; default None) |
+| When to warm | `load_runtime_session`: if `settings.extract_engine == "spacy"`, call `get_spacy_nlp()` |
+| Missing model | **Soft** — catch `SpacyUnavailableError`; leave `nlp=None`; session still loads (TUI usable; extract soft-falls to regex as W1) |
+| Pipeline thread | `args_result_for_prediction` / `classify_and_extract` / `classify_and_route` accept optional `nlp=` and pass `extract_engine` from `settings` + `nlp=` into `extract_args` |
+| TUI / batch | Callers that already pass `settings` + session handles must pass `nlp=session.nlp` into classify_and_* (Type / Select / Random / Batch / `classify_and_log` if applicable) |
+| Call-site churn | All `RuntimeSession(` constructors gain default `nlp=None` (`session_helpers`, `_fake_session` helpers) |
+| Tests | **Unit-only** for S4: mock `get_spacy_nlp` in `test_runtime.py`; pipeline unit with fake nlp. **No** new live verify requiring spaCy |
+| CI | `make check` / `make test` green without spaCy group |
+| `.env.example` | One-line note: when `EXTRACT_ENGINE=spacy`, Home preload warms spaCy (soft if missing) |
+| Contracts | One sentence: RuntimeSession may hold warm spaCy `nlp` when engine is `spacy` |
+| As-built | **One** capability row spanning INIT-009 W1–W3 (wiring + bake-off + session preload) + verification matrix row (unit yes; bake-off skip-or-pass; session unit) |
+| README | Touch feature-map note for session preload if needed (bake-off row already exists) |
+| Promote | Still **W4** — do not flip default |
 
-**Feasibility blockers:** none. SF1–SF5 addressed by locks above + TASK-W2-04 docs.
+**Feasibility blockers:** none. SF1–SF4 absorbed by locks above.
 
 ---
 
@@ -64,11 +64,11 @@ adr: docs/specification/adr/ADR-008-optional-spacy-extract.md
 
 | ID | Source (spec) | Summary | Feasibility ref |
 |----|---------------|---------|-----------------|
-| REQ-W0 | INIT W0 / S1 | Spec + ADR Accepted; contracts mention `EXTRACT_ENGINE` | Prior W0 |
-| REQ-W1 | INIT W1 / S2 | Opt-in spaCy fillers + regex default + gated units | Prior W1 Done |
-| REQ-W2 | INIT W2 / S3; Goals Bake-off | Dual-run gold; completeness / exact / `extract_ms`; bake-off report vs regex baseline | SF1–SF5, V1, R1–R3 |
-| REQ-W3 | INIT W3 / S4 | RuntimeSession preload; `.env.example` polish; as-built | Deferred (not this wave) |
-| REQ-W4 | INIT W4 / S5 | Promote-or-opt-in doc; INIT Done; `make check` + `make test` | Deferred |
+| REQ-W0 | INIT W0 / S1 | Spec + ADR Accepted; contracts mention `EXTRACT_ENGINE` | Prior |
+| REQ-W1 | INIT W1 / S2 | Opt-in spaCy fillers + regex default + gated units | Done |
+| REQ-W2 | INIT W2 / S3 | Dual-run gold bake-off report | Done @ `dd901e3` |
+| REQ-W3 | INIT W3 / S4; Goals Session | RuntimeSession preload when spaCy; `.env.example` + as-built (+ contracts polish) | SF1–SF4, V1–V2 |
+| REQ-W4 | INIT W4 / S5 | Promote-or-opt-in; INIT Done | Deferred |
 
 ---
 
@@ -76,34 +76,27 @@ adr: docs/specification/adr/ADR-008-optional-spacy-extract.md
 
 ### Phase W0 — Spec — **Done**
 
-**GOAL-W0:** Accepted INIT + ADR-008 + feasibility + plan scaffold.
-
 ### Phase W1 — Wiring — **Done** @ `a7af5c8`
 
-**GOAL-W1:** `EXTRACT_ENGINE` + SpacyNlp + filler hooks; CI without spaCy.
+### Phase W2 — Bake-off — **Done** @ `dd901e3`
 
-### Phase W2 — Bake-off — **Done**
+**S3 Met** — see [Extract-Bakeoff-INIT-INTENTIFIER-009.md](Extract-Bakeoff-INIT-INTENTIFIER-009.md).
 
-**GOAL-W2:** Skip-or-pass dual-engine extract bake-off on `args_gold.tsv` producing a committed report artifact when spaCy is available; inventory docs updated; `make check` / `make test` unchanged-green.
+### Phase W3 — Session + docs — **Done**
+
+**GOAL-W3:** When `EXTRACT_ENGINE=spacy`, `load_runtime_session` warms spaCy onto `RuntimeSession.nlp` (soft if unavailable); pipeline/TUI extract reuse that handle; as-built + `.env.example` + contracts note S4; core gates green without spaCy.
 
 | Task | Status |
 |------|--------|
-| TASK-W2-01 | **Done** — `tests/verify/verify_extract_bakeoff.py` |
-| TASK-W2-02 | **Done** — registered in `verify_all` |
-| TASK-W2-03 | **Done** — `tests/README.md` |
-| TASK-W2-04 | **Done** — [Extract-Bakeoff-INIT-INTENTIFIER-009.md](Extract-Bakeoff-INIT-INTENTIFIER-009.md) |
-| TASK-W2-05 | **Done** — `make check` + `make test` green |
+| TASK-W3-01 | **Done** — `RuntimeSession.nlp` + soft warm |
+| TASK-W3-02 | **Done** — pipeline `nlp=` thread |
+| TASK-W3-03 | **Done** — TUI Type/Select/Random/Batch + `run_batch` |
+| TASK-W3-04 | **Done** — constructors default `nlp=None` |
+| TASK-W3-05 | **Done** — runtime + pipeline units |
+| TASK-W3-06 | **Done** — as-built / contracts / `.env.example` / README / INIT S4 |
+| TASK-W3-07 | **Done** — `make check` + `make test` |
 
-**S3 Met** — dual-run completeness / exact / `extract_ms`; default remains `regex`.
-
-### Phase W3 — Session + docs — Planned (stub)
-
-**GOAL-W3:** Warm-load spaCy on `RuntimeSession` when engine is `spacy`; as-built + contracts polish (INIT S4).
-
-| Task | Description | Done when |
-|------|-------------|-----------|
-| TASK-W3-01 | RuntimeSession optional `nlp` preload | Session exposes nlp when `EXTRACT_ENGINE=spacy` |
-| TASK-W3-02 | As-built + contracts rows for INIT-009 | `implementation-status.md` lists spaCy extract + bake-off |
+**S4 Met** — soft preload; docs aligned; promote remains W4.
 
 ### Phase W4 — Close — Planned (stub)
 
@@ -111,7 +104,7 @@ adr: docs/specification/adr/ADR-008-optional-spacy-extract.md
 
 | Task | Description | Done when |
 |------|-------------|-----------|
-| TASK-W4-01 | Document promote vs remain-opt-in; lock numeric budgets if promoting | Decision in report/INIT; default stays regex unless gates pass |
+| TASK-W4-01 | Document promote vs remain-opt-in; lock numeric budgets if promoting | Decision recorded; default stays regex unless gates pass |
 | TASK-W4-02 | Ground-spec; INIT Status Done | As-built + INIT closed; `make check` + `make test` green |
 
 ---
@@ -120,13 +113,12 @@ adr: docs/specification/adr/ADR-008-optional-spacy-extract.md
 
 | ID | Dependency | Blocks |
 |----|------------|--------|
-| DEP-1 | W1 Done (`extract_engine` / `nlp=` / `get_spacy_nlp`) | W2 harness |
-| DEP-2 | `tests/fixtures/args_gold.tsv` + `data/arg_schemas.yaml` | Metric slices |
-| DEP-3 | Operator: `poetry install --with spacy` + `en_core_web_sm` | PASS path (not SKIP) |
-| DEP-4 | W2 report artifact | W4 promote decision |
-| DEP-5 | W3 preload | Fair latency story vs cold start (W2 already warms once) |
+| DEP-1 | W1 `get_spacy_nlp` / `extract_args(..., nlp=)` | W3 warm + thread |
+| DEP-2 | W2 tip `dd901e3` (as-built may cite bake-off) | W3 docs |
+| DEP-3 | W3 session + pipeline | Fair TUI extract latency vs cold load |
+| DEP-4 | W2 report + W3 as-built | W4 promote decision |
 
-**Wave order:** W0 → W1 → **W2** → W3 → W4. Do not start W3 until W2 tip recorded.
+**Wave order:** W0 → W1 → W2 → **W3** → W4. W2 tip recorded; start W3 now.
 
 ---
 
@@ -134,24 +126,22 @@ adr: docs/specification/adr/ADR-008-optional-spacy-extract.md
 
 | ID | Risk | Mitigation |
 |----|------|------------|
-| RISK-1 | Soft-fallback disguises spaCy as regex | Strict warm + pass `nlp=`; SKIP if unavailable (feasibility R1) |
-| RISK-2 | Cold load inflates `extract_ms` | Warm once; time extract only (R2) |
-| RISK-3 | Strong-rule majority hides filler gains | Three slices in report (R3) |
-| RISK-4 | Contact gold too thin | Informational only; no contact gate |
-| RISK-5 | Report not regenerated on Pi vs laptop | Record host/platform in report header (mirror embedder bake-off) |
+| RISK-W3-1 | Soft preload hides misconfigured spaCy | `.env.example` + as-built note; optional Home status later (OOS if costly) |
+| RISK-W3-2 | Miss a classify_and_* caller → still cold-loads via `get_spacy_nlp` cache | Grep all `classify_and_` / `extract_args` call sites; pass session.nlp |
+| RISK-W3-3 | Frozen dataclass breaks constructors | Default `nlp=None` on field |
+| RISK-W3-4 | Accidental spaCy import in unit path | Mock `get_spacy_nlp`; never call real load in CI units |
 
 ---
 
-## 5. Out of scope (W2)
+## 5. Out of scope (W3)
 
-- Changing default `EXTRACT_ENGINE` to `spacy`
-- RSS / numeric latency promote gates (W4)
-- RuntimeSession preload (W3)
-- As-built capability rows (W3)
-- New unit floors duplicating gold (overlap policy)
-- Classify / larger spaCy models / replacing strong rules
+- Flipping default `EXTRACT_ENGINE` to `spacy` (W4)
+- RSS / numeric promote gates (W4)
+- New live verify script for preload
+- Hard-fail TUI boot when spaCy missing
+- Classify changes; larger models; replacing strong rules
 - Live Cara HTTP; multi-turn ask-merge
-- Adding `extract_ms` to `ArgsResult` or `runs.tsv`
+- Adding `extract_ms` to `ArgsResult` / `runs.tsv`
 
 ---
 
@@ -160,14 +150,14 @@ adr: docs/specification/adr/ADR-008-optional-spacy-extract.md
 | Check | Status |
 |-------|--------|
 | P1 Every wave has ≥1 REQ | PASS |
-| P2 Every REQ has ≥1 TASK | PASS (W2 detailed; W3/W4 stub tasks) |
+| P2 Every REQ has ≥1 TASK | PASS |
 | P3 Every TASK has FILE paths or docs | PASS |
 | P4 Every TASK has done when | PASS |
-| P5 Test TASKs name verify/unit commands | PASS (TEST-W2-*) |
+| P5 Test TASKs name unit/verify commands | PASS (TEST-W3-*) |
 | P6 No scope beyond INIT | PASS |
-| P7 Feasibility blockers addressed or deferred | PASS — locks absorb SF1–SF5; RSS→W4 |
+| P7 Feasibility blockers addressed | PASS — soft preload + pipeline thread + unit-only + as-built |
 | P8 Wave order / deps documented | PASS |
-| P9 As-built / README in same PR as code | PASS — README in W2; as-built deferred to W3 (INIT S4) explicitly |
-| P10 Self-contained for fresh agent on W2 | PASS |
+| P9 As-built / README in same PR as code | PASS — TASK-W3-06 with code tasks |
+| P10 Self-contained for fresh agent on W3 | PASS |
 
-**Next action:** Execute TASK-W2-01 … TASK-W2-05 on `feature/implementing-spaCy-basic`.
+**Next action:** Execute TASK-W4-01 … TASK-W4-02 (promote-or-opt-in + close).

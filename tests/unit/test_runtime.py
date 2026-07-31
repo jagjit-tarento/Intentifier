@@ -83,6 +83,44 @@ def test_load_runtime_session_via_factory(tmp_path: Path, monkeypatch: pytest.Mo
     assert session.bundle.centroids.shape[0] > 0
     assert session.artifacts_dir == artifacts
     assert session.intents_path.is_file()
+    assert session.nlp is None
+
+
+def test_load_runtime_session_warms_spacy_when_engine_spacy(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from dataclasses import replace
+
+    settings, _artifacts, _intents = _prepare_artifacts(tmp_path)
+    settings = replace(settings, extract_engine="spacy")
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr("intentifier.runtime.build_embedder", lambda s: FakeEmbedder())
+    sentinel = object()
+    monkeypatch.setattr("intentifier.runtime.get_spacy_nlp", lambda: sentinel)
+
+    session = load_runtime_session(settings)
+    assert session.nlp is sentinel
+
+
+def test_load_runtime_session_soft_miss_when_spacy_unavailable(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from dataclasses import replace
+
+    from intentifier.args.spacy_nlp import SpacyUnavailableError
+
+    settings, _artifacts, _intents = _prepare_artifacts(tmp_path)
+    settings = replace(settings, extract_engine="spacy")
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr("intentifier.runtime.build_embedder", lambda s: FakeEmbedder())
+
+    def _boom() -> object:
+        raise SpacyUnavailableError("missing model")
+
+    monkeypatch.setattr("intentifier.runtime.get_spacy_nlp", _boom)
+
+    session = load_runtime_session(settings)
+    assert session.nlp is None
 
 
 def test_classify_with_bundle_and_embedder_skips_load_and_build(

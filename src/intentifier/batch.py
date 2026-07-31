@@ -162,6 +162,7 @@ def run_batch(
     intents_path: Path | None = None,
     embedder=None,
     bundle: ArtifactBundle | None = None,
+    nlp=None,
     on_progress: ProgressCallback | None = None,
 ) -> BatchResult:
     """Classify each sentence, append runs.tsv, write summary_<run_id>.tsv.
@@ -188,6 +189,7 @@ def run_batch(
             intents_path=intents,
             embedder=active,
             bundle=bundle,
+            nlp=nlp,
             tool_port=tool_port,
             llm_port=llm_port,
         )

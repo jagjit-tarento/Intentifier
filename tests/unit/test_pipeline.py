@@ -111,7 +111,27 @@ def test_classify_and_log_appends_tsv(tmp_path: Path, monkeypatch: pytest.Monkey
     assert "Invoked navigation.distance" in by_name["response_text"]
 
 
-def test_classify_and_extract_slice_intent(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_classify_and_extract_passes_nlp(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from dataclasses import replace
+
+    settings = replace(_settings(tmp_path), extract_engine="spacy")
+    monkeypatch.setattr(
+        "intentifier.pipeline.classify",
+        lambda text, **kwargs: _prediction(intent_id="distance"),
+    )
+    seen: dict[str, object] = {}
+    sentinel = object()
+
+    def fake_extract(text, intent_id, schema=None, *, extract_engine=None, nlp=None, settings=None):
+        seen["extract_engine"] = extract_engine
+        seen["nlp"] = nlp
+        return extract_args(text, intent_id)
+
+    monkeypatch.setattr("intentifier.pipeline.extract_args", fake_extract)
+    _prediction_out, _args = classify_and_extract("How far is Mysore?", settings, nlp=sentinel)
+    assert seen["extract_engine"] == "spacy"
+    assert seen["nlp"] is sentinel
+
     settings = _settings(tmp_path)
     text = "How far is Mysore?"
     monkeypatch.setattr(

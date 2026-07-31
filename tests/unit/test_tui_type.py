@@ -290,6 +290,7 @@ async def test_type_classify_passes_session_kwargs(
         seen["bundle"] = kwargs.get("bundle")
         seen["artifacts_dir"] = kwargs.get("artifacts_dir")
         seen["intents_path"] = kwargs.get("intents_path")
+        seen["nlp"] = kwargs.get("nlp")
         return _decision(prediction, SLICE_ARGS)
 
     monkeypatch.setattr(
@@ -315,6 +316,7 @@ async def test_type_classify_passes_session_kwargs(
     assert seen["bundle"] is session.bundle
     assert seen["artifacts_dir"] == session.artifacts_dir
     assert seen["intents_path"] == session.intents_path
+    assert seen["nlp"] is session.nlp
 
 
 async def test_type_classify_error(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
