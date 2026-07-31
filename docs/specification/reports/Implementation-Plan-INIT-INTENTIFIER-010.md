@@ -18,7 +18,7 @@ adr: docs/specification/adr/ADR-009-extract-reliability.md
 | Wave | Status | Tip / note |
 |------|--------|------------|
 | W0 | **Done** | Spec + ADR-009 @ `5a9bd59` |
-| W1 | **Done** | ASR gold + false-complete + TUI `(zero-arg)`; S2 Met — tip on commit |
+| W1 | **Done** | ASR gold + false-complete + TUI `(zero-arg)`; S2 Met @ `bb5f96d` |
 | W2 | **Planned** | Bank hygiene (after W1) |
 | W3 | **Planned** | Structured music / make_call |
 | W4 | **Planned** | Validators + `hybrid` |
