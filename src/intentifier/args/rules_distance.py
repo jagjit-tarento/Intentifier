@@ -18,8 +18,11 @@ _MODE_WORDS = {
 
 _FROM_TO = re.compile(r"(?i)(?:distance|how far)\s+from\s+(.+?)\s+to\s+(.+?)\s*[?.!]?\s*$")
 _FROM_A_TO_B = re.compile(r"(?i)(?:what is the )?distance from\s+(.+?)\s+to\s+(.+?)\s*[?.!]?\s*$")
-_HOW_FAR_FROM_ORIGIN = re.compile(r"(?i)^how far is\s+(.+?)\s+from\s+(.+?)\s*[?.!]?\s*$")
-_HOW_FAR_IS = re.compile(r"(?i)^how far is\s+(.+?)(?:\s+from here)?\s*[?.!]?\s*$")
+_HOW_FAR_FROM_ORIGIN = re.compile(
+    r"(?i)^how far(?:\s+is)?\s+(.+?)\s+from\s+(.+?)\s*[?.!]?\s*$"
+)
+# Optional "is" — covers "how far church street" and "how far is church street".
+_HOW_FAR_IS = re.compile(r"(?i)^how far(?:\s+is)?\s+(.+?)(?:\s+from here)?\s*[?.!]?\s*$")
 _REACH = re.compile(
     r"(?i)^how long (?:would it take(?: me)?|will it take) to reach\s+(.+?)\s*[?.!]?\s*$"
 )

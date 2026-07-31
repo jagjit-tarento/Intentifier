@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 
 from textual import on, work
 from textual.app import ComposeResult
 from textual.binding import Binding
-from textual.containers import Vertical, VerticalScroll
+from textual.containers import Horizontal, Vertical, VerticalScroll
 from textual.screen import Screen
 from textual.widgets import Button, Footer, Header, Input, Static
 
@@ -20,6 +21,15 @@ from intentifier.tui.format_args import format_args_display
 from intentifier.tui.format_latency import format_latency_ms
 from intentifier.tui.format_route import format_route_display
 
+# Follow-up that looks like a brand-new probe → abandon sticky ask and re-classify.
+_NEW_PROBE = re.compile(
+    r"(?i)^\s*(?:(?:hey(?:\s+kara)?|kara|please|can you(?: please)?|could you(?: please)?)"
+    r"[,!]?\s+)*"
+    r"(?:take me|navigate|drive me|how far|how long|how many|distance|eta|"
+    r"play|call|remind|set (?:a |the )?reminder|what's the|what is the|"
+    r"route me|head to|go to)\b"
+)
+
 
 @dataclass
 class _AskPending:
@@ -27,14 +37,20 @@ class _AskPending:
     decision: RouteDecision
 
 
+def looks_like_new_probe(text: str) -> bool:
+    """True when follow-up should start a fresh classify instead of sticky merge."""
+    return bool(_NEW_PROBE.match(text.strip()))
+
+
 class TypeScreen(Screen[None]):
     """Type a probe string, classify, show result, append runs.tsv.
 
     When route=ask, the next submit is a sticky ask-merge follow-up (INIT-010 W5).
+    A follow-up that looks like a new command re-classifies instead (avoids sticky trap).
     """
 
     BINDINGS = [
-        Binding("escape", "pop_screen", "Back", show=True),
+        Binding("escape", "cancel_or_back", "Back", show=True),
         Binding("q", "app.quit", "Quit", show=True),
     ]
 
@@ -47,7 +63,9 @@ class TypeScreen(Screen[None]):
         with Vertical(id="type"):
             yield Static("Type probe", id="type-title")
             yield Input(placeholder="Enter probe text…", id="probe-input")
-            yield Button("Classify", id="btn-classify", variant="primary")
+            with Horizontal(id="type-actions"):
+                yield Button("Classify", id="btn-classify", variant="primary")
+                yield Button("Cancel ask", id="btn-cancel-ask", variant="default")
             yield Static("Idle", id="type-status")
             with VerticalScroll(id="type-results"):
                 yield Static("", id="result-capability")
@@ -66,7 +84,14 @@ class TypeScreen(Screen[None]):
         yield Footer()
 
     def on_mount(self) -> None:
+        self.query_one("#btn-cancel-ask", Button).display = False
         self.query_one("#probe-input", Input).focus()
+
+    def action_cancel_or_back(self) -> None:
+        if self._ask_pending is not None:
+            self._cancel_ask()
+            return
+        self.app.pop_screen()
 
     def action_pop_screen(self) -> None:
         self._clear_ask_pending()
@@ -77,6 +102,16 @@ class TypeScreen(Screen[None]):
         probe = self.query_one("#probe-input", Input)
         probe.placeholder = "Enter probe text…"
         self.query_one("#btn-classify", Button).label = "Classify"
+        cancel = self.query_one("#btn-cancel-ask", Button)
+        cancel.display = False
+
+    def _cancel_ask(self) -> None:
+        self._clear_ask_pending()
+        self.query_one("#type-status", Static).update(
+            "Ask cancelled — type a new probe and Classify"
+        )
+        self.query_one("#probe-input", Input).focus()
+        self.notify("Ask cancelled", severity="information")
 
     def _enter_ask_pending(self, original: str, decision: RouteDecision) -> None:
         self._ask_pending = _AskPending(original_utterance=original, decision=decision)
@@ -84,12 +119,19 @@ class TypeScreen(Screen[None]):
         probe.value = ""
         probe.placeholder = "Enter follow-up for missing slots…"
         self.query_one("#btn-classify", Button).label = "Submit follow-up"
-        self.query_one("#type-status", Static).update("Awaiting follow-up for missing slots…")
+        self.query_one("#btn-cancel-ask", Button).display = True
+        self.query_one("#type-status", Static).update(
+            "Awaiting follow-up for missing slots… (Cancel ask / Esc to start over)"
+        )
         probe.focus()
 
     @on(Button.Pressed, "#btn-classify")
     def on_classify_pressed(self) -> None:
         self._submit()
+
+    @on(Button.Pressed, "#btn-cancel-ask")
+    def on_cancel_ask_pressed(self) -> None:
+        self._cancel_ask()
 
     @on(Input.Submitted, "#probe-input")
     def on_probe_submitted(self) -> None:
@@ -103,6 +145,12 @@ class TypeScreen(Screen[None]):
             return
         stripped = text.strip()
         if self._ask_pending is not None:
+            # New command typed while stuck in ask → fresh classify (not sticky merge).
+            if looks_like_new_probe(stripped):
+                self._clear_ask_pending()
+                self.query_one("#type-status", Static).update("New probe detected — classifying…")
+                self._classify_worker(stripped)
+                return
             self.query_one("#type-status", Static).update("Merging follow-up…")
             pending = self._ask_pending
             self._followup_worker(pending, stripped)

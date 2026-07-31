@@ -423,6 +423,121 @@ async def test_type_ask_merge_followup(tmp_path: Path, monkeypatch: pytest.Monke
         assert "\tdirect\t" in rows[2]
 
 
+async def test_type_ask_new_probe_reclassifies(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """While awaiting ask follow-up, a new-command utterance fresh-classifies."""
+    settings = _settings(tmp_path)
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(
+        "intentifier.tui.screens.type.Settings.load",
+        lambda env_path=None: settings,
+    )
+    ask_pred = Prediction(
+        capability_id="profile",
+        capability_distance=0.5,
+        capability_top_k=[("profile", 0.5)],
+        intent_id="save_name",
+        distance=0.6,
+        top_k=[("save_name", 0.6)],
+        embed_ms=1.0,
+        classify_ms=0.1,
+        total_ms=1.1,
+    )
+    nav_pred = Prediction(
+        capability_id="navigation",
+        capability_distance=0.1,
+        capability_top_k=[("navigation", 0.1)],
+        intent_id="navigate_direct",
+        distance=0.1,
+        top_k=[("navigate_direct", 0.1)],
+        embed_ms=1.0,
+        classify_ms=0.1,
+        total_ms=1.1,
+    )
+    calls: list[str] = []
+
+    def fake_classify_and_log(text, input_mode, settings_arg, **kwargs):
+        calls.append(text)
+        if "take me" in text.lower():
+            return _decision(
+                nav_pred,
+                ArgsResult(
+                    intent_id="navigate_direct",
+                    cara_action="navigation.navigate",
+                    args={"destination": "Koramangala"},
+                    missing_required=(),
+                    rule_strength=0.9,
+                ),
+                route="direct",
+                extract_confidence=0.9,
+                response_text='Invoked navigation.navigate with {"destination":"Koramangala"}',
+                llm_used=False,
+                tool_result={"ok": True},
+            )
+        return _decision(
+            ask_pred,
+            ArgsResult(
+                intent_id="save_name",
+                cara_action="profile.save_name",
+                args={},
+                missing_required=("name",),
+                rule_strength=0.3,
+            ),
+            route="ask",
+            extract_confidence=0.3,
+            response_text="Missing required: name",
+            llm_used=True,
+            tool_result=None,
+        )
+
+    def boom_merge(*_a, **_k):
+        raise AssertionError("sticky merge must not run for new-probe follow-up")
+
+    monkeypatch.setattr(
+        "intentifier.tui.screens.type.classify_and_log",
+        fake_classify_and_log,
+    )
+    monkeypatch.setattr(
+        "intentifier.tui.screens.type.continue_ask_merge_and_log",
+        boom_merge,
+    )
+
+    app = IntentifierApp()
+    async with app.run_test() as pilot:
+        await pilot.pause()
+        await pilot.press("t")
+        await pilot.pause()
+        screen = pilot.app.screen
+        assert isinstance(screen, TypeScreen)
+
+        screen.query_one("#probe-input").value = "save something"
+        await pilot.click("#btn-classify")
+        await pilot.app.workers.wait_for_complete()
+        await pilot.pause()
+        assert screen._ask_pending is not None
+
+        screen.query_one("#probe-input").value = "take me Koramangala"
+        await pilot.click("#btn-classify")
+        await pilot.app.workers.wait_for_complete()
+        await pilot.pause()
+
+        assert calls == ["save something", "take me Koramangala"]
+        assert screen._ask_pending is None
+        assert "navigate_direct" in str(screen.query_one("#result-intent").render())
+        assert "destination=Koramangala" in str(screen.query_one("#result-args").render())
+
+
+def test_looks_like_new_probe() -> None:
+    from intentifier.tui.screens.type import looks_like_new_probe
+
+    assert looks_like_new_probe("take me Koramangala")
+    assert looks_like_new_probe("How far is Cubbon Park?")
+    assert looks_like_new_probe("play Believer on Spotify")
+    assert not looks_like_new_probe("Mom")
+    assert not looks_like_new_probe("Salman")
+
+
 async def test_type_classify_passes_session_kwargs(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

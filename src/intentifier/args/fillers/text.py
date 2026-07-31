@@ -161,6 +161,12 @@ def fill_text(text: str, arg: ArgDef, *, name: str = "") -> str | None:
             person = first_person(nlp(text))
             if person:
                 return _clean(person)
+            # Title-case retry — sm model often misses lowercase PERSON.
+            titled = " ".join(p.capitalize() for p in text.split())
+            if titled != text:
+                person = first_person(nlp(titled))
+                if person:
+                    return _clean(person)
             return None
 
         if engine == "spacy":

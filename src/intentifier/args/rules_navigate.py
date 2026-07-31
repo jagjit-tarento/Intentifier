@@ -11,6 +11,11 @@ _NAV_TO = re.compile(
     r"(?:navigate(?: me)?(?: to)?|take me to|drive me to|start navigation to)\s+(.+?)\s*[?.!]?\s*$"
 )
 _TAKE_ME = re.compile(r"(?i)^(?:please )?take me\s+(?!to\b)(.+?)\s*[?.!]?\s*$")
+_LETS_GO = re.compile(r"(?i)^(?:please )?(?:let'?s|lets)\s+go(?:\s+to)?\s+(.+?)\s*[?.!]?\s*$")
+_GO_TO = re.compile(
+    r"(?i)^(?:please |can you )?(?:go to|head to|head towards|route me(?:\s+to)?)\s+"
+    r"(.+?)\s*[?.!]?\s*$"
+)
 _NAV_HOME = re.compile(r"(?i)^(?:please )?navigate me home\s*[?.!]?\s*$")
 _BARE_NAV = re.compile(r"(?i)^(?:can you )?navigate(?: me)?\s*[?.!]?\s*$")
 _START_NAV_BARE = re.compile(r"(?i)^start navigation\s*[?.!]?\s*$")
@@ -25,7 +30,9 @@ def extract_navigate_direct(text: str, _schema: IntentArgSchema) -> dict[str, st
     if _BARE_NAV.match(text) or _START_NAV_BARE.match(text):
         return {}
 
-    match = _NAV_TO.match(text) or _TAKE_ME.match(text)
+    match = (
+        _NAV_TO.match(text) or _TAKE_ME.match(text) or _LETS_GO.match(text) or _GO_TO.match(text)
+    )
     if not match:
         return {}
 

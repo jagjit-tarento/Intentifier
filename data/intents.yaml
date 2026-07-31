@@ -12,6 +12,11 @@ capabilities:
         examples:
         - Navigate me to Marina Beach
         - Take me to the airport
+        - Take me Koramangala
+        - take me koramangala
+        - Lets go Koramangala
+        - lets go koramangala
+        - Route me to Indiranagar
         - Can you please navigate me to the Visakhapatnam Steel Plant?
         - Hey, can you please navigate me to the hotel called Ninamma in Gangtok, Sikkim?
         - Navigate me to office.
@@ -47,6 +52,10 @@ capabilities:
         - How long would it take to cycle to Cubbon Park?
         - How far is Mysore from here?
         - How long will it take to get to Phoenix Mall?
+        - How far is church street from here?
+        - How far is church street
+        - how far church street
+        - How far Lal Bagh
       traffic:
         description: I want traffic conditions for an area.
         examples:

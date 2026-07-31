@@ -6,7 +6,8 @@ from collections.abc import Callable
 from typing import Any
 
 from intentifier.args.default_extract import default_fill
-from intentifier.args.engine_ctx import extract_context
+from intentifier.args.engine_ctx import extract_context, get_extract_engine
+from intentifier.args.fillers import fill_by_schema
 from intentifier.args.rules_distance import extract_distance
 from intentifier.args.rules_navigate import extract_navigate_direct
 from intentifier.args.rules_reminder import extract_set_reminder
@@ -26,6 +27,10 @@ _RULES: dict[str, Callable[[str, IntentArgSchema], dict[str, str]]] = {
     "distance": extract_distance,
     "set_reminder": extract_set_reminder,
 }
+
+# spaCy / hybrid type fillers may recover these when strong-rule regex misses.
+_ENGINE_FILLABLE_TYPES = frozenset({"place", "clock_or_datetime"})
+_ENGINE_FILLABLE_TEXT_NAMES = frozenset({"contact"})
 
 STRENGTH_ZERO_ARG = 1.0
 STRENGTH_STRONG_COMPLETE = 0.9
@@ -119,6 +124,11 @@ def _extract_args_inner(
     if rule is not None:
         filled = dict(rule(text, intent_schema))
         filled, missing, strength = _finalize_filled(filled, intent_schema, strong_rule=True)
+        # Strong rules stay regex SSOT on hit; on miss, hybrid/spacy type fillers
+        # may recover place / clock / contact (INIT-010 hybrid on-miss).
+        if missing and get_extract_engine() in {"hybrid", "spacy"}:
+            filled = _merge_engine_fills_for_missing(text, intent_schema, filled, missing)
+            filled, missing, strength = _finalize_filled(filled, intent_schema, strong_rule=True)
         return ArgsResult(
             intent_id=intent_id,
             cara_action=intent_schema.cara_action,
@@ -139,6 +149,36 @@ def _extract_args_inner(
         unused_spans=(),
         rule_strength=strength,
     )
+
+
+def _merge_engine_fills_for_missing(
+    text: str,
+    intent_schema: IntentArgSchema,
+    filled: dict[str, str],
+    missing: tuple[str, ...],
+) -> dict[str, str]:
+    """Fill only missing place/clock/contact args via type fillers (hybrid/spacy)."""
+    if not missing:
+        return filled
+    miss_set = set(missing)
+    candidates = {
+        name
+        for name in miss_set
+        if name in intent_schema.args
+        and (
+            intent_schema.args[name].type in _ENGINE_FILLABLE_TYPES
+            or (intent_schema.args[name].type == "text" and name in _ENGINE_FILLABLE_TEXT_NAMES)
+        )
+    }
+    if not candidates:
+        return filled
+    extras = fill_by_schema(text, intent_schema)
+    out = dict(filled)
+    for name in candidates:
+        value = extras.get(name)
+        if value:
+            out[name] = value
+    return out
 
 
 def _apply_schema_constraints(
