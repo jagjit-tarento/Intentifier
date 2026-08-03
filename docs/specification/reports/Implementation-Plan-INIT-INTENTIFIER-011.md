@@ -15,12 +15,12 @@ adr: docs/specification/adr/ADR-010-indian-vernacular.md
 **Branch:** `feature/indian-vernacular-011`  
 **Active slice:** **W2** — gazetteer + filler frames (after W1).  
 **W0 tip:** `1eb3b0b`  
-**W1 tip:** _(set after commit)_
+**W1 tip:** `59e9998`
 
 | Wave | Status | Tip / note |
 |------|--------|------------|
 | W0 | **Done** | Spec + ADR-010 @ `1eb3b0b` |
-| W1 | **Done** | IN gold + baseline; S2 Met — tip after commit |
+| W1 | **Done** | IN gold + baseline; S2 Met @ `59e9998` |
 | W2–W5 | **Stub** | Expand at `/pre-implement` per wave |
 
 ---
