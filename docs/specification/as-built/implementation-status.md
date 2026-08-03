@@ -50,6 +50,7 @@
 | Assistant reliability (INIT-008 close) | **Done** | INIT-008 W6 — Select/Type scroll; S8 Met |
 | Optional spaCy extract + session preload | **Done** (opt-in) | INIT-009 W0–W4 — remain `EXTRACT_ENGINE=regex`; spaCy optional; S1–S5 Met |
 | Full-bank extract reliability (ASR gold, structured slots, hybrid, ask-merge) | **Done** | INIT-010 W0–W6 (S1–S7 Met); W6 remain `regex` (RSS); acceptance report |
+| Indian vernacular readiness (Latin Hinglish) | **Planned** | INIT-011 W0 Spec Accepted; W1–W5 Planned — dual IN gold/eval, gazetteer, frames, bank+cues |
 
 ## Verification matrix
 
@@ -91,10 +92,11 @@
 | Bank collision hygiene | yes | skip-or-pass | INIT-008 W2; `test_bank_collisions`; suite remeasure |
 | Optional spaCy extract + session preload | yes | skip-or-pass | INIT-009 W0–W4 Done; `test_spacy_extract` / `test_runtime` / `test_pipeline`; `verify_extract_bakeoff`; remain opt-in |
 | Full-bank extract reliability (INIT-010) | yes (W1–W6) | skip-or-pass | W6 hybrid bake-off + acceptance (`verify_extract_bakeoff` / `verify_full_bank_acceptance`); remain `regex` |
+| Indian vernacular (INIT-011) | no | no | W0 Spec only; W1+ fixtures/code Planned |
 
 ## Testing harness
 
-Domain: [`INIT-INTENTIFIER-001`](../product/INIT-INTENTIFIER-001.md). Surface: [`INIT-INTENTIFIER-002`](../product/INIT-INTENTIFIER-002.md) (**Done** on `main`). Hierarchy: [`INIT-INTENTIFIER-003`](../product/INIT-INTENTIFIER-003.md) (**Done**). Latency: [`INIT-INTENTIFIER-004`](../product/INIT-INTENTIFIER-004.md) (**Done**). Runtime session: [`INIT-INTENTIFIER-005`](../product/INIT-INTENTIFIER-005.md) (**Done**). Arg extract: [`INIT-INTENTIFIER-006`](../product/INIT-INTENTIFIER-006.md) (**Done**). Confidence-gated tool path: [`INIT-INTENTIFIER-007`](../product/INIT-INTENTIFIER-007.md) (**Done**). Assistant reliability: [`INIT-INTENTIFIER-008`](../product/INIT-INTENTIFIER-008.md) (**Done** — W0–W6; S1–S8 Met). Optional spaCy extract: [`INIT-INTENTIFIER-009`](../product/INIT-INTENTIFIER-009.md) (**Done** — W0–W4; S1–S5 Met; remain opt-in). Extract reliability: [`INIT-INTENTIFIER-010`](../product/INIT-INTENTIFIER-010.md) (**Done** — W0–W6; S1–S7 Met; remain `regex`). Feature map: [`tests/README.md`](../../../tests/README.md).
+Domain: [`INIT-INTENTIFIER-001`](../product/INIT-INTENTIFIER-001.md). Surface: [`INIT-INTENTIFIER-002`](../product/INIT-INTENTIFIER-002.md) (**Done** on `main`). Hierarchy: [`INIT-INTENTIFIER-003`](../product/INIT-INTENTIFIER-003.md) (**Done**). Latency: [`INIT-INTENTIFIER-004`](../product/INIT-INTENTIFIER-004.md) (**Done**). Runtime session: [`INIT-INTENTIFIER-005`](../product/INIT-INTENTIFIER-005.md) (**Done**). Arg extract: [`INIT-INTENTIFIER-006`](../product/INIT-INTENTIFIER-006.md) (**Done**). Confidence-gated tool path: [`INIT-INTENTIFIER-007`](../product/INIT-INTENTIFIER-007.md) (**Done**). Assistant reliability: [`INIT-INTENTIFIER-008`](../product/INIT-INTENTIFIER-008.md) (**Done** — W0–W6; S1–S8 Met). Optional spaCy extract: [`INIT-INTENTIFIER-009`](../product/INIT-INTENTIFIER-009.md) (**Done** — W0–W4; S1–S5 Met; remain opt-in). Extract reliability: [`INIT-INTENTIFIER-010`](../product/INIT-INTENTIFIER-010.md) (**Done** — W0–W6; S1–S7 Met; remain `regex`). Indian vernacular: [`INIT-INTENTIFIER-011`](../product/INIT-INTENTIFIER-011.md) (**Accepted** — W0 Done; W1–W5 Planned). Feature map: [`tests/README.md`](../../../tests/README.md).
 
 | Item | Value |
 |------|-------|
@@ -150,3 +152,5 @@ Domain: [`INIT-INTENTIFIER-001`](../product/INIT-INTENTIFIER-001.md). Surface: [
 | Structured music / call arg schemas | **Done** INIT-010 W3 (`music_play` xor track/query; `make_call` contact gold) |
 | Pipe-delimited Cara formatter that invokes tools | **Deferred** — live Cara HTTP still optional |
 | Live Cara/LLM required for Done | Out of INIT-007/008/010 — fakes satisfy CI Done |
+| Devanagari / Indic NER / multilingual embedder | **Deferred** past INIT-011 (ADR-010); Latin Hinglish + gazetteer first |
+| Localized ask-merge / abstain copy | **Deferred** past INIT-011 (English remain) |

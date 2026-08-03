@@ -414,6 +414,18 @@ Clean gold remains the CI regress suite. ASR gold is additional; do not replace 
 
 **TUI display (INIT-010 W1 live):** `format_args_display(result, schema=…)` — zero-arg schemas show `args: (zero-arg)`; otherwise empty fills show `args: (none)` (with `missing_required` as applicable).
 
+**INIT-011 — Indian vernacular gold / gazetteer (Planned W1–W2):**
+
+| Item | Status | Notes |
+|------|--------|-------|
+| `tests/fixtures/args_gold_in.tsv` | **Planned** W1 | Latin Hinglish clean extract gold; same columns as §7c; place values expect **canonical** alias forms after normalize |
+| `tests/fixtures/args_gold_asr_in.tsv` | **Planned** W1 | ASR-style IN rows; additive — do not replace `args_gold_asr.tsv` |
+| `tests/fixtures/assistant_eval_in.tsv` | **Planned** W5 | Dual classify suite; EN `assistant_eval.tsv` remains CI regress |
+| IN gazetteer / aliases | **Planned** W2 | Tiny city/locality alias table + honorific strip on regex path (`gazetteer_in` module and/or `data/place_aliases_in.tsv`); cap ~100–300 place rows |
+| Script | Locked | Latin / romanized Hinglish only; Devanagari OOS (ADR-010) |
+
+EN clean/ASR gold remain the regress suites. IN fixtures are additive. Metrics (exact / completeness / false-complete / `extract_ms`) reuse INIT-010 W1 definitions.
+
 ---
 
 ## 8. RouteDecision + ports (INIT-007 live; INIT-008 extensions live; INIT-010 ask-merge **live** W5 Type)
