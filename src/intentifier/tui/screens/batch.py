@@ -86,12 +86,14 @@ class BatchScreen(Screen[None]):
                 intents_path = session.intents_path
                 embedder = session.embedder
                 bundle = session.bundle
+                nlp = session.nlp
             else:
                 settings = Settings.load()
                 artifacts_dir = resolve_path(settings.artifacts_dir)
                 intents_path = resolve_path(settings.intents_path)
                 embedder = None
                 bundle = None
+                nlp = None
 
             bank = SentenceBank.load(resolve_path(settings.sentences_path))
             if not bank.sentences:
@@ -118,6 +120,7 @@ class BatchScreen(Screen[None]):
                 intents_path=intents_path,
                 embedder=embedder,
                 bundle=bundle,
+                nlp=nlp,
                 on_progress=on_progress,
             )
         except (

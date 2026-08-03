@@ -19,8 +19,10 @@
 | Embed + classify wall-clock timings (INIT-004) | Latency SLOs / CI fail-on-slow; OTel backends |
 | TUI runtime session preload (INIT-005) | Hot-reload embedder without restart |
 | Arg schemas + rule extract + missing-required (INIT-006) | — |
-| Full-bank schemas + confidence route + ToolPort/LlmPort fakes (INIT-007 **Done**) | Live Cara/LLM **required** for Done; multi-turn ask-merge |
+| Full-bank schemas + confidence route + ToolPort/LlmPort fakes (INIT-007 **Done**) | Live Cara/LLM **required** for Done |
 | Assistant reliability: eval suite, latency bake-off, extract platform, abstain, real LlmPort, Select/Type visibility (INIT-008 **Done**) | Always-on LLM classify; soft ML re-rank head; large embedders that break latency budget |
+| Optional spaCy extract backend (INIT-009 **Done** — remain opt-in; default `regex`) | spaCy as unconditional default; `md`/`lg`/`trf` models; spaCy for classify |
+| Full-bank extract reliability (INIT-010 **Done** — remain default `regex`; `hybrid` opt-in): ASR gold, structured slots, validators, ask-merge, Pi bake-off | spaCy-first as default; always-on LLM extract; larger spaCy models |
 | Textual TUI: type / select / random / batch | **Typer / Click CLI** (removed by INIT-002) |
 | Tabular run logs + batch summary (`results/`) | Shipping embedding artifacts in git |
 | Library APIs for TUI + tests (`classify`, `run_batch`, …) | Multi-tenant HTTP service |
@@ -43,6 +45,6 @@
 
 ## Related
 
-- Initiatives: [INIT-INTENTIFIER-001.md](INIT-INTENTIFIER-001.md) (domain — Done), [INIT-INTENTIFIER-002.md](INIT-INTENTIFIER-002.md) (TUI — Done), [INIT-INTENTIFIER-003.md](INIT-INTENTIFIER-003.md) (hierarchy — Done), [INIT-INTENTIFIER-004.md](INIT-INTENTIFIER-004.md) (latency — Done), [INIT-INTENTIFIER-005.md](INIT-INTENTIFIER-005.md) (runtime session — Done), [INIT-INTENTIFIER-006.md](INIT-INTENTIFIER-006.md) (arg extract — Done), [INIT-INTENTIFIER-007.md](INIT-INTENTIFIER-007.md) (confidence-gated tool path — **Done**), [INIT-INTENTIFIER-008.md](INIT-INTENTIFIER-008.md) (assistant reliability — **Done**)
+- Initiatives: [INIT-INTENTIFIER-001.md](INIT-INTENTIFIER-001.md) (domain — Done), [INIT-INTENTIFIER-002.md](INIT-INTENTIFIER-002.md) (TUI — Done), [INIT-INTENTIFIER-003.md](INIT-INTENTIFIER-003.md) (hierarchy — Done), [INIT-INTENTIFIER-004.md](INIT-INTENTIFIER-004.md) (latency — Done), [INIT-INTENTIFIER-005.md](INIT-INTENTIFIER-005.md) (runtime session — Done), [INIT-INTENTIFIER-006.md](INIT-INTENTIFIER-006.md) (arg extract — Done), [INIT-INTENTIFIER-007.md](INIT-INTENTIFIER-007.md) (confidence-gated tool path — **Done**), [INIT-INTENTIFIER-008.md](INIT-INTENTIFIER-008.md) (assistant reliability — **Done**), [INIT-INTENTIFIER-009.md](INIT-INTENTIFIER-009.md) (optional spaCy extract — **Done**, remain opt-in), [INIT-INTENTIFIER-010.md](INIT-INTENTIFIER-010.md) (extract reliability — **Accepted**, W0)
 - Data contracts: [03-data-contracts.md](03-data-contracts.md)
-- ADRs: [ADR-001](../adr/ADR-001-pluggable-embedders.md), [ADR-002](../adr/ADR-002-centroid-cosine.md), [ADR-003](../adr/ADR-003-textual-tui.md), [ADR-004](../adr/ADR-004-capability-intent-hierarchy.md), [ADR-005](../adr/ADR-005-constrained-arg-extract.md) (Accepted), [ADR-006](../adr/ADR-006-confidence-gated-tool-path.md) (Accepted), [ADR-007](../adr/ADR-007-assistant-reliability.md) (**Accepted**)
+- ADRs: [ADR-001](../adr/ADR-001-pluggable-embedders.md), [ADR-002](../adr/ADR-002-centroid-cosine.md), [ADR-003](../adr/ADR-003-textual-tui.md), [ADR-004](../adr/ADR-004-capability-intent-hierarchy.md), [ADR-005](../adr/ADR-005-constrained-arg-extract.md) (Accepted), [ADR-006](../adr/ADR-006-confidence-gated-tool-path.md) (Accepted), [ADR-007](../adr/ADR-007-assistant-reliability.md) (**Accepted**), [ADR-008](../adr/ADR-008-optional-spacy-extract.md) (**Accepted** — applied; remain opt-in), [ADR-009](../adr/ADR-009-extract-reliability.md) (**Accepted**)

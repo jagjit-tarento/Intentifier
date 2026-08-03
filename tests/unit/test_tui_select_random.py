@@ -212,6 +212,7 @@ async def test_select_classify_passes_session_kwargs(
     def fake(text, input_mode, settings_arg, **kwargs):
         seen["embedder"] = kwargs.get("embedder")
         seen["bundle"] = kwargs.get("bundle")
+        seen["nlp"] = kwargs.get("nlp")
         return _decision(PREDICTION)
 
     monkeypatch.setattr("intentifier.tui.screens.select.classify_and_log", fake)
@@ -231,6 +232,7 @@ async def test_select_classify_passes_session_kwargs(
 
     assert seen["embedder"] is session.embedder
     assert seen["bundle"] is session.bundle
+    assert seen["nlp"] is session.nlp
 
 
 async def test_random_classify_mocked(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -289,6 +291,7 @@ async def test_random_classify_passes_session_kwargs(
     def fake(text, input_mode, settings_arg, **kwargs):
         seen["embedder"] = kwargs.get("embedder")
         seen["bundle"] = kwargs.get("bundle")
+        seen["nlp"] = kwargs.get("nlp")
         return _decision(PREDICTION)
 
     monkeypatch.setattr("intentifier.tui.screens.random.classify_and_log", fake)
@@ -308,6 +311,7 @@ async def test_random_classify_passes_session_kwargs(
 
     assert seen["embedder"] is session.embedder
     assert seen["bundle"] is session.bundle
+    assert seen["nlp"] is session.nlp
 
 
 async def test_random_bad_seed(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

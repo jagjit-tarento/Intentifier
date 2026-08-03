@@ -101,15 +101,15 @@ def test_classify_and_route_incomplete_ask(tmp_path: Path, monkeypatch: pytest.M
     )
     fake_tool = FakeToolPort()
     fake_llm = FakeLlmPort()
-    # Bare "Play" — type filler cannot fill required query
+    # Bare "Play" — xor track/query both missing
     decision = classify_and_route("Play", settings, tool_port=fake_tool, llm_port=fake_llm)
-    assert decision.args_result.missing_required == ("query",)
+    assert decision.args_result.missing_required == ("track", "query")
     assert decision.route == ROUTE_ASK
     assert fake_tool.call_count == 0
     assert fake_llm.repair_call_count == 1
     assert decision.tool_result is None
     assert decision.llm_used is True
-    assert decision.response_text == "Missing required: query"
+    assert decision.response_text == "Missing required: track;query"
 
 
 def test_classify_and_route_abstain(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -124,7 +124,7 @@ def test_classify_and_route_abstain(tmp_path: Path, monkeypatch: pytest.MonkeyPa
         ),
     )
 
-    def _complete_zero_arg(text: str, intent_id: str) -> ArgsResult:
+    def _complete_zero_arg(text: str, intent_id: str, *args, **kwargs) -> ArgsResult:
         return ArgsResult(
             intent_id=intent_id,
             cara_action="unsupported.out_of_scope",
@@ -159,7 +159,7 @@ def test_classify_and_route_low_llm_then_tool(
         ),
     )
 
-    def _weak_extract(text: str, intent_id: str) -> ArgsResult:
+    def _weak_extract(text: str, intent_id: str, *args, **kwargs) -> ArgsResult:
         return ArgsResult(
             intent_id=intent_id,
             cara_action="navigation.distance",
@@ -203,7 +203,7 @@ def test_classify_and_route_knowledge_no_tool(
     )
     monkeypatch.setattr(
         "intentifier.pipeline.extract_args",
-        lambda text, intent_id: ArgsResult(
+        lambda text, intent_id, *args, **kwargs: ArgsResult(
             intent_id=intent_id,
             cara_action="knowledge.live_data",
             args={"query": "Prime Minister of India"},

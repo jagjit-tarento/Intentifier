@@ -1,15 +1,18 @@
-"""Process-wide runtime session: settings + embedder + artifacts.
+"""Process-wide runtime session: settings + embedder + artifacts (+ optional spaCy).
 
 Built from ``Settings`` / ``.env`` via the embedder factory so model switches
-remain configuration-only. Callers (TUI W2+) may load one session and reuse
-``embedder`` + ``bundle`` on every classify.
+remain configuration-only. Callers (TUI) may load one session and reuse
+``embedder`` + ``bundle`` (+ ``nlp`` when ``EXTRACT_ENGINE`` is ``hybrid`` or ``spacy``)
+on every probe.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
+from intentifier.args.spacy_nlp import SpacyUnavailableError, get_spacy_nlp
 from intentifier.artifacts import ArtifactBundle, load_artifacts
 from intentifier.classify import ClassifyError, assert_artifacts_match
 from intentifier.config import Settings
@@ -20,13 +23,14 @@ from intentifier.pipeline import resolve_path
 
 @dataclass(frozen=True)
 class RuntimeSession:
-    """Warm runtime handles for classify / batch."""
+    """Warm runtime handles for classify / batch / extract."""
 
     settings: Settings
     embedder: Embedder
     bundle: ArtifactBundle
     artifacts_dir: Path
     intents_path: Path
+    nlp: Any | None = None
 
 
 def _resolve_intents_path(settings: Settings, bundle: ArtifactBundle, intents_path: Path) -> Path:
@@ -50,10 +54,22 @@ def _resolve_intents_path(settings: Settings, bundle: ArtifactBundle, intents_pa
     return resolved
 
 
+def _warm_spacy_nlp(settings: Settings) -> Any | None:
+    """Load spaCy when engine is hybrid or spacy; soft-miss → None (extract falls back)."""
+    if settings.extract_engine not in {"hybrid", "spacy"}:
+        return None
+    try:
+        return get_spacy_nlp()
+    except SpacyUnavailableError:
+        return None
+
+
 def load_runtime_session(settings: Settings | None = None) -> RuntimeSession:
-    """Load settings (if needed), artifacts, and embedder from env/factory.
+    """Load settings (if needed), artifacts, embedder, and optional spaCy nlp.
 
     Raises ``ClassifyError`` / ``ConfigError`` / ``ValueError`` / ``OSError`` on failure.
+    Missing spaCy/model when ``EXTRACT_ENGINE`` is ``hybrid`` or ``spacy`` does **not** raise
+    (soft preload).
     """
     active = settings if settings is not None else Settings.load()
     artifacts_dir = resolve_path(active.artifacts_dir)
@@ -73,4 +89,5 @@ def load_runtime_session(settings: Settings | None = None) -> RuntimeSession:
         bundle=bundle,
         artifacts_dir=artifacts_dir,
         intents_path=intents_path,
+        nlp=_warm_spacy_nlp(active),
     )

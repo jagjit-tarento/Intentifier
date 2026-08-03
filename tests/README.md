@@ -2,7 +2,7 @@
 
 Feature map and verify inventory for Intentifier. Must stay aligned with [as-built](../docs/specification/as-built/implementation-status.md).
 
-**Initiatives:** [INIT-INTENTIFIER-001](../docs/specification/product/INIT-INTENTIFIER-001.md) (domain — **Done**) · [INIT-INTENTIFIER-002](../docs/specification/product/INIT-INTENTIFIER-002.md) (TUI — **Done**) · [INIT-INTENTIFIER-003](../docs/specification/product/INIT-INTENTIFIER-003.md) (capability→intent — **Done**) · [INIT-INTENTIFIER-004](../docs/specification/product/INIT-INTENTIFIER-004.md) (latency — **Done**) · [INIT-INTENTIFIER-005](../docs/specification/product/INIT-INTENTIFIER-005.md) (runtime session — **Done**) · [INIT-INTENTIFIER-006](../docs/specification/product/INIT-INTENTIFIER-006.md) (arg extract — **Done**) · [INIT-INTENTIFIER-007](../docs/specification/product/INIT-INTENTIFIER-007.md) (confidence-gated tool path — **Done**) · [INIT-INTENTIFIER-008](../docs/specification/product/INIT-INTENTIFIER-008.md) (assistant reliability — **Done**)
+**Initiatives:** [INIT-INTENTIFIER-001](../docs/specification/product/INIT-INTENTIFIER-001.md) (domain — **Done**) · [INIT-INTENTIFIER-002](../docs/specification/product/INIT-INTENTIFIER-002.md) (TUI — **Done**) · [INIT-INTENTIFIER-003](../docs/specification/product/INIT-INTENTIFIER-003.md) (capability→intent — **Done**) · [INIT-INTENTIFIER-004](../docs/specification/product/INIT-INTENTIFIER-004.md) (latency — **Done**) · [INIT-INTENTIFIER-005](../docs/specification/product/INIT-INTENTIFIER-005.md) (runtime session — **Done**) · [INIT-INTENTIFIER-006](../docs/specification/product/INIT-INTENTIFIER-006.md) (arg extract — **Done**) · [INIT-INTENTIFIER-007](../docs/specification/product/INIT-INTENTIFIER-007.md) (confidence-gated tool path — **Done**) · [INIT-INTENTIFIER-008](../docs/specification/product/INIT-INTENTIFIER-008.md) (assistant reliability — **Done**) · [INIT-INTENTIFIER-009](../docs/specification/product/INIT-INTENTIFIER-009.md) (optional spaCy extract — **Done**, remain opt-in)
 
 ## Layout
 
@@ -34,6 +34,8 @@ VERIFY_HF=0 poetry run python -m tests.verify.verify_classify_fixture_intent
 VERIFY_HF=0 poetry run python -m tests.verify.verify_batch_benchmark_tsv
 VERIFY_HF=0 poetry run python -m tests.verify.verify_embedder_bakeoff
 VERIFY_HF=0 poetry run python -m tests.verify.verify_assistant_eval
+poetry run python -m tests.verify.verify_extract_bakeoff
+VERIFY_SPACY=0 poetry run python -m tests.verify.verify_extract_bakeoff
 VERIFY_HF=0 poetry run python -m tests.verify.verify_all
 poetry run python -m tests.verify.verify_all
 ```
@@ -88,6 +90,13 @@ poetry run python -m tests.verify.verify_all
 | Route boost / abstain (§8d) | `test_route_score.py`, `test_route_pipeline.py`, `test_route_s5_s6_floors.py` | — | none (INIT-008 W4; no HF) |
 | Real LlmPort + knowledge phrase | `test_llm_port.py`, `test_llm_openai_compat.py`, `test_route_pipeline.py` | `verify_llm_openai_compat` | skip-or-pass (INIT-008 W5) |
 | TUI Select/Type no-clip results | `test_tui_select_random.py`, `test_tui_type.py` | `verify_tui_type_classify`, `verify_tui_select_random` | `VERIFY_HF=0` SKIP (INIT-008 W6) |
+| Optional spaCy extract (INIT-009) | `test_spacy_extract.py`, `test_config.py`, `test_runtime.py`, `test_pipeline.py` | `verify_extract_bakeoff` | auto SKIP spaCy leg if model missing / `VERIFY_SPACY=0`; regex always runs (INIT-010 W1) |
+| Full-bank extract reliability (INIT-010 W1) | `test_gold_metrics.py`, `test_format_args.py` | `verify_extract_bakeoff` | ASR gold `args_gold_asr.tsv`; false-complete report-only; TUI `(zero-arg)` |
+| INIT-010 W2 bank hygiene | `test_bank_collisions.py`, `test_assistant_eval_*` | `verify_assistant_eval` | thin-list paraphrases; floors ≥90%/≥92%; measured 100%/100% |
+| INIT-010 W3 structured music/call | `test_arg_fillers.py`, `test_extract_args.py`, `test_tool_port.py` | `verify_extract_bakeoff` (optional) | `music_play` track/artist/platform/query xor; make_call gold; FakeToolPort keys |
+| INIT-010 W4 hybrid + validators | `test_hybrid_extract.py`, `test_arg_validators.py`, `test_config.py`, `test_runtime.py` | `verify_extract_bakeoff` (optional; no hybrid leg required) | `EXTRACT_ENGINE=hybrid` regex-first; enum clear; default `regex`; unused_spans empty |
+| INIT-010 W5 ask-merge | `test_ask_merge.py`, `test_tui_type.py` | — | Type sticky merge C, 1 follow-up, clarify/stop; Select deferred |
+| INIT-010 W6 acceptance + bake-off | `test_extract_promote.py`, `test_assistant_eval_metrics.py` | `verify_extract_bakeoff`, `verify_full_bank_acceptance` | Pi hybrid vs regex; remain `regex` (RSS); per-cap acceptance; `VERIFY_SPACY=0` does not clobber W6 Decision report |
 
 ## Verify inventory
 
@@ -104,4 +113,6 @@ poetry run python -m tests.verify.verify_all
 | `verify_embedder_bakeoff` | INIT-008 W1 | **live** (PASS or SKIP; suite accuracy + embed_ms; decision report) |
 | `verify_assistant_eval` | INIT-008 W2 | **live** (PASS or SKIP; suite intent/cap floors ≥90%/≥92%) |
 | `verify_llm_openai_compat` | INIT-008 W5 | **live** (PASS or SKIP; needs `LLM_PORT=openai_compat` + key) |
+| `verify_extract_bakeoff` | INIT-010 W6 (extends W1) | **live** (PASS; regex always; hybrid+spacy when model present; W6 Decision report; `VERIFY_SPACY=0` → results-only nospacy artifact) |
+| `verify_full_bank_acceptance` | INIT-010 W6 | **live** (PASS or SKIP classify if `VERIFY_HF=0`; writes Full-Bank-Acceptance W6 report) |
 | `verify_all` aggregator | all | **live** |

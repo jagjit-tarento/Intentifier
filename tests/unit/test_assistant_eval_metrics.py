@@ -15,6 +15,7 @@ from intentifier.eval.assistant_suite import (
     EvalPrediction,
     EvalRow,
     load_assistant_eval,
+    score_by_capability,
     score_predictions,
 )
 
@@ -150,6 +151,31 @@ def test_score_predictions_length_mismatch() -> None:
     rows = [EvalRow("a", "navigation", "distance", "{}", "", "", 1)]
     with pytest.raises(ValueError, match="length mismatch"):
         score_predictions(rows, [])
+
+
+def test_score_by_capability_table() -> None:
+    rows = [
+        EvalRow("a", "navigation", "distance", "{}", "", "", 1),
+        EvalRow("b", "navigation", "navigate_direct", "{}", "", "", 2),
+        EvalRow("c", "media", "set_volume", "{}", "", "", 3),
+    ]
+    preds = [
+        EvalPrediction("navigation", "distance"),
+        EvalPrediction("places", "places_search_text"),
+        EvalPrediction("media", "set_volume"),
+    ]
+    by_cap = score_by_capability(rows, preds)
+    assert [c.capability_id for c in by_cap] == ["media", "navigation"]
+    nav = by_cap[1]
+    assert nav.n == 2
+    assert nav.capability_correct == 1
+    assert nav.intent_correct == 1
+    assert nav.capability_top1 == pytest.approx(0.5)
+    assert nav.intent_top1 == pytest.approx(0.5)
+    media = by_cap[0]
+    assert media.n == 1
+    assert media.capability_top1 == pytest.approx(1.0)
+    assert media.intent_top1 == pytest.approx(1.0)
 
 
 def test_fake_embedder_suite_harness(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

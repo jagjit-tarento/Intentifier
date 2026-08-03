@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from typing import Any
 
 from intentifier.args import ArgsResult, extract_args
 from intentifier.artifacts import ArtifactBundle
@@ -42,9 +43,22 @@ def format_args_for_tsv(args_result: ArgsResult) -> tuple[str, str]:
     return args_json, missing
 
 
-def args_result_for_prediction(text: str, intent_id: str) -> ArgsResult:
+def args_result_for_prediction(
+    text: str,
+    intent_id: str,
+    *,
+    settings: Settings | None = None,
+    nlp: Any | None = None,
+) -> ArgsResult:
     """Extract args for the predicted intent (full-bank schemas; INIT-007 W2)."""
-    return extract_args(text, intent_id)
+    extract_engine = settings.extract_engine if settings is not None else None
+    return extract_args(
+        text,
+        intent_id,
+        extract_engine=extract_engine,
+        nlp=nlp,
+        settings=settings,
+    )
 
 
 def classify_and_extract(
@@ -55,6 +69,7 @@ def classify_and_extract(
     intents_path: Path | None = None,
     embedder=None,
     bundle: ArtifactBundle | None = None,
+    nlp: Any | None = None,
 ) -> tuple[Prediction, ArgsResult]:
     """Classify probe then extract args for the predicted intent."""
     if artifacts_dir is not None:
@@ -74,30 +89,25 @@ def classify_and_extract(
         embedder=embedder,
         bundle=bundle,
     )
-    args_result = args_result_for_prediction(text, prediction.intent_id)
+    args_result = args_result_for_prediction(
+        text,
+        prediction.intent_id,
+        settings=settings,
+        nlp=nlp,
+    )
     return prediction, args_result
 
 
-def classify_and_route(
+def route_from_prediction(
     text: str,
+    prediction: Prediction,
+    args_result: ArgsResult,
     settings: Settings,
     *,
-    artifacts_dir: Path | None = None,
-    intents_path: Path | None = None,
-    embedder=None,
-    bundle: ArtifactBundle | None = None,
     tool_port: ToolPort | None = None,
     llm_port: LlmPort | None = None,
 ) -> RouteDecision:
-    """Classify, extract, score, route, and invoke ToolPort / LlmPort (INIT-007 W5)."""
-    prediction, args_result = classify_and_extract(
-        text,
-        settings,
-        artifacts_dir=artifacts_dir,
-        intents_path=intents_path,
-        embedder=embedder,
-        bundle=bundle,
-    )
+    """Score, route, and invoke ToolPort / LlmPort for a fixed Prediction + ArgsResult."""
     confidence = extract_confidence(
         prediction,
         args_result,
@@ -187,29 +197,44 @@ def classify_and_route(
     )
 
 
-def classify_and_log(
+def classify_and_route(
     text: str,
-    input_mode: str,
     settings: Settings,
     *,
     artifacts_dir: Path | None = None,
     intents_path: Path | None = None,
     embedder=None,
     bundle: ArtifactBundle | None = None,
+    nlp: Any | None = None,
     tool_port: ToolPort | None = None,
     llm_port: LlmPort | None = None,
 ) -> RouteDecision:
-    """Classify/route/invoke and append results/runs.tsv; return RouteDecision."""
-    decision = classify_and_route(
+    """Classify, extract, score, route, and invoke ToolPort / LlmPort (INIT-007 W5)."""
+    prediction, args_result = classify_and_extract(
         text,
         settings,
         artifacts_dir=artifacts_dir,
         intents_path=intents_path,
         embedder=embedder,
         bundle=bundle,
+        nlp=nlp,
+    )
+    return route_from_prediction(
+        text,
+        prediction,
+        args_result,
+        settings,
         tool_port=tool_port,
         llm_port=llm_port,
     )
+
+
+def _append_decision_run(
+    text: str,
+    input_mode: str,
+    settings: Settings,
+    decision: RouteDecision,
+) -> None:
     prediction = decision.prediction
     args_result = decision.args_result
     args_json, missing_required = format_args_for_tsv(args_result)
@@ -240,4 +265,59 @@ def classify_and_log(
         llm_used="true" if decision.llm_used else "false",
         response_text=decision.response_text,
     )
+
+
+def classify_and_log(
+    text: str,
+    input_mode: str,
+    settings: Settings,
+    *,
+    artifacts_dir: Path | None = None,
+    intents_path: Path | None = None,
+    embedder=None,
+    bundle: ArtifactBundle | None = None,
+    nlp: Any | None = None,
+    tool_port: ToolPort | None = None,
+    llm_port: LlmPort | None = None,
+) -> RouteDecision:
+    """Classify/route/invoke and append results/runs.tsv; return RouteDecision."""
+    decision = classify_and_route(
+        text,
+        settings,
+        artifacts_dir=artifacts_dir,
+        intents_path=intents_path,
+        embedder=embedder,
+        bundle=bundle,
+        nlp=nlp,
+        tool_port=tool_port,
+        llm_port=llm_port,
+    )
+    _append_decision_run(text, input_mode, settings, decision)
+    return decision
+
+
+def continue_ask_merge_and_log(
+    prior: RouteDecision,
+    original_utterance: str,
+    follow_up: str,
+    input_mode: str,
+    settings: Settings,
+    *,
+    nlp: Any | None = None,
+    tool_port: ToolPort | None = None,
+    llm_port: LlmPort | None = None,
+) -> RouteDecision:
+    """Sticky ask-merge follow-up + append runs.tsv (INIT-010 W5)."""
+    from intentifier.ask_merge import continue_ask_merge
+
+    decision = continue_ask_merge(
+        prior,
+        original_utterance,
+        follow_up,
+        settings,
+        nlp=nlp,
+        tool_port=tool_port,
+        llm_port=llm_port,
+    )
+    _append_decision_run(follow_up, input_mode, settings, decision)
     return decision

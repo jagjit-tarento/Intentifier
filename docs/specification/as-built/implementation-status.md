@@ -40,10 +40,16 @@
 | Stratified assistant eval suite | **Done** | INIT-008 W1 |
 | Latency-gated embedder bake-off | **Done** | INIT-008 W1 — keep MiniLM |
 | Full-bank intent hygiene | **Done** | INIT-008 W2 — collision-first; suite 100%/100% |
+| INIT-010 thin-list bank hygiene | **Done** | INIT-010 W2 — 11 thin leaves ≥3 examples; eval expanded; S3 Met |
+| INIT-010 structured music / call schemas | **Done** | INIT-010 W3 — `music_play` track/artist/platform/query + xor; make_call gold; FakeToolPort keys; S4 Met |
+| INIT-010 hybrid extract + enum validators | **Done** | INIT-010 W4 — `EXTRACT_ENGINE=hybrid` regex-first; enum clear; default remains `regex`; S5 Met |
+| INIT-010 Type ask-merge | **Done** | INIT-010 W5 — sticky intent, merge C, 1 follow-up; Select deferred; S6 Met |
 | Type-based extract platform | **Done** | INIT-008 W3 — fillers + S4 Met |
 | Route boost + abstain | **Done** | INIT-008 W4 — boost + `abstain`; S5–S6 Met |
 | Real LlmPort (env-gated) + knowledge phrase | **Done** | INIT-008 W5 — openai_compat; knowledge no-tool; S7 Met |
 | Assistant reliability (INIT-008 close) | **Done** | INIT-008 W6 — Select/Type scroll; S8 Met |
+| Optional spaCy extract + session preload | **Done** (opt-in) | INIT-009 W0–W4 — remain `EXTRACT_ENGINE=regex`; spaCy optional; S1–S5 Met |
+| Full-bank extract reliability (ASR gold, structured slots, hybrid, ask-merge) | **Done** | INIT-010 W0–W6 (S1–S7 Met); W6 remain `regex` (RSS); acceptance report |
 
 ## Verification matrix
 
@@ -83,10 +89,12 @@
 | Assistant eval suite (§5f) | yes | skip-or-pass | INIT-008 W1/W2; `test_assistant_eval_*`; `verify_assistant_eval` floors |
 | Embedder bake-off | n/a | skip-or-pass | INIT-008 W1; `verify_embedder_bakeoff`; keep MiniLM |
 | Bank collision hygiene | yes | skip-or-pass | INIT-008 W2; `test_bank_collisions`; suite remeasure |
+| Optional spaCy extract + session preload | yes | skip-or-pass | INIT-009 W0–W4 Done; `test_spacy_extract` / `test_runtime` / `test_pipeline`; `verify_extract_bakeoff`; remain opt-in |
+| Full-bank extract reliability (INIT-010) | yes (W1–W6) | skip-or-pass | W6 hybrid bake-off + acceptance (`verify_extract_bakeoff` / `verify_full_bank_acceptance`); remain `regex` |
 
 ## Testing harness
 
-Domain: [`INIT-INTENTIFIER-001`](../product/INIT-INTENTIFIER-001.md). Surface: [`INIT-INTENTIFIER-002`](../product/INIT-INTENTIFIER-002.md) (**Done** on `main`). Hierarchy: [`INIT-INTENTIFIER-003`](../product/INIT-INTENTIFIER-003.md) (**Done**). Latency: [`INIT-INTENTIFIER-004`](../product/INIT-INTENTIFIER-004.md) (**Done**). Runtime session: [`INIT-INTENTIFIER-005`](../product/INIT-INTENTIFIER-005.md) (**Done**). Arg extract: [`INIT-INTENTIFIER-006`](../product/INIT-INTENTIFIER-006.md) (**Done**). Confidence-gated tool path: [`INIT-INTENTIFIER-007`](../product/INIT-INTENTIFIER-007.md) (**Done**). Assistant reliability: [`INIT-INTENTIFIER-008`](../product/INIT-INTENTIFIER-008.md) (**Done** — W0–W6; S1–S8 Met). Feature map: [`tests/README.md`](../../../tests/README.md).
+Domain: [`INIT-INTENTIFIER-001`](../product/INIT-INTENTIFIER-001.md). Surface: [`INIT-INTENTIFIER-002`](../product/INIT-INTENTIFIER-002.md) (**Done** on `main`). Hierarchy: [`INIT-INTENTIFIER-003`](../product/INIT-INTENTIFIER-003.md) (**Done**). Latency: [`INIT-INTENTIFIER-004`](../product/INIT-INTENTIFIER-004.md) (**Done**). Runtime session: [`INIT-INTENTIFIER-005`](../product/INIT-INTENTIFIER-005.md) (**Done**). Arg extract: [`INIT-INTENTIFIER-006`](../product/INIT-INTENTIFIER-006.md) (**Done**). Confidence-gated tool path: [`INIT-INTENTIFIER-007`](../product/INIT-INTENTIFIER-007.md) (**Done**). Assistant reliability: [`INIT-INTENTIFIER-008`](../product/INIT-INTENTIFIER-008.md) (**Done** — W0–W6; S1–S8 Met). Optional spaCy extract: [`INIT-INTENTIFIER-009`](../product/INIT-INTENTIFIER-009.md) (**Done** — W0–W4; S1–S5 Met; remain opt-in). Extract reliability: [`INIT-INTENTIFIER-010`](../product/INIT-INTENTIFIER-010.md) (**Done** — W0–W6; S1–S7 Met; remain `regex`). Feature map: [`tests/README.md`](../../../tests/README.md).
 
 | Item | Value |
 |------|-------|
@@ -108,7 +116,7 @@ Domain: [`INIT-INTENTIFIER-001`](../product/INIT-INTENTIFIER-001.md). Surface: [
 | Probe helpers | `intentifier.probes.pick_by_index` / `pick_random` |
 | Entrypoint | `intentifier` → Textual `IntentifierApp(preload=True)` |
 | TUI | Home (startup load) + Type + Select + Random + Batch |
-| Runtime session | `intentifier.runtime.RuntimeSession` / `load_runtime_session` (W1); Home preload (W2); screens pass embedder/bundle (W3) |
+| Runtime session | `intentifier.runtime.RuntimeSession` / `load_runtime_session` (W1); Home preload (W2); screens pass embedder/bundle (W3); optional spaCy `nlp` when `EXTRACT_ENGINE` is `hybrid` or `spacy` (INIT-009/010; soft if model missing) |
 | HF stack | sentence-transformers + MiniLM |
 | `.env` | Required for classify/batch; not committed |
 | Artifacts / results | gitignored |
@@ -134,6 +142,11 @@ Domain: [`INIT-INTENTIFIER-001`](../product/INIT-INTENTIFIER-001.md). Surface: [
 | Live Cara tool execute / HTTP adapter | Optional behind `TOOL_PORT`; FakeToolPort for Done (INIT-007/008) |
 | LLM slot-fill / repair | Fake **live**; real `openai_compat` adapter **live-optional** INIT-008 W5 |
 | Arg schemas for full intent bank | **Delivered** INIT-007 W1 (was OOS INIT-006) |
-| Ask-for-missing → merge → re-check dialogue | Still out — single-shot `ask` / `abstain` only |
+| Ask-for-missing → merge → re-check dialogue | **Done** INIT-010 W5 (Type; sticky + merge C; Select deferred) |
+| ASR-style args gold + false-complete metric | **Done** INIT-010 W1 (`args_gold_asr.tsv`; bake-off report-only false-complete) |
+| TUI zero-arg vs miss args display | **Done** INIT-010 W1 (`args: (zero-arg)`) |
+| `EXTRACT_ENGINE=hybrid` (regex-first, spaCy-on-miss) | **Done** INIT-010 W4 (opt-in); W6 Pi bake-off **remain** default `regex` (RSS over 512 MiB) |
+| Full-bank acceptance report (per-capability) | **Done** INIT-010 W6 (`Full-Bank-Acceptance-INIT-INTENTIFIER-010-W6.md`) |
+| Structured music / call arg schemas | **Done** INIT-010 W3 (`music_play` xor track/query; `make_call` contact gold) |
 | Pipe-delimited Cara formatter that invokes tools | **Deferred** — live Cara HTTP still optional |
-| Live Cara/LLM required for Done | Out of INIT-007/008 — fakes satisfy CI Done |
+| Live Cara/LLM required for Done | Out of INIT-007/008/010 — fakes satisfy CI Done |

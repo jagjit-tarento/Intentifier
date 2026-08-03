@@ -16,6 +16,8 @@ Product and engineering documentation for this repo. **Specs are truth**; as-bui
 | [`product/00-service-profile.md`](product/00-service-profile.md) | Purpose, boundaries, runtime |
 | [`product/02-api-contract.md`](product/02-api-contract.md) | HTTP API — N/A (local TUI / library) |
 | [`product/03-data-contracts.md`](product/03-data-contracts.md) | Intents, sentences, env, artifacts, results schemas |
+| [`product/INIT-INTENTIFIER-010.md`](product/INIT-INTENTIFIER-010.md) | Full-bank extract reliability — waves W0–W6 (**Done** — remain `regex`) |
+| [`product/INIT-INTENTIFIER-009.md`](product/INIT-INTENTIFIER-009.md) | Optional spaCy extract backend — waves W0–W4 (**Done** — remain opt-in) |
 | [`product/INIT-INTENTIFIER-008.md`](product/INIT-INTENTIFIER-008.md) | Assistant reliability (latency-aware) — waves W0–W6 (**Done**) |
 | [`product/INIT-INTENTIFIER-007.md`](product/INIT-INTENTIFIER-007.md) | Confidence-gated tool workflow — waves W0–W6 (**Done**) |
 | [`product/INIT-INTENTIFIER-006.md`](product/INIT-INTENTIFIER-006.md) | Arg schemas + extract + missing-required — waves W0–W5 (**Done**) |
@@ -33,6 +35,8 @@ Product and engineering documentation for this repo. **Specs are truth**; as-bui
 
 | Initiative | Status | Reports |
 |------------|--------|---------|
+| [`INIT-INTENTIFIER-010`](product/INIT-INTENTIFIER-010.md) | **Done** | [Plan](reports/Implementation-Plan-INIT-INTENTIFIER-010.md) · ADR-009 · remain `regex` |
+| [`INIT-INTENTIFIER-009`](product/INIT-INTENTIFIER-009.md) | **Done** (remain opt-in) | [Plan](reports/Implementation-Plan-INIT-INTENTIFIER-009.md) · [Feasibility](reports/Feasibility-Report-INIT-INTENTIFIER-009.md) · [Bake-off](reports/Extract-Bakeoff-INIT-INTENTIFIER-009.md) · ADR-008 applied |
 | [`INIT-INTENTIFIER-008`](product/INIT-INTENTIFIER-008.md) | **Done** | [Plan](reports/Implementation-Plan-INIT-INTENTIFIER-008.md) · [Feasibility](reports/Feasibility-Report-INIT-INTENTIFIER-008.md) · ADR-007 Accepted |
 | [`INIT-INTENTIFIER-007`](product/INIT-INTENTIFIER-007.md) | **Done** | [Plan](reports/Implementation-Plan-INIT-INTENTIFIER-007.md) · [Feasibility](reports/Feasibility-Report-INIT-INTENTIFIER-007.md) · ADR-006 Accepted |
 | [`INIT-INTENTIFIER-006`](product/INIT-INTENTIFIER-006.md) | **Done** | [Plan](reports/Implementation-Plan-INIT-INTENTIFIER-006.md) · [Feasibility](reports/Feasibility-Report-INIT-INTENTIFIER-006.md) · ADR-005 Accepted |

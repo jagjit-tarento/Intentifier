@@ -136,6 +136,32 @@ def test_classify_picks_capability_then_intent(
     assert math.isclose(pred.total_ms, pred.embed_ms + pred.classify_ms, abs_tol=1e-9)
 
 
+def test_lexical_cue_overrides_wrong_capability(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """``how far …`` forces distance even when embed nearest is places-like."""
+    monkeypatch.delenv("EMBEDDER", raising=False)
+    monkeypatch.delenv("EMBEDDING_MODEL", raising=False)
+    settings = _settings(tmp_path)
+    artifacts_dir, intents = _write_artifacts(tmp_path, settings)
+
+    class PlacesBiasedEmbedder(FakeEmbedder):
+        def embed_texts(self, texts: list[str]) -> np.ndarray:
+            # Always point at a non-nav axis so hierarchy alone would miss distance.
+            return np.asarray([[0.0, 0.0, 1.0]] * len(texts), dtype=np.float32)
+
+    pred = classify(
+        "how far church street",
+        settings=settings,
+        artifacts_dir=artifacts_dir,
+        intents_path=intents,
+        embedder=PlacesBiasedEmbedder(),
+    )
+    assert pred.capability_id == "navigation"
+    assert pred.intent_id == "distance"
+    assert pred.distance == 0.0
+
+
 def test_hierarchy_cascade_differs_from_flat(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

@@ -12,6 +12,11 @@ capabilities:
         examples:
         - Navigate me to Marina Beach
         - Take me to the airport
+        - Take me Koramangala
+        - take me koramangala
+        - Lets go Koramangala
+        - lets go koramangala
+        - Route me to Indiranagar
         - Can you please navigate me to the Visakhapatnam Steel Plant?
         - Hey, can you please navigate me to the hotel called Ninamma in Gangtok, Sikkim?
         - Navigate me to office.
@@ -47,11 +52,17 @@ capabilities:
         - How long would it take to cycle to Cubbon Park?
         - How far is Mysore from here?
         - How long will it take to get to Phoenix Mall?
+        - How far is church street from here?
+        - How far is church street
+        - how far church street
+        - How far Lal Bagh
       traffic:
         description: I want traffic conditions for an area.
         examples:
         - What's the traffic like in HSR layout?
         - What's the traffic like? What's my current location?
+        - How bad is the traffic near Indiranagar right now?
+        - Is there heavy traffic on Outer Ring Road?
       transit_directions:
         description: I want public transport options like metro or bus to a destination.
         examples:
@@ -96,6 +107,8 @@ capabilities:
         examples:
         - Hey Kara, suggest me some restaurants in between my current location and Lalbagh.
         - सजेस्ट मी सम गुड व्हेज रेस्टॉरंट्स इन बिटवीन माय लोकेशन आणि लालबाग.
+        - Find petrol pumps on the way to the airport
+        - Suggest ATMs along my route to Whitefield
   media:
     description: I want to play or discover music and podcasts.
     intents:
@@ -199,6 +212,8 @@ capabilities:
         description: I want a reminder that triggers when I reach a place.
         examples:
         - Can you please set up a reminder to buy medicines when I reach Sagar Hospitals?
+        - Remind me to pick up dry cleaning when I get to Koramangala
+        - Set a location reminder to call mom when I arrive at the office
   communication:
     description: I want to place a phone call or trigger emergency help.
     intents:
@@ -248,6 +263,8 @@ capabilities:
         examples:
         - Hey, can you please tell me how is the weather in my location and also how was the weather for
           the past one week in Mumbai?
+        - What was the weather like in Bangalore yesterday?
+        - How hot was it in Chennai last weekend?
       rain_forecast:
         description: I want to know if I need an umbrella or whether it will rain.
         examples:
@@ -262,10 +279,13 @@ capabilities:
         examples:
         - What is the UV index in Hyderabad?
         - What is the UV index in Kochi today?
+        - How high is the UV index in Bangalore right now?
       weather_alerts:
         description: I want weather alerts or warnings for a region.
         examples:
         - Is there any weather alert in Maharashtra today?
+        - Are there any storm warnings for Karnataka?
+        - Check weather alerts for Chennai
   location:
     description: I want my current location or to save home/office places.
     intents:
@@ -327,6 +347,8 @@ capabilities:
         examples:
         - Preferred language is English.
         - Can you save, can you change my preferred language to English?
+        - Set my language preference to Hindi
+        - Please switch my preferred language to Tamil
       data_transparency:
         description: I want to know what data you have about me or what your purpose is.
         examples:
@@ -339,6 +361,8 @@ capabilities:
         description: I want to delete something you saved about me.
         examples:
         - Can you delete my girlfriend's name?
+        - Forget my saved home address
+        - Please remove the preference you stored about me
   travel:
     description: I want flight or train status and schedule search.
     intents:
@@ -377,6 +401,8 @@ capabilities:
         examples:
         - Hey, can you turn on the position lamps?
         - Can you turn the position lamps on in my car?
+        - Switch on the headlights
+        - Turn off the fog lights please
       lock_doors:
         description: I want to lock the vehicle doors.
         examples:
@@ -518,11 +544,15 @@ capabilities:
         examples:
         - Give me a science trivia fact
         - Give me some trivia
+        - Tell me a random fun fact
+        - Share an interesting trivia question
       user_manual:
         description: I want car-buying advice or vehicle comparison from the manual.
         examples:
         - I'm thinking of buying a car, what do you think is better? Tata Toyota Fortuner or Tata Harrier?
         - I am planning to buy a SUV. Can you please suggest me if I should go for
+        - Compare Creta versus Seltos for city driving
+        - Which compact SUV is better for highway trips?
   entertainment:
     description: I want jokes or light entertainment.
     intents:

@@ -104,10 +104,22 @@ intents:
   music_play:
     cara_action: media.play
     args:
+      track:
+        type: text
+        required: false
+      artist:
+        type: text
+        required: false
+      platform:
+        type: text
+        required: false
       query:
         type: text
-        required: true
-    constraints: []
+        required: false
+    constraints:
+      - xor:
+          - track
+          - query
   play_favorite_song:
     cara_action: media.play_favorite
     args: {}

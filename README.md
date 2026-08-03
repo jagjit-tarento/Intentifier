@@ -25,7 +25,7 @@ poetry run intentifier
 
 Keys: **Type** `t` · **Select** `s` · **Random** `r` · **Batch** `b` · quit `q`.
 
-With `TUI_PRELOAD=1` (default), the embedder and artifacts warm-load before the app starts. Home shows `ready` when warm; probes are gated until then. Set `TUI_PRELOAD=0` to skip. Type / Select / Random / Batch share that session and append `results/runs.tsv` (plus batch `summary_*`).
+With `TUI_PRELOAD=1` (default), the embedder and artifacts warm-load before the app starts. Home shows `ready` when warm; probes are gated until then. Set `TUI_PRELOAD=0` to skip. Type / Select / Random / Batch share that session and append `results/runs.tsv` (plus batch `summary_*`). On **Type**, `route=ask` prompts for one follow-up that merges into sticky-intent slots (INIT-010 W5); Select stays single-shot.
 
 ## Config
 
@@ -35,10 +35,19 @@ Copy `.env.example` → `.env`. Important knobs:
 |----------|------|
 | `EMBEDDER` / `EMBEDDING_MODEL` | `hf` (default MiniLM) or `openai_compat` |
 | `TUI_PRELOAD` | Warm-load session at startup (`1` / `0`) |
+| `EXTRACT_ENGINE` | `regex` (default), `hybrid` (regex-first / spaCy-on-miss), or `spacy` |
 | `ROUTE_*` | Confidence gate, margins, boost, abstain |
 | `TOOL_PORT` | Tool invoke (`fake` by default) |
 | `LLM_PORT` / `LLM_MODEL` | LLM repair / knowledge (`fake` or `openai_compat`) |
 | `VERIFY_HF` | Live HF verify (`0` skips download/encode) |
+
+Optional spaCy extract (INIT-009 trial):
+
+```bash
+poetry install --with spacy
+poetry run python -m spacy download en_core_web_sm
+# then set EXTRACT_ENGINE=spacy in .env
+```
 
 Full contract: [docs/specification/product/03-data-contracts.md](docs/specification/product/03-data-contracts.md).
 

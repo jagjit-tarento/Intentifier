@@ -12,6 +12,7 @@ from textual.screen import Screen
 from textual.widgets import Button, Footer, Header, OptionList, Static
 from textual.widgets.option_list import Option
 
+from intentifier.args import ArgSchemaError, load_arg_schemas
 from intentifier.classify import ClassifyError
 from intentifier.config import ConfigError, Settings
 from intentifier.data.sentences import SentenceBank, SentenceDataError
@@ -120,6 +121,7 @@ class SelectScreen(Screen[None]):
                     bundle=session.bundle,
                     artifacts_dir=session.artifacts_dir,
                     intents_path=session.intents_path,
+                    nlp=session.nlp,
                 )
             else:
                 decision = classify_and_log(text, "select", Settings.load())
@@ -145,7 +147,12 @@ class SelectScreen(Screen[None]):
         self.query_one("#result-classify-ms", Static).update(
             f"classify_ms: {format_latency_ms(prediction.classify_ms)}"
         )
-        args_line, missing_line = format_args_display(args_result)
+        schema = None
+        try:
+            schema = load_arg_schemas().for_intent(args_result.intent_id)
+        except (ArgSchemaError, OSError, ValueError):
+            schema = None
+        args_line, missing_line = format_args_display(args_result, schema=schema)
         self.query_one("#result-args", Static).update(args_line)
         self.query_one("#result-missing", Static).update(missing_line)
         conf_line, route_line, outcome_line, response_line = format_route_display(decision)

@@ -11,6 +11,7 @@ import numpy as np
 from intentifier.artifacts import ArtifactBundle, hash_intents_file, load_artifacts
 from intentifier.compare.factory import build_comparison_engine
 from intentifier.config import Settings
+from intentifier.cues import match_intent_cue
 from intentifier.embedders.factory import build_embedder
 
 
@@ -162,6 +163,23 @@ def classify(
     top = intent_ranking[:k_intent]
     intent_id, distance = top[0]
     total_ms = embed_ms + classify_ms
+
+    cue = match_intent_cue(text.strip())
+    if cue is not None:
+        cue_cap, cue_intent = cue
+        # Force schema for high-precision phrases (avoids places↔distance cascades).
+        # Treat cue hits as confident so route can go direct when extract completes.
+        capability_id = cue_cap
+        capability_distance = 0.0
+        capability_top_k = [(cue_cap, 0.0)] + [
+            pair for pair in capability_top_k if pair[0] != cue_cap
+        ]
+        capability_top_k = capability_top_k[:k_cap]
+        intent_id = cue_intent
+        distance = 0.0
+        top = [(cue_intent, 0.0)] + [pair for pair in top if pair[0] != cue_intent]
+        top = top[:k_intent]
+
     return Prediction(
         capability_id=capability_id,
         capability_distance=capability_distance,

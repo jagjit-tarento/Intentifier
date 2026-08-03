@@ -264,7 +264,7 @@ def test_run_batch_writes_runs_and_summary(tmp_path: Path) -> None:
         assert distance_row["tool_action"] == "navigation.distance"
         assert distance_row["llm_used"] == "true"
     music_row = next(r for r in by_rows if r["predicted_intent"] == "music_play")
-    assert music_row["args_json"] == '{"query":"song on Spotify"}'
+    assert music_row["args_json"] == '{"platform":"spotify","query":"song on Spotify"}'
     assert music_row["missing_required"] == ""
     assert music_row["route"] in {"direct", "llm"}
     assert music_row["tool_action"] == "media.play"

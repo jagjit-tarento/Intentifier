@@ -185,6 +185,7 @@ async def test_batch_run_passes_session_kwargs(
         seen["bundle"] = kwargs.get("bundle")
         seen["artifacts_dir"] = kwargs.get("artifacts_dir")
         seen["intents_path"] = kwargs.get("intents_path")
+        seen["nlp"] = kwargs.get("nlp")
         return fake_result
 
     monkeypatch.setattr("intentifier.tui.screens.batch.run_batch", fake_run_batch)
@@ -207,6 +208,7 @@ async def test_batch_run_passes_session_kwargs(
     assert seen["bundle"] is session.bundle
     assert seen["artifacts_dir"] == session.artifacts_dir
     assert seen["intents_path"] == session.intents_path
+    assert seen["nlp"] is session.nlp
 
 
 async def test_batch_empty_bank_error(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
