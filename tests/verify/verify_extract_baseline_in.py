@@ -26,9 +26,12 @@ INTENTS_PATH = REPO_ROOT / "data" / "intents.yaml"
 REPORTS = REPO_ROOT / "docs" / "specification" / "reports"
 REPORT_PATH_W1 = REPORTS / "Extract-Baseline-IN-INIT-INTENTIFIER-011-W1.md"
 REPORT_PATH_W2 = REPORTS / "Extract-Progress-IN-INIT-INTENTIFIER-011-W2.md"
-# Default W2 progress (does not clobber W1). Set INIT011_IN_REPORT=w1 to rewrite baseline.
+REPORT_PATH_W3 = REPORTS / "Extract-Progress-IN-INIT-INTENTIFIER-011-W3.md"
+# Default W3 progress (does not clobber W1/W2). Set INIT011_IN_REPORT=w1|w2 to rewrite prior.
 W1_CLEAN_EXACT = 0.364
 W1_ASR_EXACT = 0.143
+W2_CLEAN_EXACT = 0.636
+W2_ASR_EXACT = 0.429
 
 STRONG_RULE_IDS = frozenset({"navigate_direct", "distance", "set_reminder"})
 
@@ -154,10 +157,12 @@ def _fmt_ms(val: float) -> str:
 
 
 def _report_path() -> Path:
-    raw = (os.environ.get("INIT011_IN_REPORT") or "w2").strip().lower()
+    raw = (os.environ.get("INIT011_IN_REPORT") or "w3").strip().lower()
     if raw in {"w1", "baseline"}:
         return REPORT_PATH_W1
-    return REPORT_PATH_W2
+    if raw == "w2":
+        return REPORT_PATH_W2
+    return REPORT_PATH_W3
 
 
 def _write_report(
@@ -169,19 +174,19 @@ def _write_report(
     report_path: Path,
 ) -> None:
     report_path.parent.mkdir(parents=True, exist_ok=True)
-    is_w2 = report_path.name.startswith("Extract-Progress")
-    wave = "W2" if is_w2 else "W1"
-    goal = (
-        "INIT-INTENTIFIER-011 W2 IN extract progress"
-        if is_w2
-        else "INIT-INTENTIFIER-011 W1 IN extract baseline"
-    )
-    decision = "w2_progress" if is_w2 else "measurement_baseline"
-    title = (
-        "# Extract progress IN — INIT-INTENTIFIER-011 W2"
-        if is_w2
-        else "# Extract baseline IN — INIT-INTENTIFIER-011 W1"
-    )
+    if report_path == REPORT_PATH_W3:
+        wave, decision = "W3", "w3_progress"
+        goal = "INIT-INTENTIFIER-011 W3 IN extract progress"
+        title = "# Extract progress IN — INIT-INTENTIFIER-011 W3"
+    elif report_path == REPORT_PATH_W2:
+        wave, decision = "W2", "w2_progress"
+        goal = "INIT-INTENTIFIER-011 W2 IN extract progress"
+        title = "# Extract progress IN — INIT-INTENTIFIER-011 W2"
+    else:
+        wave, decision = "W1", "measurement_baseline"
+        goal = "INIT-INTENTIFIER-011 W1 IN extract baseline"
+        title = "# Extract baseline IN — INIT-INTENTIFIER-011 W1"
+
     lines = [
         "---",
         f"goal: {goal}",
@@ -208,7 +213,17 @@ def _write_report(
         "- Completeness = exact on gold rows expecting no missing",
         "- False-complete = wrong value on gold-complete nonempty args (report-only)",
     ]
-    if is_w2:
+    if report_path == REPORT_PATH_W3:
+        lines.extend(
+            [
+                "- Gold uses **canonical** city forms where gazetteer applies",
+                "- Strong-rule Hinglish synonym frames live (nav/distance/reminder)",
+                "- Reminder `time` = surface Hinglish (not clock EN map)",
+                "- Done bar: strong-rule slice exact **100%** on clean_in + asr_in",
+                "- W1 baseline + W2 progress files left untouched",
+            ]
+        )
+    elif report_path == REPORT_PATH_W2:
         lines.extend(
             [
                 "- Gold uses **canonical** city forms where gazetteer applies "
@@ -265,7 +280,30 @@ def _write_report(
 
     clean_exact = suite_summaries["clean_in"]["slices"]["overall"]["exact_rate"]
     asr_exact = suite_summaries["asr_in"]["slices"]["overall"]["exact_rate"]
-    if is_w2:
+    clean_sr = suite_summaries["clean_in"]["slices"]["strong_rule"]["exact_rate"]
+    asr_sr = suite_summaries["asr_in"]["slices"]["strong_rule"]["exact_rate"]
+    if report_path == REPORT_PATH_W3:
+        lines.extend(
+            [
+                "## Decision",
+                "",
+                f"**Decision:** `{decision}`",
+                "",
+                "**Default extract engine:** `regex` (unchanged)",
+                "",
+                (
+                    f"Strong-rule exact clean_in {_fmt_pct(clean_sr)}; "
+                    f"asr_in {_fmt_pct(asr_sr)} (S4 Done bar = 100%). "
+                    f"Overall clean_in {_fmt_pct(clean_exact)} "
+                    f"(W2 {_fmt_pct(W2_CLEAN_EXACT)}); "
+                    f"asr_in {_fmt_pct(asr_exact)} (W2 {_fmt_pct(W2_ASR_EXACT)})."
+                ),
+                "",
+                "EN bake-off and W1/W2 IN reports left untouched.",
+                "",
+            ]
+        )
+    elif report_path == REPORT_PATH_W2:
         improved = clean_exact > W1_CLEAN_EXACT and asr_exact >= W1_ASR_EXACT
         lines.extend(
             [
@@ -369,7 +407,28 @@ def main() -> int:
 
     clean_exact = suite_summaries["clean_in"]["slices"]["overall"]["exact_rate"]
     asr_exact = suite_summaries["asr_in"]["slices"]["overall"]["exact_rate"]
-    if report_path == REPORT_PATH_W2:
+    clean_sr = suite_summaries["clean_in"]["slices"]["strong_rule"]["exact_rate"]
+    asr_sr = suite_summaries["asr_in"]["slices"]["strong_rule"]["exact_rate"]
+    if report_path == REPORT_PATH_W3:
+        if clean_sr < 1.0:
+            print(
+                f"FAIL: clean_in strong-rule exact {_fmt_pct(clean_sr)} < 100%",
+                file=sys.stderr,
+            )
+            return 1
+        if asr_sr < 1.0:
+            print(
+                f"FAIL: asr_in strong-rule exact {_fmt_pct(asr_sr)} < 100%",
+                file=sys.stderr,
+            )
+            return 1
+        print(
+            "PASS verify_extract_baseline_in "
+            f"(INIT-011 W3; progress; strong_rule clean={_fmt_pct(clean_sr)} "
+            f"asr={_fmt_pct(asr_sr)}; overall clean={_fmt_pct(clean_exact)} "
+            f"asr={_fmt_pct(asr_exact)}; default=regex)"
+        )
+    elif report_path == REPORT_PATH_W2:
         if clean_exact <= W1_CLEAN_EXACT:
             print(
                 f"FAIL: clean_in exact {_fmt_pct(clean_exact)} "

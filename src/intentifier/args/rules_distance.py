@@ -33,6 +33,8 @@ _TRANSIT = re.compile(r"(?i)^transit time to\s+(.+?)\s*[?.!]?\s*$")
 _DIST_TO = re.compile(r"(?i)^distance to\s+(.+?)\s*[?.!]?\s*$")
 _ETA = re.compile(r"(?i)^eta to\s+(.+?)\s*[?.!]?\s*$")
 _HOW_FAR_FROM_TO = re.compile(r"(?i)^how far from\s+(.+?)\s+to\s+(.+?)\s*[?.!]?\s*$")
+# INIT-011 W3: "mysore se bangalore kitna door" / "... door hai"
+_SE_KITNA_DOOR = re.compile(r"(?i)^(.+?)\s+se\s+(.+?)\s+kitna\s+door(?:\s+hai)?\s*[?.!]?\s*$")
 
 _NO_DEST = re.compile(
     r"(?i)^(?:"
@@ -50,6 +52,12 @@ def extract_distance(text: str, _schema: IntentArgSchema) -> dict[str, str]:
         return {}
 
     out: dict[str, str] = {}
+
+    m = _SE_KITNA_DOOR.match(text)
+    if m:
+        out["origin"] = m.group(1).strip().rstrip("?.!").strip()
+        out["destination"] = m.group(2).strip().rstrip("?.!").strip()
+        return {k: v for k, v in out.items() if v}
 
     m = _FROM_A_TO_B.match(text) or _FROM_TO.match(text) or _HOW_FAR_FROM_TO.match(text)
     if m:

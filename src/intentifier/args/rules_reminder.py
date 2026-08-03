@@ -36,11 +36,33 @@ _TASK_AFTER_REMINDING = re.compile(r"(?i)reminding me to\s+(.+?)\s*[?.!]?\s*$")
 _TASK_ASKING = re.compile(r"(?i)asking me to\s+(.+?)\s*[?.!]?\s*$")
 _TASK_FOR_ME_TO = re.compile(r"(?i)for me to\s+(.+?)\s*[?.!]?\s*$")
 
+# INIT-011 W3: surface Hinglish time (do not map via clock filler lexicon).
+_YAAD_DILANA = re.compile(
+    r"(?i)^"
+    r"(?P<time>"
+    r"(?:kal|aaj)(?:\s+(?:subah|shaam|raat))?(?:\s+\d{1,2}\s*baje)?"
+    r")"
+    r"(?:\s+ko)?"
+    r"\s+yaad\s+dila(?:na|ana)\s+"
+    r"(?P<task>.+?)\s*[?.!]?\s*$"
+)
+
 
 def extract_set_reminder(text: str, _schema: IntentArgSchema) -> dict[str, str]:
     text = text.strip()
     if re.fullmatch(r"(?i)remind me\s*[?.!]?\s*", text):
         return {}
+
+    yaad = _YAAD_DILANA.match(text)
+    if yaad:
+        time_val = yaad.group("time").strip()
+        task = yaad.group("task").strip().rstrip("?.!").strip()
+        out: dict[str, str] = {}
+        if time_val:
+            out["time"] = time_val
+        if task:
+            out["task"] = task
+        return out
 
     out: dict[str, str] = {}
 

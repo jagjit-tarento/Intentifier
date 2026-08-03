@@ -99,7 +99,8 @@ poetry run python -m tests.verify.verify_all
 | INIT-010 W5 ask-merge | `test_ask_merge.py`, `test_tui_type.py` | — | Type sticky merge C, 1 follow-up, clarify/stop; Select deferred |
 | INIT-010 W6 acceptance + bake-off | `test_extract_promote.py`, `test_assistant_eval_metrics.py` | `verify_extract_bakeoff`, `verify_full_bank_acceptance` | Pi hybrid vs regex; remain `regex` (RSS); per-cap acceptance; `VERIFY_SPACY=0` does not clobber W6 Decision report |
 | INIT-011 W1 IN gold + baseline | `test_args_gold_in.py` | `verify_extract_baseline_in` | W1 surface-form baseline report; load-smoke; EN bake-off untouched |
-| INIT-011 W2 gazetteer + filler frames | `test_gazetteer_in.py`, `test_arg_fillers.py`, `test_args_gold_in.py` | `verify_extract_baseline_in` | canonical IN gold; honorific strip; Hinglish place/contact/clock; W2 progress report (default); `INIT011_IN_REPORT=w1` for baseline rewrite |
+| INIT-011 W2 gazetteer + filler frames | `test_gazetteer_in.py`, `test_arg_fillers.py`, `test_args_gold_in.py` | `verify_extract_baseline_in` | canonical IN gold; honorific strip; Hinglish place/contact/clock; W2 progress via `INIT011_IN_REPORT=w2` |
+| INIT-011 W3 strong-rule Hinglish frames | `test_rules_in.py`, `test_extract_args.py`, `test_args_gold_in.py` | `verify_extract_baseline_in` | nav/distance/reminder synonyms; surface reminder time; strong-rule 100%; default W3 progress; `INIT011_IN_REPORT=w1\|w2` for prior |
 
 ## Verify inventory
 
@@ -117,6 +118,6 @@ poetry run python -m tests.verify.verify_all
 | `verify_assistant_eval` | INIT-008 W2 | **live** (PASS or SKIP; suite intent/cap floors ≥90%/≥92%) |
 | `verify_llm_openai_compat` | INIT-008 W5 | **live** (PASS or SKIP; needs `LLM_PORT=openai_compat` + key) |
 | `verify_extract_bakeoff` | INIT-010 W6 (extends W1) | **live** (PASS; regex always; hybrid+spacy when model present; W6 Decision report; `VERIFY_SPACY=0` → results-only nospacy artifact) |
-| `verify_extract_baseline_in` | INIT-011 W1–W2 | **live** (PASS; regex-only on `args_gold_in` / `args_gold_asr_in`; default writes Extract-Progress-IN W2; `INIT011_IN_REPORT=w1` → W1 baseline) |
+| `verify_extract_baseline_in` | INIT-011 W1–W3 | **live** (PASS; regex-only on IN gold; default writes Extract-Progress-IN W3 + strong-rule 100% gate; `INIT011_IN_REPORT=w1\|w2` → prior reports) |
 | `verify_full_bank_acceptance` | INIT-010 W6 | **live** (PASS or SKIP classify if `VERIFY_HF=0`; writes Full-Bank-Acceptance W6 report) |
 | `verify_all` aggregator | all | **live** |
