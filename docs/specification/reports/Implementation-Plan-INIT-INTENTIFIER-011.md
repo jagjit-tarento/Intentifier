@@ -17,14 +17,14 @@ adr: docs/specification/adr/ADR-010-indian-vernacular.md
 **W0 tip:** `1eb3b0b`  
 **W1 tip:** `59e9998`  
 **W2 tip:** `8b3e4d1`  
-**W3 tip:** *(record at commit)*
+**W3 tip:** `6ea35a1`
 
 | Wave | Status | Tip / note |
 |------|--------|------------|
 | W0 | **Done** | Spec + ADR-010 @ `1eb3b0b` |
 | W1 | **Done** | IN gold + baseline; S2 Met @ `59e9998` |
 | W2 | **Done** | Gazetteer + filler frames; S3 Met @ `8b3e4d1` — clean_in 63.6% / asr_in 42.9% |
-| W3 | **Done** | Strong-rule Hinglish; S4 Met — strong-rule 100%/100%; overall 95.5% / 92.9% |
+| W3 | **Done** | Strong-rule Hinglish; S4 Met @ `6ea35a1` — strong-rule 100%/100%; overall 95.5% / 92.9% |
 | W4–W5 | **Stub** | Expand at `/pre-implement` per wave |
 
 ---
