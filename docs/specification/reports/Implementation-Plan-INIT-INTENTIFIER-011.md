@@ -18,7 +18,7 @@ adr: docs/specification/adr/ADR-010-indian-vernacular.md
 **W1 tip:** `59e9998`  
 **W2 tip:** `8b3e4d1`  
 **W3 tip:** `6ea35a1`  
-**W4 tip:** *(record at commit)*
+**W4 tip:** `c4a0944`
 
 | Wave | Status | Tip / note |
 |------|--------|------------|
@@ -26,7 +26,7 @@ adr: docs/specification/adr/ADR-010-indian-vernacular.md
 | W1 | **Done** | IN gold + baseline; S2 Met @ `59e9998` |
 | W2 | **Done** | Gazetteer + filler frames; S3 Met @ `8b3e4d1` |
 | W3 | **Done** | Strong-rule Hinglish; S4 Met @ `6ea35a1` — strong-rule 100%/100% |
-| W4 | **Done** | Bank + P0 cues; S5 Met — EN eval 96.5% / 98.2% |
+| W4 | **Done** | Bank + P0 cues; S5 Met @ `c4a0944` — EN eval 96.5% / 98.2% |
 | W5 | **Stub** | Expand at `/pre-implement` |
 
 ---
