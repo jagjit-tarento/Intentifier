@@ -23,7 +23,7 @@
 | Assistant reliability: eval suite, latency bake-off, extract platform, abstain, real LlmPort, Select/Type visibility (INIT-008 **Done**) | Always-on LLM classify; soft ML re-rank head; large embedders that break latency budget |
 | Optional spaCy extract backend (INIT-009 **Done** — remain opt-in; default `regex`) | spaCy as unconditional default; `md`/`lg`/`trf` models; spaCy for classify |
 | Full-bank extract reliability (INIT-010 **Done** — remain default `regex`; `hybrid` opt-in): ASR gold, structured slots, validators, ask-merge, Pi bake-off | spaCy-first as default; always-on LLM extract; larger spaCy models |
-| Indian vernacular readiness (INIT-011 **Accepted** — W0 Done; W1–W5 Planned): Latin Hinglish gold, gazetteer/alias, synonym frames, bank+cues, dual EN/IN eval | Devanagari; Indic NER / multilingual embedder swap; localized ask copy; full GeoNames |
+| Indian vernacular readiness (INIT-011 **Accepted** — W0–W1 Done; W2–W5 Planned): Latin Hinglish gold + baseline live; gazetteer/frames/bank+cues Planned | Devanagari; Indic NER / multilingual embedder swap; localized ask copy; full GeoNames |
 | Textual TUI: type / select / random / batch | **Typer / Click CLI** (removed by INIT-002) |
 | Tabular run logs + batch summary (`results/`) | Shipping embedding artifacts in git |
 | Library APIs for TUI + tests (`classify`, `run_batch`, …) | Multi-tenant HTTP service |

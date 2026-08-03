@@ -414,17 +414,18 @@ Clean gold remains the CI regress suite. ASR gold is additional; do not replace 
 
 **TUI display (INIT-010 W1 live):** `format_args_display(result, schema=…)` — zero-arg schemas show `args: (zero-arg)`; otherwise empty fills show `args: (none)` (with `missing_required` as applicable).
 
-**INIT-011 — Indian vernacular gold / gazetteer (Planned W1–W2):**
+**INIT-011 — Indian vernacular gold / gazetteer:**
 
 | Item | Status | Notes |
 |------|--------|-------|
-| `tests/fixtures/args_gold_in.tsv` | **Planned** W1 | Latin Hinglish clean extract gold; same columns as §7c; place values expect **canonical** alias forms after normalize |
-| `tests/fixtures/args_gold_asr_in.tsv` | **Planned** W1 | ASR-style IN rows; additive — do not replace `args_gold_asr.tsv` |
+| `tests/fixtures/args_gold_in.tsv` | **live** W1 | Latin Hinglish clean extract gold (≥20); same columns as §7c; **W1** `args_json` = utterance **surface** desired fills (honest baseline). **Canonical** alias forms become normative when gazetteer lands (**W2**) |
+| `tests/fixtures/args_gold_asr_in.tsv` | **live** W1 | ASR-style IN rows (≥12); additive — do not replace `args_gold_asr.tsv` |
+| IN baseline report | **live** W1 | [`Extract-Baseline-IN-INIT-INTENTIFIER-011-W1.md`](../reports/Extract-Baseline-IN-INIT-INTENTIFIER-011-W1.md) via `verify_extract_baseline_in` (regex-only; measurement) |
 | `tests/fixtures/assistant_eval_in.tsv` | **Planned** W5 | Dual classify suite; EN `assistant_eval.tsv` remains CI regress |
 | IN gazetteer / aliases | **Planned** W2 | Tiny city/locality alias table + honorific strip on regex path (`gazetteer_in` module and/or `data/place_aliases_in.tsv`); cap ~100–300 place rows |
 | Script | Locked | Latin / romanized Hinglish only; Devanagari OOS (ADR-010) |
 
-EN clean/ASR gold remain the regress suites. IN fixtures are additive. Metrics (exact / completeness / false-complete / `extract_ms`) reuse INIT-010 W1 definitions.
+EN clean/ASR gold remain the regress suites. IN fixtures are additive. Metrics (exact / completeness / false-complete / `extract_ms`) reuse INIT-010 W1 definitions. Unit CI on IN gold is **load-smoke only** until W2+ (no exact parametrize).
 
 ---
 

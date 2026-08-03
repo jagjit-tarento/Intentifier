@@ -1,0 +1,23 @@
+utterance	intent_id	args_json	missing_required
+le chalo Indiranagar	navigate_direct	{"destination":"Indiranagar"}	
+chalo Cubbon Park	navigate_direct	{"destination":"Cubbon Park"}	
+mujhe airport le chalo	navigate_direct	{"destination":"airport"}	
+Navigate me to Whitefield	navigate_direct	{"destination":"Whitefield"}	
+mysore se bangalore kitna door	distance	{"origin":"mysore","destination":"bangalore"}	
+bangalore se chennai kitna door hai	distance	{"origin":"bangalore","destination":"chennai"}	
+How far is Lal Bagh from here?	distance	{"destination":"Lal Bagh"}	
+kal subah 7 baje yaad dilana call mom	set_reminder	{"task":"call mom","time":"kal subah 7 baje"}	
+aaj shaam ko yaad dilana buy milk	set_reminder	{"task":"buy milk","time":"aaj shaam"}	
+Remind me tomorrow morning to call Neha	set_reminder	{"task":"call Neha","time":"tomorrow morning"}	
+Neha ko call karo	make_call	{"contact":"Neha"}	
+Amit Sharma ko phone lagao	make_call	{"contact":"Amit Sharma"}	
+call Neha ji	make_call	{"contact":"Neha ji"}	
+dial +91 98765 43210	make_call	{"contact":"+91 98765 43210"}	
+bangalore mein mausam kaisa hai	current_weather	{"location":"bangalore"}	
+weather in mumbai	current_weather	{"location":"mumbai"}	
+kal bangalore mein barish hogi kya	rain_forecast	{"location":"bangalore"}	
+Will it rain tomorrow in Bangalore?	rain_forecast	{"location":"Bangalore"}	
+Cubbon Park ke paas restaurants dikhao	places_search_text	{"query":"restaurants","near":"Cubbon Park"}	
+petrol pump ke paas	places_search_type	{"place_type":"petrol pump"}	
+gaana chalao Tum Hi Ho	music_play	{"track":"Tum Hi Ho"}	
+Whitefield ka traffic kaisa hai	traffic	{"destination":"Whitefield"}	
