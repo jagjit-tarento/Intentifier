@@ -19,14 +19,52 @@ _WHEN = re.compile(
     r")\b"
 )
 
+# INIT-011 W2: small Hinglish lexicon (reminder strong-rule phrases remain W3).
+_HINGLISH_WHEN = re.compile(
+    r"(?i)\b("
+    r"kal(?:\s+subah|\s+shaam|\s+raat)?"
+    r"|aaj(?:\s+subah|\s+shaam|\s+raat)?"
+    r"|(?:subah|shaam|raat)"
+    r"|\d{1,2}\s*baje"
+    r")\b"
+)
+
+_HINGLISH_MAP = (
+    (re.compile(r"(?i)^kal\s+subah$"), "tomorrow morning"),
+    (re.compile(r"(?i)^kal\s+shaam$"), "tomorrow evening"),
+    (re.compile(r"(?i)^kal\s+raat$"), "tomorrow night"),
+    (re.compile(r"(?i)^kal$"), "tomorrow"),
+    (re.compile(r"(?i)^aaj\s+subah$"), "today morning"),
+    (re.compile(r"(?i)^aaj\s+shaam$"), "today evening"),
+    (re.compile(r"(?i)^aaj\s+raat$"), "tonight"),
+    (re.compile(r"(?i)^aaj$"), "today"),
+    (re.compile(r"(?i)^subah$"), "morning"),
+    (re.compile(r"(?i)^shaam$"), "evening"),
+    (re.compile(r"(?i)^raat$"), "night"),
+)
+
+
+def _map_hinglish_clock(raw: str) -> str:
+    value = raw.strip()
+    m_baje = re.match(r"(?i)^(\d{1,2})\s*baje$", value)
+    if m_baje:
+        return f"{m_baje.group(1)}:00"
+    for pat, canon in _HINGLISH_MAP:
+        if pat.match(value):
+            return canon
+    return value
+
 
 def _regex_clock(text: str) -> str | None:
     m = _WHEN.search(text)
+    if m:
+        value = m.group(1).strip()
+        value = re.sub(r"(?i)^at\s+", "", value).strip()
+        return value or None
+    m = _HINGLISH_WHEN.search(text)
     if not m:
         return None
-    value = m.group(1).strip()
-    value = re.sub(r"(?i)^at\s+", "", value).strip()
-    return value or None
+    return _map_hinglish_clock(m.group(1)) or None
 
 
 def _spacy_clock(text: str) -> str | None:

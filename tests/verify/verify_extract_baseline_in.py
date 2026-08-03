@@ -1,9 +1,10 @@
-"""INIT-011 W1: regex-only IN extract baseline (sibling of EN bake-off)."""
+"""INIT-011: regex-only IN extract baseline / progress (sibling of EN bake-off)."""
 
 from __future__ import annotations
 
 import csv
 import json
+import os
 import platform
 import statistics
 import sys
@@ -22,13 +23,12 @@ CLEAN_IN_PATH = REPO_ROOT / "tests" / "fixtures" / "args_gold_in.tsv"
 ASR_IN_PATH = REPO_ROOT / "tests" / "fixtures" / "args_gold_asr_in.tsv"
 SCHEMAS_PATH = REPO_ROOT / "data" / "arg_schemas.yaml"
 INTENTS_PATH = REPO_ROOT / "data" / "intents.yaml"
-REPORT_PATH = (
-    REPO_ROOT
-    / "docs"
-    / "specification"
-    / "reports"
-    / "Extract-Baseline-IN-INIT-INTENTIFIER-011-W1.md"
-)
+REPORTS = REPO_ROOT / "docs" / "specification" / "reports"
+REPORT_PATH_W1 = REPORTS / "Extract-Baseline-IN-INIT-INTENTIFIER-011-W1.md"
+REPORT_PATH_W2 = REPORTS / "Extract-Progress-IN-INIT-INTENTIFIER-011-W2.md"
+# Default W2 progress (does not clobber W1). Set INIT011_IN_REPORT=w1 to rewrite baseline.
+W1_CLEAN_EXACT = 0.364
+W1_ASR_EXACT = 0.143
 
 STRONG_RULE_IDS = frozenset({"navigate_direct", "distance", "set_reminder"})
 
@@ -153,26 +153,47 @@ def _fmt_ms(val: float) -> str:
     return f"{val:.2f}"
 
 
+def _report_path() -> Path:
+    raw = (os.environ.get("INIT011_IN_REPORT") or "w2").strip().lower()
+    if raw in {"w1", "baseline"}:
+        return REPORT_PATH_W1
+    return REPORT_PATH_W2
+
+
 def _write_report(
     *,
     suite_summaries: dict[str, dict[str, Any]],
     host: str,
     n_clean: int,
     n_asr: int,
+    report_path: Path,
 ) -> None:
-    REPORT_PATH.parent.mkdir(parents=True, exist_ok=True)
+    report_path.parent.mkdir(parents=True, exist_ok=True)
+    is_w2 = report_path.name.startswith("Extract-Progress")
+    wave = "W2" if is_w2 else "W1"
+    goal = (
+        "INIT-INTENTIFIER-011 W2 IN extract progress"
+        if is_w2
+        else "INIT-INTENTIFIER-011 W1 IN extract baseline"
+    )
+    decision = "w2_progress" if is_w2 else "measurement_baseline"
+    title = (
+        "# Extract progress IN — INIT-INTENTIFIER-011 W2"
+        if is_w2
+        else "# Extract baseline IN — INIT-INTENTIFIER-011 W1"
+    )
     lines = [
         "---",
-        "goal: INIT-INTENTIFIER-011 W1 IN extract baseline",
+        f"goal: {goal}",
         "initiative: INIT-INTENTIFIER-011",
         f"date: {datetime.now(UTC).date().isoformat()}",
         f"host: {host}",
         "suites: tests/fixtures/args_gold_in.tsv; tests/fixtures/args_gold_asr_in.tsv",
         "engines: regex",
-        "decision: measurement_baseline",
+        f"decision: {decision}",
         "---",
         "",
-        "# Extract baseline IN — INIT-INTENTIFIER-011 W1",
+        title,
         "",
         f"**Host:** `{host}` (`{platform.platform()}`)",
         (
@@ -181,19 +202,40 @@ def _write_report(
         ),
         "**Engines run:** regex",
         "",
-        "## Locks (W1)",
+        f"## Locks ({wave})",
         "",
         "- Exact = `args` + `missing_required` match gold",
         "- Completeness = exact on gold rows expecting no missing",
         "- False-complete = wrong value on gold-complete nonempty args (report-only)",
-        "- Gold `args_json` = **utterance surface** desired fills (not W2 canonical aliases)",
-        "- Hinglish rows that current regex cannot fill → expected low exact (baseline miss)",
-        "- EN `args_gold` / bake-off / INIT-010 W6 report untouched",
-        "- Default `EXTRACT_ENGINE` unchanged (`regex`)",
-        "",
-        "## Results",
-        "",
     ]
+    if is_w2:
+        lines.extend(
+            [
+                "- Gold uses **canonical** city forms where gazetteer applies "
+                "(Bangalore/Mysore/… aligned with EN gold)",
+                "- Honorific strip on contact (`ji`/`sir`/`madam`)",
+                "- Filler Hinglish frames live; strong-rule synonym frames still W3",
+                f"- W1 baseline clean_in exact was {_fmt_pct(W1_CLEAN_EXACT)}; "
+                f"asr_in {_fmt_pct(W1_ASR_EXACT)}",
+                "- W1 baseline file left untouched",
+            ]
+        )
+    else:
+        lines.extend(
+            [
+                "- Gold `args_json` = utterance surface desired fills",
+                "- Hinglish rows that regex cannot fill → expected low exact",
+            ]
+        )
+    lines.extend(
+        [
+            "- EN `args_gold` / bake-off / INIT-010 W6 report untouched",
+            "- Default `EXTRACT_ENGINE` unchanged (`regex`)",
+            "",
+            "## Results",
+            "",
+        ]
+    )
 
     for suite_name, summary in suite_summaries.items():
         lines.extend([f"### Suite: `{suite_name}`", ""])
@@ -221,23 +263,50 @@ def _write_report(
                 ]
             )
 
-    lines.extend(
-        [
-            "## Decision",
-            "",
-            "**Decision:** `measurement_baseline`",
-            "",
-            "**Default extract engine:** `regex` (unchanged — W1 measurement only)",
-            "",
-            "Low exact/completeness on Hinglish is expected before W2 gazetteer/frames. "
-            "No promote gate. Canonical place aliases deferred to W2.",
-            "",
-            "EN `Extract-Bakeoff-INIT-INTENTIFIER-010-W6.md` left untouched.",
-            "",
-        ]
-    )
-    REPORT_PATH.write_text("\n".join(lines), encoding="utf-8")
-    print(f"Wrote {REPORT_PATH.relative_to(REPO_ROOT)}")
+    clean_exact = suite_summaries["clean_in"]["slices"]["overall"]["exact_rate"]
+    asr_exact = suite_summaries["asr_in"]["slices"]["overall"]["exact_rate"]
+    if is_w2:
+        improved = clean_exact > W1_CLEAN_EXACT and asr_exact >= W1_ASR_EXACT
+        lines.extend(
+            [
+                "## Decision",
+                "",
+                f"**Decision:** `{decision}`",
+                "",
+                "**Default extract engine:** `regex` (unchanged)",
+                "",
+                (
+                    f"Overall exact clean_in {_fmt_pct(clean_exact)} "
+                    f"(W1 {_fmt_pct(W1_CLEAN_EXACT)}); "
+                    f"asr_in {_fmt_pct(asr_exact)} (W1 {_fmt_pct(W1_ASR_EXACT)}). "
+                    + (
+                        "Improved vs W1 baseline (S3 progress Met)."
+                        if improved
+                        else "Compare to W1; strong-rule Hinglish still largely W3."
+                    )
+                ),
+                "",
+                "EN `Extract-Bakeoff-INIT-INTENTIFIER-010-W6.md` and W1 baseline left untouched.",
+                "",
+            ]
+        )
+    else:
+        lines.extend(
+            [
+                "## Decision",
+                "",
+                f"**Decision:** `{decision}`",
+                "",
+                "**Default extract engine:** `regex` (unchanged — W1 measurement only)",
+                "",
+                "Low exact/completeness on Hinglish is expected before W2 gazetteer/frames.",
+                "",
+                "EN `Extract-Bakeoff-INIT-INTENTIFIER-010-W6.md` left untouched.",
+                "",
+            ]
+        )
+    report_path.write_text("\n".join(lines), encoding="utf-8")
+    print(f"Wrote {report_path.relative_to(REPO_ROOT)}")
 
 
 def main() -> int:
@@ -289,14 +358,39 @@ def main() -> int:
         )
 
     host = platform.node() or "unknown"
+    report_path = _report_path()
     _write_report(
         suite_summaries=suite_summaries,
         host=host,
         n_clean=len(clean_rows),
         n_asr=len(asr_rows),
+        report_path=report_path,
     )
 
-    print("PASS verify_extract_baseline_in (INIT-011 W1; measurement_baseline; default=regex)")
+    clean_exact = suite_summaries["clean_in"]["slices"]["overall"]["exact_rate"]
+    asr_exact = suite_summaries["asr_in"]["slices"]["overall"]["exact_rate"]
+    if report_path == REPORT_PATH_W2:
+        if clean_exact <= W1_CLEAN_EXACT:
+            print(
+                f"FAIL: clean_in exact {_fmt_pct(clean_exact)} "
+                f"did not improve vs W1 {_fmt_pct(W1_CLEAN_EXACT)}",
+                file=sys.stderr,
+            )
+            return 1
+        if asr_exact < W1_ASR_EXACT:
+            print(
+                f"FAIL: asr_in exact {_fmt_pct(asr_exact)} "
+                f"regressed vs W1 {_fmt_pct(W1_ASR_EXACT)}",
+                file=sys.stderr,
+            )
+            return 1
+        print(
+            "PASS verify_extract_baseline_in "
+            f"(INIT-011 W2; progress; clean_in={_fmt_pct(clean_exact)}; "
+            f"asr_in={_fmt_pct(asr_exact)}; default=regex)"
+        )
+    else:
+        print("PASS verify_extract_baseline_in (INIT-011 W1; measurement_baseline; default=regex)")
     return 0
 
 

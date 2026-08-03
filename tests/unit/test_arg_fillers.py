@@ -79,3 +79,45 @@ def test_fill_clock_tomorrow() -> None:
     assert (
         fill_clock_or_datetime("flights to Delhi tomorrow", _arg("clock_or_datetime")) == "tomorrow"
     )
+
+
+def test_fill_place_mein_location() -> None:
+    assert (
+        fill_place("bangalore mein mausam kaisa hai", _arg("place"), name="location") == "bangalore"
+    )
+    assert (
+        fill_place("kal bangalore mein barish hogi kya", _arg("place"), name="location")
+        == "bangalore"
+    )
+
+
+def test_fill_place_ke_paas_near() -> None:
+    assert (
+        fill_place("Cubbon Park ke paas restaurants dikhao", _arg("place"), name="near")
+        == "Cubbon Park"
+    )
+
+
+def test_fill_place_ka_traffic_destination() -> None:
+    assert (
+        fill_place("Whitefield ka traffic kaisa hai", _arg("place"), name="destination")
+        == "Whitefield"
+    )
+
+
+def test_fill_text_ko_call_contact() -> None:
+    assert fill_text("Neha ko call karo", _arg("text"), name="contact") == "Neha"
+
+
+def test_fill_text_ke_paas_query() -> None:
+    assert (
+        fill_text("Cubbon Park ke paas restaurants dikhao", _arg("text"), name="query")
+        == "restaurants"
+    )
+
+
+def test_fill_clock_kal_subah() -> None:
+    assert (
+        fill_clock_or_datetime("remind me kal subah", _arg("clock_or_datetime"))
+        == "tomorrow morning"
+    )

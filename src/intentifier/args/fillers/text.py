@@ -13,6 +13,13 @@ _CALL = re.compile(
     r"(?:make\s+(?:a\s+)?(?:phone\s+)?call\s+to|call\s+on\s+the\s+number|call|dial|phone)\s+"
     r"(.+?)\s*[?.!]?\s*$"
 )
+_KO_CALL = re.compile(
+    r"(?i)^(?:please\s+)?(.+?)\s+ko\s+(?:call|phone)\s+(?:karo|lagao|kar\s*do)\s*[?.!]?\s*$"
+)
+_KE_PAAS_QUERY = re.compile(
+    r"(?i)\bke\s+paas\s+(restaurants?|hotels?|cafes?|petrol(?:\s+pump)?|atms?)\b"
+)
+_DIKHAO_QUERY = re.compile(r"(?i)\b(restaurants?|hotels?|cafes?)\s+dikhao\b")
 _FIND_NEAR = re.compile(
     r"(?i)^(?:find|show(?:\s+me)?|which is the nearest|where's|where is)\s+(.+?)"
     r"(?:\s+near(?:\s+me)?|\s+nearby|\s+around me)?\s*[?.!]?\s*$"
@@ -149,6 +156,9 @@ def fill_text(text: str, arg: ArgDef, *, name: str = "") -> str | None:
         engine = get_extract_engine()
 
         def _regex_contact() -> str | None:
+            m = _KO_CALL.match(text)
+            if m:
+                return _clean(m.group(1))
             m = _CALL.match(text)
             if m:
                 return _clean(m.group(1))
@@ -204,6 +214,9 @@ def fill_text(text: str, arg: ArgDef, *, name: str = "") -> str | None:
         # XOR exclusivity: never emit query when a structured track is available.
         if _music_track(text) is not None:
             return None
+        m = _KE_PAAS_QUERY.search(text) or _DIKHAO_QUERY.search(text)
+        if m:
+            return _clean(m.group(1))
         m = _FIND_NEAR.match(text)
         if m:
             return _clean(m.group(1))

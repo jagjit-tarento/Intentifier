@@ -8,6 +8,7 @@ from typing import Any
 from intentifier.args.default_extract import default_fill
 from intentifier.args.engine_ctx import extract_context, get_extract_engine
 from intentifier.args.fillers import fill_by_schema
+from intentifier.args.gazetteer_in import normalize_filled_args
 from intentifier.args.rules_distance import extract_distance
 from intentifier.args.rules_navigate import extract_navigate_direct
 from intentifier.args.rules_reminder import extract_set_reminder
@@ -91,6 +92,9 @@ def _finalize_filled(
     filled, cleared = apply_enum_validators(filled, intent_schema)
     if cleared:
         filled, missing = _apply_schema_constraints(filled, intent_schema)
+    # INIT-011 W2: city aliases + honorific strip on regex-default path.
+    filled = normalize_filled_args(filled)
+    filled, missing = _apply_schema_constraints(filled, intent_schema)
     if strong_rule:
         strength = STRENGTH_STRONG_COMPLETE if not missing else STRENGTH_STRONG_INCOMPLETE
     elif not filled:

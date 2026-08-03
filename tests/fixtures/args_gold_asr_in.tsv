@@ -2,14 +2,14 @@ utterance	intent_id	args_json	missing_required
 le chalo indiranagar	navigate_direct	{"destination":"indiranagar"}	
 chalo cubbon park	navigate_direct	{"destination":"cubbon park"}	
 mujhe airport le chalo	navigate_direct	{"destination":"airport"}	
-mysore se bangalore kitna door	distance	{"origin":"mysore","destination":"bangalore"}	
-bangalore se chennai kitna door	distance	{"origin":"bangalore","destination":"chennai"}	
+mysore se bangalore kitna door	distance	{"origin":"Mysore","destination":"Bangalore"}	
+bangalore se chennai kitna door	distance	{"origin":"Bangalore","destination":"Chennai"}	
 kal subah 7 baje yaad dilana call mom	set_reminder	{"task":"call mom","time":"kal subah 7 baje"}	
 aaj shaam yaad dilana buy milk	set_reminder	{"task":"buy milk","time":"aaj shaam"}	
 neha ko call karo	make_call	{"contact":"neha"}	
 amit sharma ko phone lagao	make_call	{"contact":"amit sharma"}	
-call neha ji	make_call	{"contact":"neha ji"}	
+call neha ji	make_call	{"contact":"neha"}	
 dial +91 98765 43210	make_call	{"contact":"+91 98765 43210"}	
-bangalore mein mausam kaisa hai	current_weather	{"location":"bangalore"}	
+bangalore mein mausam kaisa hai	current_weather	{"location":"Bangalore"}	
 cubbon park ke paas restaurants	places_search_text	{"query":"restaurants","near":"cubbon park"}	
 gaana chalao tum hi ho	music_play	{"track":"tum hi ho"}	

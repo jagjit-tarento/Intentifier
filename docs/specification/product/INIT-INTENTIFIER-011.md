@@ -3,7 +3,7 @@
 | Field | Value |
 |-------|-------|
 | **Initiative** | `INIT-INTENTIFIER-011` |
-| **Status** | **Accepted** — W0–W1 Done; W2–W5 Planned |
+| **Status** | **Accepted** — W0–W2 Done; W3–W5 Planned |
 | **delivery_model** | `waves` |
 | **Depends on** | [`INIT-INTENTIFIER-010`](INIT-INTENTIFIER-010.md) (**Done** — extract reliability; default `regex`), [`INIT-INTENTIFIER-008`](INIT-INTENTIFIER-008.md) (**Done** — assistant suite + cues) |
 | **Board** | One issue / tip per wave after W0 |
@@ -96,7 +96,7 @@ Profile: [00-service-profile](00-service-profile.md). Contracts: [03-data-contra
 |----|-----------|------|
 | S1 | Spec + ADR-010 Accepted; contracts/profile/README/AGENTS/as-built Planned; Implementation-Plan stub | **W0** |
 | S2 | IN extract gold (clean + ASR) + baseline miss report; EN clean gold still green | **W1 — Met** — see [Extract-Baseline-IN W1](../reports/Extract-Baseline-IN-INIT-INTENTIFIER-011-W1.md) |
-| S3 | Gazetteer + place/contact/clock Hinglish frames on regex path; units green | **W2** |
+| S3 | Gazetteer + place/contact/clock Hinglish frames on regex path; units green | **W2 — Met** — see [Extract-Progress-IN W2](../reports/Extract-Progress-IN-INIT-INTENTIFIER-011-W2.md) |
 | S4 | Strong-rule nav/distance/reminder synonym frames; EN + IN strong-rule exact hold | **W3** |
 | S5 | P0/P1 bank paraphrases + Hinglish cues; re-precompute; EN assistant_eval floors hold | **W4** |
 | S6 | `assistant_eval_in` + IN extract floors Met; hygiene/bake-off reports; INIT Done; `make check` + `make test` green | **W5** |
@@ -109,7 +109,7 @@ Profile: [00-service-profile](00-service-profile.md). Contracts: [03-data-contra
 |------|-------|
 | **W0** | Spec + ADR-010 + contracts/profile/README/AGENTS/as-built Planned + Implementation-Plan stub |
 | **W1** | `args_gold_in.tsv` + `args_gold_asr_in.tsv` + baseline miss report — **Done** (S2 Met) |
-| **W2** | `gazetteer_in` + filler frames (place/contact/clock) on regex path |
+| **W2** | `gazetteer_in` + filler frames (place/contact/clock) on regex path — **Done** (S3 Met) |
 | **W3** | Strong-rule synonym frames (navigate / distance / reminder) |
 | **W4** | Bank paraphrases P0/P1 + Hinglish cues + re-precompute; EN eval remeasure |
 | **W5** | `assistant_eval_in` + dual acceptance reports + ground-spec close |
@@ -150,3 +150,4 @@ Feature map: [`tests/README.md`](../../../tests/README.md) — update each wave.
 |-----|------|------|
 | 0.1 | 2026-08-03 | **W0 Accepted** — Indian vernacular (Latin Hinglish) INIT; ADR-010 Accepted |
 | 0.2 | 2026-08-03 | **W1 Done** — IN gold + regex baseline report; surface-form gold; S2 Met |
+| 0.3 | 2026-08-03 | **W2 Done** — gazetteer + Hinglish filler frames; canonical IN gold (EN-aligned cities); S3 Met |

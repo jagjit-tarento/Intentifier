@@ -1,10 +1,10 @@
 ---
-goal: INIT-INTENTIFIER-011 — W1 IN extract gold + baseline miss report
+goal: INIT-INTENTIFIER-011 — W2 gazetteer + Hinglish filler frames
 initiative: INIT-INTENTIFIER-011
 status: Active
 date_created: 2026-08-03
 updated: 2026-08-03
-active_wave: W2
+active_wave: W3
 source_spec: docs/specification/product/INIT-INTENTIFIER-011.md
 feasibility_report: docs/specification/reports/Feasibility-Report-INIT-INTENTIFIER-011.md
 adr: docs/specification/adr/ADR-010-indian-vernacular.md
@@ -13,59 +13,56 @@ adr: docs/specification/adr/ADR-010-indian-vernacular.md
 # Implementation plan — INIT-INTENTIFIER-011
 
 **Branch:** `feature/indian-vernacular-011`  
-**Active slice:** **W2** — gazetteer + filler frames (after W1).  
+**Active slice:** **W3** — strong-rule synonym frames (S4); expand at `/pre-implement`.  
 **W0 tip:** `1eb3b0b`  
-**W1 tip:** `59e9998`
+**W1 tip:** `59e9998`  
+**W2 tip:** *(record at commit)*
 
 | Wave | Status | Tip / note |
 |------|--------|------------|
 | W0 | **Done** | Spec + ADR-010 @ `1eb3b0b` |
 | W1 | **Done** | IN gold + baseline; S2 Met @ `59e9998` |
-| W2–W5 | **Stub** | Expand at `/pre-implement` per wave |
+| W2 | **Done** | Gazetteer + filler frames; S3 Met — clean_in 63.6% / asr_in 42.9% (W1 36.4% / 14.3%) |
+| W3–W5 | **Stub** | Expand at `/pre-implement` per wave |
 
 ---
 
-## W1 locked decisions (feasibility SF1–SF3 / Blocking Q1 — applied)
+## W2 locked decisions (feasibility SF1–SF4 / Blocking Q1–Q3 — applied)
 
-PM Blocking Q1 unanswered at plan time; **recommended defaults locked** (override only via Spec/plan amend):
+PM Blocking Q1–Q3 unanswered at plan time; **recommended defaults locked** (override only via Spec/plan amend):
 
 | Topic | Lock |
 |-------|------|
 | Branch | `feature/indian-vernacular-011` |
-| Gold `args_json` form | **(A) Surface / today’s extract span** — honest baseline. Canonical alias forms become normative in **W2** when gazetteer lands. Amend contracts §7 wording in W1 docs task. |
-| Unit CI on IN | **Load-smoke only** — do **not** parametrize IN into `test_extract_matches_gold` (exact green) until W2+ |
-| Baseline harness | **Sibling** `tests/verify/verify_extract_baseline_in.py` — do **not** change EN paths / INIT-010 W6 report path in `verify_extract_bakeoff.py` |
-| Engines | **`regex` only** for W1 baseline (no hybrid/spacy legs) |
-| Row counts | Clean **≥20**, ASR **≥12**; cover P0 themes + representative P1 (call, weather/places, music optional) |
-| Metrics | Reuse `is_exact` / `is_false_complete` / completeness defs from INIT-010 W1 |
-| Report path | `docs/specification/reports/Extract-Baseline-IN-INIT-INTENTIFIER-011-W1.md` |
-| Decision text | Measurement-only baseline; **no** extract promote; default `EXTRACT_ENGINE` unchanged |
-| EN gate | `test_extract_matches_gold` + existing ASR smoke still green; EN bake-off untouched |
-| CI Done | `make check && make test` green without spaCy |
-| Out of W1 | Gazetteer, filler/strong-rule frames, bank paraphrases, cues, `assistant_eval_in`, canonical normalize |
+| Scope | **Fillers + gazetteer only** — **no** `rules_*` changes (W3) |
+| Default engine | Remain `EXTRACT_ENGINE=regex`; hybrid opt-in unchanged |
+| Canonical cities | **EN-gold aligned:** `bangalore`/`bengaluru`→`Bangalore`; `bombay`/`mumbai`→`Mumbai`; `madras`/`chennai`→`Chennai`; `mysore`/`mysuru`→`Mysore`; `calcutta`/`kolkata`→`Kolkata`; `gurgaon`/`gurugram`→`Gurugram`. Localities (**Indiranagar**, **Cubbon Park**, …): identity |
+| Honorifics | Strip trailing `ji` / `sir` / `madam` on contact (and place if trailing) |
+| Kinship | **Defer** (`papa`/`bhai` …) — not W2 |
+| Clock W2 | Small filler lexicon: `kal`→`tomorrow`, `aaj`→`today`, `subah`/`shaam`/`raat`, optional `N baje`. Reminder strong-rule Hinglish → **W3** |
+| Normalize hook | `extract._finalize_filled` so strong-rule **and** filler paths get alias/honorific strip |
+| Alias storage | `src/intentifier/args/gazetteer_in.py` + optional `data/place_aliases_in.tsv`; cap ≤300 place rows |
+| IN gold | Flip `args_json` to **canonical** where normalize applies; leave untouched slots unchanged |
+| EN gold | Untouched; `test_extract_matches_gold` must stay green |
+| W2 Done bar | Units green; EN hold; IN overall exact **improves** vs W1 (36.4% / 14.3%) — **no hard floor**; strong-rule miss OK |
+| Progress report | `docs/specification/reports/Extract-Progress-IN-INIT-INTENTIFIER-011-W2.md` — **do not** overwrite W1 baseline |
+| Units | Gazetteer + filler Hinglish units; keep IN load-smoke; optional exact subset for W2-covered filler rows only |
+| CI Done | `make check && make test` without spaCy |
+| Out of W2 | `rules_*`, bank/cues, `assistant_eval_in`, kinship, Devanagari, default hybrid flip |
 
-### Baseline procedure (normative)
+### W2 procedure (normative)
 
 ```text
-[author] Write args_gold_in.tsv (≥20) + args_gold_asr_in.tsv (≥12).
-         Columns: utterance, intent_id, args_json, missing_required (§7c).
-         args_json = surface forms matching what current regex would emit on a
-         hit, OR empty/missing when current path cannot fill (expected misses).
-         intent_id is given (gold does not re-test classify).
-
-[unit]   Load-smoke: fixtures parse; each row extract_args(..., engine=regex)
-         runs without error (no exact assert on IN).
-
-[verify] poetry run python -m tests.verify.verify_extract_baseline_in
-         → scores regex on clean_in + asr_in
-         → writes Extract-Baseline-IN-INIT-INTENTIFIER-011-W1.md
-         → Overall / place_clock / strong_rule tables (mirror INIT-010 W1 shape)
-         → Decision: measurement baseline only; remain regex
-
-[docs]   Contracts §7: IN fixtures live; W1 surface-form note; canonical → W2.
-         Spec S2 Met; as-built; tests/README; plan tip; verify_all register.
-
-[gate]   make check && make test
+[gazetteer] Add gazetteer_in (+ optional TSV): city aliases + honorific strip.
+[hook]      Call normalize from _finalize_filled (after enum validators).
+[frames]    Hinglish synonyms in place.py / text.py (contact) / clock.py
+            — anchored (ko call, ke paas, mein …); avoid bare se/mein greed.
+[gold]      Flip IN clean+ASR args_json to canonical where normalize applies.
+[unit]      test_gazetteer_in + extender test_arg_fillers; EN exact hold.
+[verify]    Run verify_extract_baseline_in → write Extract-Progress-IN-…-W2.md
+            (or extend verifier to accept report path); keep W1 baseline file.
+[docs]      Contracts gazetteer live; Spec S3 Met; as-built; tests/README; plan tip.
+[gate]      make check && make test
 ```
 
 ---
@@ -74,81 +71,95 @@ PM Blocking Q1 unanswered at plan time; **recommended defaults locked** (overrid
 
 | ID | Source (spec) | Summary | Feasibility ref |
 |----|---------------|---------|-----------------|
-| REQ-W0-01 | S1 | Spec + ADR-010 Accepted; trackers Active | Done @ `1eb3b0b` |
-| REQ-W1-01 | S2 | Add `args_gold_in.tsv` (≥20 P0/P1 Hinglish) | G1; plan themes |
-| REQ-W1-02 | S2 | Add `args_gold_asr_in.tsv` (≥12 ASR-style IN) | G1 |
-| REQ-W1-03 | S2 | Baseline report: exact / completeness / false-complete / extract_ms vs regex | SF2; V2 |
-| REQ-W1-04 | S2 | Units load IN fixtures (smoke); EN clean gold still green | SF3; V1 |
-| REQ-W1-05 | S2 / contracts | §7 Planned→live; surface-form W1 / canonical W2 wording | SF1 |
-| REQ-W1-06 | Traceability | Spec S2 Met; as-built; tests/README; plan tip; verify_all | F5/F6 |
+| REQ-W0…W1 | S1–S2 | Prior waves | Done @ `1eb3b0b` / `59e9998` |
+| REQ-W2-01 | S3 | Tiny IN gazetteer + honorific strip on regex path | SF1; G1 |
+| REQ-W2-02 | S3 | Hook normalize in `_finalize_filled` | G1; ADR-010 |
+| REQ-W2-03 | S3 | Place / contact / clock Hinglish filler frames | SF3–SF4 |
+| REQ-W2-04 | S3 / contracts | Flip IN gold to canonical where normalize applies; EN gold hold | SF1 |
+| REQ-W2-05 | S3 | Units green (gazetteer + frames); no spaCy required | V2–V3 |
+| REQ-W2-06 | S3 | Progress report vs W1 baseline (exact improves; no hard floor) | V1; SF4 |
+| REQ-W2-07 | Traceability | Spec S3 Met; as-built; tests/README; plan tip | F5/F6 |
 
 ---
 
 ## 2. Implementation phases
 
-### Phase W0 — Spec accept — **Done**
+### Phase W0–W1 — **Done**
 
-**GOAL-W0:** S1 Met @ `1eb3b0b`.
+| Wave | Tip |
+|------|-----|
+| W0 | `@1eb3b0b` |
+| W1 | `@59e9998` (tip record `ae35f57`) — clean_in exact 36.4%; asr_in 14.3% |
 
-### Phase W1 — IN gold + baseline — **Done**
+### Phase W2 — Gazetteer + filler frames — **Done** (S3 Met)
 
-**GOAL-W1:** Met S2 — additive IN extract gold (clean+ASR), regex baseline miss report, EN gold still green, contracts/as-built aligned; **no** extract-engine or gazetteer code.
+**GOAL-W2:** Met S3 — gazetteer + honorific strip + Hinglish place/contact/clock frames on default regex path; IN gold canonical where applicable; units green; EN exact hold; progress report shows overall exact improvement; **no** `rules_*` changes.
 
 | Task | Description | Done when | Branch |
 |------|-------------|-----------|--------|
-| TASK-W1-01 | Author `tests/fixtures/args_gold_in.tsv` (≥20). Themes: `le chalo`/`chalo`, `se…tak`/`kitna door`, `ko call karo`, `ji`, `ke paas`, `kal`/`baje`, `+91`. P0 required; P1 sample (`make_call`, weather/places; music optional). Surface-form `args_json`. | File exists; ≥20 data rows; valid TSV §7c; every `intent_id` in `arg_schemas.yaml` | `feature/indian-vernacular-011` |
-| TASK-W1-02 | Author `tests/fixtures/args_gold_asr_in.tsv` (≥12) — lowercase/ASR-ish variants of same themes | File exists; ≥12 rows; same columns | same |
-| TASK-W1-03 | Unit load-smoke for IN fixtures (new tests or extend `test_extract_args.py`) — parse rows; `extract_args` runs; **no** exact match assert on IN | `pytest` tests pass; EN `test_extract_matches_gold` unchanged | same |
-| TASK-W1-04 | Create sibling `tests/verify/verify_extract_baseline_in.py` — reuse load/score patterns from bake-off (`is_exact` / `is_false_complete` / slices); regex-only; write baseline report path; register in `verify_all.py` | Module runs; report file written; EN `verify_extract_bakeoff` untouched | same |
-| TASK-W1-05 | Run baseline verify; commit `Extract-Baseline-IN-INIT-INTENTIFIER-011-W1.md` with Overall / place_clock / strong_rule + Decision (measurement only) | Report on branch; Decision states baseline / remain regex | same |
-| TASK-W1-06 | Docs: contracts §7 IN fixtures **live** + surface-form W1 / canonical W2; Spec S2 Met + revision; as-built W1; tests/README; plan tip SHA; service-profile if needed | Trackers say W1 Done / S2 Met; no “Planned” left on IN gold rows | same |
-| TASK-W1-07 | Gate | `make check && make test` exit 0 | same |
+| TASK-W2-01 | Add `gazetteer_in` module (+ optional `data/place_aliases_in.tsv`) with locked city aliases + honorific strip; phones opaque | Unit: alias→canonical + strip `ji`; cap documented | `feature/indian-vernacular-011` |
+| TASK-W2-02 | Call gazetteer normalize from `_finalize_filled` (after enum validators) | Alias normalize on strong-rule + filler paths (`Bangalore`/`Mysore`/…); EN exact hold | same |
+| TASK-W2-03 | Extend `fillers/place.py` with anchored Hinglish (e.g. `ke paas` / `paas` / `nazdeek` / `mein` location; avoid breaking EN) | Filler units for place Hinglish; EN place units still pass | same |
+| TASK-W2-04 | Extend contact in `fillers/text.py`: `X ko (call\|phone) (karo\|lagao)`; honorific via gazetteer | Units for `Neha ko call karo` → contact `Neha` | same |
+| TASK-W2-05 | Extend `fillers/clock.py` with small lexicon (`kal`/`aaj`/`subah`/`shaam`/`raat`/`baje`) — not reminder strong-rule rewrite | Clock filler units; EN clock units pass | same |
+| TASK-W2-06 | Flip `args_gold_in.tsv` + `args_gold_asr_in.tsv` to canonical where normalize applies; keep load-smoke; optional exact subset for W2-covered filler rows only | Fixtures match post-normalize; EN `test_extract_matches_gold` green | same |
+| TASK-W2-07 | Write/run progress verify → `Extract-Progress-IN-INIT-INTENTIFIER-011-W2.md` (W1 baseline file untouched); overall exact > W1 | Report committed; Decision = W2 progress; remain regex | same |
+| TASK-W2-08 | Docs: contracts gazetteer **live** + alias path; Spec S3 Met + revision; as-built W2; tests/README; plan tip | Trackers say W2 Done / S3 Met | same |
+| TASK-W2-09 | Gate | `make check && make test` exit 0 | same |
 
-**S2 Done checklist**
+**S3 Done checklist**
 
-- [x] `args_gold_in.tsv` ≥20 + `args_gold_asr_in.tsv` ≥12
-- [x] Unit load-smoke for IN; EN exact gold still green
-- [x] Sibling baseline verify + report committed
-- [x] Contracts §7 surface-form W1 / canonical W2; Spec S2 Met
-- [x] as-built + tests/README + plan tip
+- [x] `gazetteer_in` + honorific strip + `_finalize_filled` hook
+- [x] Place/contact/clock Hinglish filler frames + units
+- [x] IN gold flipped where normalize applies; EN gold green
+- [x] Progress report W2 (W1 baseline preserved); overall exact improved (63.6% / 42.9%)
+- [x] Spec S3 Met; as-built; tests/README; plan tip
 - [x] `make check && make test` green
+- [x] **No** `rules_*` / bank / cues edits
 
-#### Files (W1)
+#### Files (W2)
 
 | ID | Path | Action |
 |----|------|--------|
-| FILE-W1-01 | `tests/fixtures/args_gold_in.tsv` | **create** |
-| FILE-W1-02 | `tests/fixtures/args_gold_asr_in.tsv` | **create** |
-| FILE-W1-03 | `tests/unit/test_extract_args.py` and/or `tests/unit/test_args_gold_in.py` | edit/create — IN load-smoke only |
-| FILE-W1-04 | `tests/verify/verify_extract_baseline_in.py` | **create** — sibling harness |
-| FILE-W1-05 | `tests/verify/verify_all.py` | edit — register baseline_in |
-| FILE-W1-06 | `docs/specification/reports/Extract-Baseline-IN-INIT-INTENTIFIER-011-W1.md` | **create** — from verify run |
-| FILE-W1-07 | `docs/specification/product/03-data-contracts.md` | edit — §7 IN live + surface vs canonical wave note |
-| FILE-W1-08 | `docs/specification/product/INIT-INTENTIFIER-011.md` | edit — S2 Met; revision |
-| FILE-W1-09 | `docs/specification/as-built/implementation-status.md` | edit — W1 Done notes; verify matrix |
-| FILE-W1-10 | `tests/README.md` | edit — W1 feature map |
-| FILE-W1-11 | `docs/specification/reports/Implementation-Plan-INIT-INTENTIFIER-011.md` | edit — tip after deliver |
-| FILE-W1-12 | `docs/specification/reports/Feasibility-Report-INIT-INTENTIFIER-011.md` | edit optional — mark Q1 locked (A) |
+| FILE-W2-01 | `src/intentifier/args/gazetteer_in.py` | **create** |
+| FILE-W2-02 | `data/place_aliases_in.tsv` (optional) | **create** if not inline-only |
+| FILE-W2-03 | `src/intentifier/args/extract.py` | edit — `_finalize_filled` normalize |
+| FILE-W2-04 | `src/intentifier/args/fillers/place.py` | edit — Hinglish frames |
+| FILE-W2-05 | `src/intentifier/args/fillers/text.py` | edit — contact Hinglish |
+| FILE-W2-06 | `src/intentifier/args/fillers/clock.py` | edit — small lexicon |
+| FILE-W2-07 | `src/intentifier/args/__init__.py` | edit if exporting helpers |
+| FILE-W2-08 | `tests/unit/test_gazetteer_in.py` | **create** |
+| FILE-W2-09 | `tests/unit/test_arg_fillers.py` | edit — Hinglish cases |
+| FILE-W2-10 | `tests/fixtures/args_gold_in.tsv` | edit — canonical flip |
+| FILE-W2-11 | `tests/fixtures/args_gold_asr_in.tsv` | edit — canonical flip |
+| FILE-W2-12 | `tests/unit/test_args_gold_in.py` | edit optional — exact subset |
+| FILE-W2-13 | `tests/verify/verify_extract_baseline_in.py` | edit — optional progress report path / CLI |
+| FILE-W2-14 | `docs/specification/reports/Extract-Progress-IN-INIT-INTENTIFIER-011-W2.md` | **create** |
+| FILE-W2-15 | `docs/specification/product/03-data-contracts.md` | edit — gazetteer live |
+| FILE-W2-16 | `docs/specification/product/INIT-INTENTIFIER-011.md` | edit — S3 Met |
+| FILE-W2-17 | `docs/specification/as-built/implementation-status.md` | edit — W2 Done |
+| FILE-W2-18 | `tests/README.md` | edit — W2 feature map |
+| FILE-W2-19 | `docs/specification/reports/Implementation-Plan-INIT-INTENTIFIER-011.md` | edit — tip |
+| FILE-W2-20 | `AGENTS.md` / `00-service-profile.md` | edit — W0–W2 Done status |
 
-**Do not touch in W1:** `src/intentifier/args/fillers/*`, `rules_*`, `gazetteer_in`, `data/intents.yaml`, `cues.py`, `verify_extract_bakeoff.py` EN paths / W6 report.
+**Do not touch in W2:** `rules_navigate.py`, `rules_distance.py`, `rules_reminder.py`, `data/intents.yaml`, `cues.py`, EN `args_gold.tsv`, `verify_extract_bakeoff.py` W6 path.
 
-#### Tests (W1)
+#### Tests (W2)
 
 | ID | Layer | Command | Proves |
 |----|-------|---------|--------|
-| TEST-W1-U1 | unit | `poetry run pytest tests/unit/test_extract_args.py tests/unit/test_args_gold_in.py -q` (adjust if single file) | IN smoke; EN exact still green |
-| TEST-W1-U2 | unit | `make test` | full regress without spaCy |
-| TEST-W1-V1 | live | `poetry run python -m tests.verify.verify_extract_baseline_in` | baseline report written |
-| TEST-W1-V2 | live | `VERIFY_HF=0 poetry run python -m tests.verify.verify_all` | exit 0; new verify registered |
-| TEST-W1-V3 | live | `poetry run python -m tests.verify.verify_extract_bakeoff` (optional) | EN bake-off still works / unchanged |
-| TEST-W1-G | gate | `make check && make test` | W1 Done bar |
+| TEST-W2-U1 | unit | `poetry run pytest tests/unit/test_gazetteer_in.py tests/unit/test_arg_fillers.py -q` | aliases + Hinglish frames |
+| TEST-W2-U2 | unit | `poetry run pytest tests/unit/test_extract_args.py tests/unit/test_args_gold_in.py -q` | EN exact + IN smoke |
+| TEST-W2-U3 | unit | `make test` | full regress without spaCy |
+| TEST-W2-V1 | live | `poetry run python -m tests.verify.verify_extract_baseline_in` (progress path) | W2 progress report; exact ↑ |
+| TEST-W2-V2 | live | `VERIFY_HF=0 poetry run python -m tests.verify.verify_all` | exit 0 |
+| TEST-W2-G | gate | `make check && make test` | W2 Done bar |
 
-### Phase W2–W5 — **Stub** (not this plan slice)
+### Phase W3–W5 — **Stub**
 
 | Wave | Goal (spec) | Expand when |
 |------|-------------|-------------|
-| W2 | Gazetteer + place/contact/clock Hinglish frames (S3); flip gold to canonical where normalize applies | After W1 tip |
-| W3 | Strong-rule synonym frames (S4) | After W2 |
+| W3 | Strong-rule synonym frames (S4); EN+IN strong-rule exact | After W2 tip |
 | W4 | Bank paraphrases + cues; EN floors hold (S5) | After W3 |
 | W5 | `assistant_eval_in` + dual acceptance; Done (S6) | After W4 |
 
@@ -158,12 +169,12 @@ PM Blocking Q1 unanswered at plan time; **recommended defaults locked** (overrid
 
 | ID | Dependency | Blocks |
 |----|------------|--------|
-| DEP-W1-01 | W0 tip `1eb3b0b` | W1 start |
-| DEP-W1-02 | `gold_metrics` + `extract_args` + schemas live | TASK-W1-03…05 |
-| DEP-W1-03 | TASK-W1-01…02 fixtures | TASK-W1-03…05 |
-| DEP-W1-04 | TASK-W1-04 harness | TASK-W1-05 report |
-| DEP-W1-05 | TASK-W1-01…05 | TASK-W1-06 ground-spec |
-| DEP-W1-06 | W1 tip | W2 `/pre-implement` |
+| DEP-W2-01 | W1 tip `59e9998` | W2 start |
+| DEP-W2-02 | TASK-W2-01 gazetteer | TASK-W2-02…06 |
+| DEP-W2-03 | TASK-W2-02…05 | TASK-W2-06 gold flip |
+| DEP-W2-04 | TASK-W2-01…06 | TASK-W2-07 progress report |
+| DEP-W2-05 | TASK-W2-01…07 | TASK-W2-08 docs |
+| DEP-W2-06 | W2 tip | W3 `/pre-implement` |
 
 ---
 
@@ -171,23 +182,22 @@ PM Blocking Q1 unanswered at plan time; **recommended defaults locked** (overrid
 
 | ID | Risk | Mitigation |
 |----|------|------------|
-| RISK-W1-01 | Canonical gold makes baseline unreadable | Locked (A) surface-form; contracts amend |
-| RISK-W1-02 | Wiring IN into EN exact parametrize fails CI | Load-smoke only (SF3) |
-| RISK-W1-03 | Editing bake-off breaks INIT-010 W6 path | Sibling verifier only |
-| RISK-W1-04 | Near-zero exact on Hinglish looks like “failure” | Report Decision = measurement baseline; expected |
-| RISK-W1-05 | Thin theme coverage | Checklist: each P0 intent ≥3 clean rows before Done |
+| RISK-W2-01 | Greedy Hinglish frames → false-complete | Anchored patterns; watch FC in progress report |
+| RISK-W2-02 | Treating strong-rule miss as W2 FAIL | Done bar = filler/normalize delta only (SF4) |
+| RISK-W2-03 | Canonical flip without normalize → depressed exact | Flip only keys gazetteer touches; hook before remeasure |
+| RISK-W2-04 | EN place/contact regress | Keep EN filler units; `test_extract_matches_gold` gate |
+| RISK-W2-05 | Honorific strip damages names | Trailing token strip only |
 
 ---
 
-## 5. Out of scope (W1)
+## 5. Out of scope (W2)
 
-- Gazetteer / alias normalize / honorific strip code
-- Hinglish filler or strong-rule frame changes
-- Bank paraphrases / cues / re-precompute
-- `assistant_eval_in` / classify floors
-- Hybrid/spacy baseline legs; default engine flip
-- Devanagari; Indic NER; localized ask copy
-- Exact-match CI floors on IN gold
+- `rules_*` synonym frames (W3)
+- Bank paraphrases / cues / re-precompute (W4)
+- `assistant_eval_in` / classify floors (W5)
+- Kinship normalize; Devanagari; Indic NER; multilingual embedder
+- Default `EXTRACT_ENGINE` flip; GeoNames dump
+- Hard IN exact CI floor for all IN gold rows
 
 ---
 
@@ -195,24 +205,24 @@ PM Blocking Q1 unanswered at plan time; **recommended defaults locked** (overrid
 
 | Check | Status |
 |-------|--------|
-| P1 Every wave/section ≥1 REQ | PASS — REQ-W0 + REQ-W1-01…06 (W2–W5 stubbed) |
-| P2 Every REQ ≥1 TASK | PASS — TASK-W1-01…07 map to REQ-W1-* |
-| P3 Every TASK has FILE paths | PASS — FILE-W1-01…12; docs tasks listed |
+| P1 Every wave/section ≥1 REQ | PASS — REQ-W2-01…07 (+ prior Done) |
+| P2 Every REQ ≥1 TASK | PASS — TASK-W2-01…09 |
+| P3 Every TASK has FILE paths | PASS — FILE-W2-01…20 |
 | P4 Every TASK has done when | PASS |
-| P5 Test TASKs name commands | PASS — TEST-W1-* |
-| P6 No scope beyond Spec | PASS — S2 only; W2+ OOS |
-| P7 Feasibility blockers | PASS — Q1 locked (A); sibling harness; smoke-only unit |
-| P8 Wave order / deps | PASS — DEP-W1-* |
-| P9 As-built / README in PR | PASS — TASK-W1-06 |
-| P10 Self-contained | PASS — procedure + locks + commands |
+| P5 Test TASKs name commands | PASS — TEST-W2-* |
+| P6 No scope beyond Spec | PASS — S3 only; rules_* OOS |
+| P7 Feasibility blockers | PASS — Q1–Q3 locked to recommended defaults |
+| P8 Wave order / deps | PASS — DEP-W2-* |
+| P9 As-built / README in PR | PASS — TASK-W2-08 |
+| P10 Self-contained | PASS — locks + procedure + commands |
 
 ---
 
-## Fresh-agent W1 start
+## Fresh-agent W2 start
 
-1. Read Spec S2 + this plan locks + Feasibility SF1–SF3.  
-2. Author IN TSVs (surface-form).  
-3. Add unit smoke; keep EN exact untouched.  
-4. Add sibling verify; run; commit report.  
-5. Flip docs (S2 Met); `make check && make test`.  
-6. Record tip SHA in this plan.
+1. Read Spec S3 + W2 locks + Feasibility SF1–SF4.  
+2. Implement gazetteer + `_finalize_filled` hook.  
+3. Add filler Hinglish frames (place/contact/clock).  
+4. Flip IN gold to canonical where normalize applies.  
+5. Units + progress report (keep W1 baseline).  
+6. Docs S3 Met; `make check && make test`; record tip SHA.
