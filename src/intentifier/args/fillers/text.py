@@ -32,6 +32,12 @@ _PLAY = re.compile(
     r"(?i)^(?:hey\b[\w\s,]*?)?(?:can you (?:please )?|please |we(?:'ll| will)\s+)?"
     r"(?:play|suggest|fire up)\s+(.+?)\s*[?.!]?\s*$"
 )
+# INIT-011: Latin Hinglish music — anchored so bare "chalao" does not steal non-music.
+_GAANA_CHALAO = re.compile(r"(?i)^(?:please\s+)?gaana\s+chalao\s+(.+?)\s*[?.!]?\s*$")
+_PLATFORM_PE_CHALAO = re.compile(
+    r"(?i)^(?:please\s+)?(spotify|youtube(?:\s+music)?|apple\s+music)\s+pe\s+"
+    r"(.+?)\s+chalao\s*[?.!]?\s*$"
+)
 _FLIGHT = re.compile(r"(?i)\b(?:flight|train)\s+([A-Z]{0,2}\s?\d{2,4}|[A-Za-z][\w\s]+Express)\b")
 _ON_ROUTE = re.compile(
     r"(?i)(?:find|suggest|show)\s+(?:me\s+)?(?:some\s+)?(.+?)\s+"
@@ -113,6 +119,23 @@ def _strip_music_suffixes(rest: str) -> str:
 
 def _music_track(text: str) -> str | None:
     """Return a concrete track title, or None for vague play requests."""
+    stripped = text.strip()
+    m = _GAANA_CHALAO.match(stripped)
+    if m:
+        cleaned = _clean(m.group(1))
+        if cleaned is None:
+            return None
+        if re.fullmatch(r"(?i)songs?", cleaned):
+            return None
+        return cleaned
+    m = _PLATFORM_PE_CHALAO.match(stripped)
+    if m:
+        cleaned = _clean(m.group(2))
+        if cleaned is None:
+            return None
+        if re.fullmatch(r"(?i)songs?", cleaned):
+            return None
+        return cleaned
     rest = _play_rest(text)
     if rest is None:
         return None
@@ -138,6 +161,9 @@ def _music_artist(text: str) -> str | None:
 
 
 def _music_platform(text: str) -> str | None:
+    m = _PLATFORM_PE_CHALAO.match(text.strip())
+    if m:
+        return _normalize_platform(m.group(1))
     m = _PLATFORM_ON.search(text)
     if m:
         return _normalize_platform(m.group(1))

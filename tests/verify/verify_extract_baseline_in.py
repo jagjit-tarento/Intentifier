@@ -27,11 +27,12 @@ REPORTS = REPO_ROOT / "docs" / "specification" / "reports"
 REPORT_PATH_W1 = REPORTS / "Extract-Baseline-IN-INIT-INTENTIFIER-011-W1.md"
 REPORT_PATH_W2 = REPORTS / "Extract-Progress-IN-INIT-INTENTIFIER-011-W2.md"
 REPORT_PATH_W3 = REPORTS / "Extract-Progress-IN-INIT-INTENTIFIER-011-W3.md"
-# Default W3 progress (does not clobber W1/W2). Set INIT011_IN_REPORT=w1|w2 to rewrite prior.
+# Default W5 acceptance (no progress-file write). Set INIT011_IN_REPORT=w1|w2|w3 to rewrite prior.
 W1_CLEAN_EXACT = 0.364
 W1_ASR_EXACT = 0.143
 W2_CLEAN_EXACT = 0.636
 W2_ASR_EXACT = 0.429
+W5_OVERALL_FLOOR = 0.90
 
 STRONG_RULE_IDS = frozenset({"navigate_direct", "distance", "set_reminder"})
 
@@ -156,13 +157,26 @@ def _fmt_ms(val: float) -> str:
     return f"{val:.2f}"
 
 
-def _report_path() -> Path:
-    raw = (os.environ.get("INIT011_IN_REPORT") or "w3").strip().lower()
+def _report_mode() -> str:
+    """Return w1|w2|w3|w5. Default w5 (acceptance floors; no W1–W3 clobber)."""
+    raw = (os.environ.get("INIT011_IN_REPORT") or "w5").strip().lower()
     if raw in {"w1", "baseline"}:
-        return REPORT_PATH_W1
+        return "w1"
     if raw == "w2":
+        return "w2"
+    if raw == "w3":
+        return "w3"
+    return "w5"
+
+
+def _report_path(mode: str) -> Path | None:
+    if mode == "w1":
+        return REPORT_PATH_W1
+    if mode == "w2":
         return REPORT_PATH_W2
-    return REPORT_PATH_W3
+    if mode == "w3":
+        return REPORT_PATH_W3
+    return None
 
 
 def _write_report(
@@ -347,6 +361,27 @@ def _write_report(
     print(f"Wrote {report_path.relative_to(REPO_ROOT)}")
 
 
+def measure_in_extract() -> tuple[dict[str, dict[str, Any]], int, int]:
+    """Run regex IN extract on clean + ASR gold. Returns (suite_summaries, n_clean, n_asr)."""
+    schemas = load_arg_schemas(SCHEMAS_PATH, intents_path=INTENTS_PATH)
+    clean_rows = _load_gold(CLEAN_IN_PATH)
+    asr_rows = _load_gold(ASR_IN_PATH)
+    if len(clean_rows) < 20:
+        raise ValueError(f"clean IN gold needs ≥20 rows; got {len(clean_rows)}")
+    if len(asr_rows) < 12:
+        raise ValueError(f"ASR IN gold needs ≥12 rows; got {len(asr_rows)}")
+
+    slices = _intent_slices(schemas)
+    suite_summaries: dict[str, dict[str, Any]] = {}
+    for suite_name, gold_rows in (("clean_in", clean_rows), ("asr_in", asr_rows)):
+        row_results = _run_regex(gold_rows, schemas)
+        suite_summaries[suite_name] = {
+            "engine": "regex",
+            "slices": {name: _slice_metrics(row_results, ids) for name, ids in slices.items()},
+        }
+    return suite_summaries, len(clean_rows), len(asr_rows)
+
+
 def main() -> int:
     if not CLEAN_IN_PATH.is_file():
         print(f"FAIL: missing gold {CLEAN_IN_PATH}", file=sys.stderr)
@@ -356,36 +391,13 @@ def main() -> int:
         return 1
 
     try:
-        schemas = load_arg_schemas(SCHEMAS_PATH, intents_path=INTENTS_PATH)
+        suite_summaries, n_clean, n_asr = measure_in_extract()
     except (ArgSchemaError, OSError, ValueError) as exc:
         print(f"FAIL: {exc}", file=sys.stderr)
         return 1
 
-    try:
-        clean_rows = _load_gold(CLEAN_IN_PATH)
-        asr_rows = _load_gold(ASR_IN_PATH)
-    except (OSError, ValueError) as exc:
-        print(f"FAIL: {exc}", file=sys.stderr)
-        return 1
-
-    if len(clean_rows) < 20:
-        print(f"FAIL: clean IN gold needs ≥20 rows; got {len(clean_rows)}", file=sys.stderr)
-        return 1
-    if len(asr_rows) < 12:
-        print(f"FAIL: ASR IN gold needs ≥12 rows; got {len(asr_rows)}", file=sys.stderr)
-        return 1
-
-    slices = _intent_slices(schemas)
-    suite_summaries: dict[str, dict[str, Any]] = {}
-
-    for suite_name, gold_rows in (("clean_in", clean_rows), ("asr_in", asr_rows)):
+    for suite_name, summary in suite_summaries.items():
         print(f"baseline suite={suite_name} extract_engine=regex")
-        row_results = _run_regex(gold_rows, schemas)
-        summary = {
-            "engine": "regex",
-            "slices": {name: _slice_metrics(row_results, ids) for name, ids in slices.items()},
-        }
-        suite_summaries[suite_name] = summary
         overall = summary["slices"]["overall"]
         print(
             f"  exact={overall['exact_rate']:.1%} "
@@ -396,20 +408,55 @@ def main() -> int:
         )
 
     host = platform.node() or "unknown"
-    report_path = _report_path()
-    _write_report(
-        suite_summaries=suite_summaries,
-        host=host,
-        n_clean=len(clean_rows),
-        n_asr=len(asr_rows),
-        report_path=report_path,
-    )
+    mode = _report_mode()
+    report_path = _report_path(mode)
+    if report_path is not None:
+        _write_report(
+            suite_summaries=suite_summaries,
+            host=host,
+            n_clean=n_clean,
+            n_asr=n_asr,
+            report_path=report_path,
+        )
 
     clean_exact = suite_summaries["clean_in"]["slices"]["overall"]["exact_rate"]
     asr_exact = suite_summaries["asr_in"]["slices"]["overall"]["exact_rate"]
     clean_sr = suite_summaries["clean_in"]["slices"]["strong_rule"]["exact_rate"]
     asr_sr = suite_summaries["asr_in"]["slices"]["strong_rule"]["exact_rate"]
-    if report_path == REPORT_PATH_W3:
+    if mode == "w5":
+        if clean_exact < W5_OVERALL_FLOOR:
+            print(
+                f"FAIL: clean_in overall exact {_fmt_pct(clean_exact)} "
+                f"< floor {_fmt_pct(W5_OVERALL_FLOOR)}",
+                file=sys.stderr,
+            )
+            return 1
+        if asr_exact < W5_OVERALL_FLOOR:
+            print(
+                f"FAIL: asr_in overall exact {_fmt_pct(asr_exact)} "
+                f"< floor {_fmt_pct(W5_OVERALL_FLOOR)}",
+                file=sys.stderr,
+            )
+            return 1
+        if clean_sr < 1.0:
+            print(
+                f"FAIL: clean_in strong-rule exact {_fmt_pct(clean_sr)} < 100%",
+                file=sys.stderr,
+            )
+            return 1
+        if asr_sr < 1.0:
+            print(
+                f"FAIL: asr_in strong-rule exact {_fmt_pct(asr_sr)} < 100%",
+                file=sys.stderr,
+            )
+            return 1
+        print(
+            "PASS verify_extract_baseline_in "
+            f"(INIT-011 W5; acceptance; overall clean={_fmt_pct(clean_exact)} "
+            f"asr={_fmt_pct(asr_exact)}; strong_rule 100%; default=regex; "
+            "W1–W3 reports untouched)"
+        )
+    elif mode == "w3":
         if clean_sr < 1.0:
             print(
                 f"FAIL: clean_in strong-rule exact {_fmt_pct(clean_sr)} < 100%",
@@ -428,7 +475,7 @@ def main() -> int:
             f"asr={_fmt_pct(asr_sr)}; overall clean={_fmt_pct(clean_exact)} "
             f"asr={_fmt_pct(asr_exact)}; default=regex)"
         )
-    elif report_path == REPORT_PATH_W2:
+    elif mode == "w2":
         if clean_exact <= W1_CLEAN_EXACT:
             print(
                 f"FAIL: clean_in exact {_fmt_pct(clean_exact)} "

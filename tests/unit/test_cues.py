@@ -43,6 +43,7 @@ def test_hinglish_distance_cues() -> None:
         "navigation",
         "distance",
     )
+    assert match_intent_cue("kitna door hai Cubbon Park") == ("navigation", "distance")
 
 
 def test_hinglish_navigate_cues() -> None:
@@ -62,11 +63,22 @@ def test_hinglish_reminder_cues() -> None:
     )
 
 
+def test_hinglish_music_weather_cues() -> None:
+    assert match_intent_cue("gaana chalao Tum Hi Ho") == ("media", "music_play")
+    assert match_intent_cue("bangalore mein mausam kaisa hai") == (
+        "weather",
+        "current_weather",
+    )
+    assert match_intent_cue("kal bangalore mein barish hogi kya") == (
+        "weather",
+        "rain_forecast",
+    )
+
+
 def test_no_cue_for_unrelated() -> None:
     assert match_intent_cue("play Believer on Spotify") is None
     assert match_intent_cue("find nearby restaurants") is None
     assert match_intent_cue("Call Priya") is None
-    assert match_intent_cue("gaana chalao Tum Hi Ho") is None
     assert match_intent_cue("Neha ko call karo") is None
     assert match_intent_cue("paas mein restaurants dikhao") is None
-    assert match_intent_cue("bangalore mein mausam kaisa hai") is None
+    assert match_intent_cue("Spotify pe Believer chalao") is None

@@ -421,8 +421,9 @@ Clean gold remains the CI regress suite. ASR gold is additional; do not replace 
 | `tests/fixtures/args_gold_in.tsv` | **live** W2 | Latin Hinglish clean extract gold (≥20); same columns as §7c; **canonical** city forms where gazetteer applies (Bangalore/Mysore/Mumbai/Chennai/Kolkata/Gurugram — EN-gold aligned); localities identity |
 | `tests/fixtures/args_gold_asr_in.tsv` | **live** W2 | ASR-style IN rows (≥12); additive — do not replace `args_gold_asr.tsv`; canonical where normalize applies |
 | IN baseline report | **live** W1 | [`Extract-Baseline-IN-INIT-INTENTIFIER-011-W1.md`](../reports/Extract-Baseline-IN-INIT-INTENTIFIER-011-W1.md) — W1 surface-form baseline (do not overwrite) |
-| IN progress report | **live** W2 | [`Extract-Progress-IN-INIT-INTENTIFIER-011-W2.md`](../reports/Extract-Progress-IN-INIT-INTENTIFIER-011-W2.md) via `verify_extract_baseline_in` (default; set `INIT011_IN_REPORT=w1` to rewrite baseline) |
-| `tests/fixtures/assistant_eval_in.tsv` | **Planned** W5 | Dual classify suite; EN `assistant_eval.tsv` remains CI regress |
+| IN progress report | **live** W2–W3 | [`Extract-Progress-IN W2`](../reports/Extract-Progress-IN-INIT-INTENTIFIER-011-W2.md) / [W3](../reports/Extract-Progress-IN-INIT-INTENTIFIER-011-W3.md); `INIT011_IN_REPORT=w1\|w2\|w3` to rewrite; default W5 acceptance (no clobber) |
+| `tests/fixtures/assistant_eval_in.tsv` | **live** W5 | Dual classify suite (≥20; P0+P1); floors intent ≥80% / capability ≥85%; EN `assistant_eval.tsv` remains CI regress |
+| Dual acceptance report | **live** W5 | [`Dual-Acceptance-INIT-INTENTIFIER-011-W5.md`](../reports/Dual-Acceptance-INIT-INTENTIFIER-011-W5.md) |
 | IN gazetteer / aliases | **live** W2 | `src/intentifier/args/gazetteer_in.py` — city aliases + trailing honorific strip (`ji`/`sir`/`madam`); hooked from `_finalize_filled`; phones opaque; cap documented inline |
 | Script | Locked | Latin / romanized Hinglish only; Devanagari OOS (ADR-010) |
 

@@ -1,0 +1,27 @@
+# INIT-011 assistant_eval_in — Latin Hinglish; §5f columns; P0+P1 coverage (W5).
+utterance	expected_capability	expected_intent	args_json	missing_required	route_class
+le chalo Indiranagar	navigation	navigate_direct	{"destination":"Indiranagar"}	-	direct
+Indiranagar le chalo	navigation	navigate_direct	{"destination":"Indiranagar"}	-	direct
+mujhe airport le chalo	navigation	navigate_direct	{"destination":"airport"}	-	-
+kitna door hai Cubbon Park	navigation	distance	{"destination":"Cubbon Park"}	-	direct
+Cubbon Park kitna door hai	navigation	distance	{"destination":"Cubbon Park"}	-	-
+airport se kitna door hai	navigation	distance	{"destination":"airport"}	-	-
+mujhe kal subah meeting ka yaad dilana	reminders	set_reminder	{}	-	direct
+kal subah yaad dilana call mom	reminders	set_reminder	{}	-	-
+shaam ko 5 baje grocery ka reminder lagao	reminders	set_reminder	{}	-	-
+Whitefield ka traffic kaisa hai	navigation	traffic	{}	-	-
+Outer Ring Road pe traffic bahut hai kya	navigation	traffic	{}	-	-
+route pe traffic kaisa hai	navigation	traffic	{}	-	-
+Whitefield ke liye metro kaise jaaye	navigation	transit_directions	{}	-	-
+Electronic City bus se kitna time lagega	navigation	transit_directions	{}	-	-
+Cubbon Park ke paas restaurants dikhao	places	places_search_text	{"query":"restaurants"}	-	direct
+nearest McDonald's kahan hai	places	places_search_text	{"query":"McDonald's"}	-	-
+paas mein restaurants dikhao	places	places_search_type	{"place_type":"restaurants"}	-	-
+gaana chalao Tum Hi Ho	media	music_play	{"track":"Tum Hi Ho"}	-	-
+Spotify pe Believer chalao	media	music_play	{"track":"Believer","platform":"spotify"}	-	-
+Neha ko call karo	communication	make_call	{"contact":"Neha"}	-	direct
+papa ji ko call karo	communication	make_call	{"contact":"papa"}	-	-
+aaj mausam kaisa hai	weather	current_weather	{}	-	-
+bangalore mein mausam kaisa hai	weather	current_weather	{}	-	-
+kal bangalore mein barish hogi kya	weather	rain_forecast	{}	-	-
+aaj barish hogi kya	weather	rain_forecast	{}	-	-

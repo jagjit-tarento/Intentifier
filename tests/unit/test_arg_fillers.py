@@ -69,6 +69,17 @@ def test_fill_text_music_structured() -> None:
     assert fill_text(text, _arg("text"), name="query") is None
 
 
+def test_fill_text_music_gaana_chalao() -> None:
+    text = "gaana chalao Tum Hi Ho"
+    assert fill_text(text, _arg("text"), name="track") == "Tum Hi Ho"
+    assert fill_text(text, _arg("text"), name="query") is None
+    asr = "gaana chalao tum hi ho"
+    assert fill_text(asr, _arg("text"), name="track") == "tum hi ho"
+    pe = "Spotify pe Believer chalao"
+    assert fill_text(pe, _arg("text"), name="track") == "Believer"
+    assert fill_text(pe, _arg("text"), name="platform") == "spotify"
+
+
 def test_fill_text_music_vague_query() -> None:
     text = "Play some jazz"
     assert fill_text(text, _arg("text"), name="track") is None

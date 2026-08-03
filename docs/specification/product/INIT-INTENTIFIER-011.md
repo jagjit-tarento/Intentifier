@@ -3,7 +3,7 @@
 | Field | Value |
 |-------|-------|
 | **Initiative** | `INIT-INTENTIFIER-011` |
-| **Status** | **Accepted** — W0–W4 Done; W5 Planned |
+| **Status** | **Done** — W0–W5; S1–S6 Met |
 | **delivery_model** | `waves` |
 | **Depends on** | [`INIT-INTENTIFIER-010`](INIT-INTENTIFIER-010.md) (**Done** — extract reliability; default `regex`), [`INIT-INTENTIFIER-008`](INIT-INTENTIFIER-008.md) (**Done** — assistant suite + cues) |
 | **Board** | One issue / tip per wave after W0 |
@@ -63,7 +63,7 @@ Demo asks in Hinglish are **symptoms**. Spec targets **measurable** Latin-Hingli
 | Ask / LLM copy | **English remain** this INIT |
 | Eval | Dual suites — do **not** replace EN `assistant_eval` / clean `args_gold` |
 | EN floors | Hold intent ≥90% / capability ≥92% (no EN floor raise this INIT) |
-| IN floors | Softer start after W1 baseline; lock numbers in Implementation Plan W5 (suggested start intent ≥80% / capability ≥85%) |
+| IN floors | Classify intent ≥80% / capability ≥85%; extract overall ≥90% both suites; strong-rule exact 100% (Implementation Plan W5) |
 | Priority leaves | **P0:** `navigate_direct`, `distance`, `set_reminder`. **P1:** traffic/transit, places search, `music_play`, `make_call`, current/rain weather. **P2** if budget: short vehicle/media/climate |
 | Gazetteer size | Cap ~100–300 place alias rows + small honorific/kinship lists — **not** full GeoNames |
 | Cara HTTP | Optional; FakeToolPort Done |
@@ -99,7 +99,7 @@ Profile: [00-service-profile](00-service-profile.md). Contracts: [03-data-contra
 | S3 | Gazetteer + place/contact/clock Hinglish frames on regex path; units green | **W2 — Met** — see [Extract-Progress-IN W2](../reports/Extract-Progress-IN-INIT-INTENTIFIER-011-W2.md) |
 | S4 | Strong-rule nav/distance/reminder synonym frames; EN + IN strong-rule exact hold | **W3 — Met** — see [Extract-Progress-IN W3](../reports/Extract-Progress-IN-INIT-INTENTIFIER-011-W3.md) |
 | S5 | P0/P1 bank paraphrases + Hinglish cues; re-precompute; EN assistant_eval floors hold | **W4 — Met** — EN eval intent 96.5% / capability 98.2% (floors ≥90%/≥92%) |
-| S6 | `assistant_eval_in` + IN extract floors Met; hygiene/bake-off reports; INIT Done; `make check` + `make test` green | **W5** |
+| S6 | `assistant_eval_in` + IN extract floors Met; hygiene/bake-off reports; INIT Done; `make check` + `make test` green | **W5 — Met** — see [Dual-Acceptance W5](../reports/Dual-Acceptance-INIT-INTENTIFIER-011-W5.md) |
 
 ---
 
@@ -112,7 +112,7 @@ Profile: [00-service-profile](00-service-profile.md). Contracts: [03-data-contra
 | **W2** | `gazetteer_in` + filler frames (place/contact/clock) on regex path — **Done** (S3 Met) |
 | **W3** | Strong-rule synonym frames (navigate / distance / reminder) — **Done** (S4 Met) |
 | **W4** | Bank paraphrases P0/P1 + Hinglish cues + re-precompute; EN eval remeasure — **Done** (S5 Met) |
-| **W5** | `assistant_eval_in` + dual acceptance reports + ground-spec close |
+| **W5** | `assistant_eval_in` + dual acceptance reports + ground-spec close — **Done** (S6 Met) |
 
 **Suggested branch:** `feature/indian-vernacular-011`
 

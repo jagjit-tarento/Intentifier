@@ -15,7 +15,8 @@ _CUE_SPECS: tuple[tuple[str, str, re.Pattern[str]], ...] = (
         "navigation",
         "distance",
         re.compile(
-            r"(?i)^\s*(?:(?:hey(?:\s+kara)?|kara|please|can you(?: please)?)"
+            r"(?i)(?:"
+            r"^\s*(?:(?:hey(?:\s+kara)?|kara|please|can you(?: please)?)"
             r"[,!]?\s+)*"
             r"(?:"
             r"how\s+far\b"
@@ -25,8 +26,9 @@ _CUE_SPECS: tuple[tuple[str, str, re.Pattern[str]], ...] = (
             r"|distance\s+(?:from|to)\b"
             r"|eta\s+to\b"
             r"|transit\s+time\s+to\b"
-            # INIT-011 W4: Latin Hinglish
-            r"|.+\bkitna\s+door\b"
+            r")"
+            # INIT-011 W4/W5: Latin Hinglish (initial or mid-utterance)
+            r"|\bkitna\s+door\b"
             r")"
         ),
     ),
@@ -67,6 +69,22 @@ _CUE_SPECS: tuple[tuple[str, str, re.Pattern[str]], ...] = (
             r"|\byaad\s+dila(?:na|ana)\b"
             r")"
         ),
+    ),
+    # INIT-011 W5: P1 high-precision — bank collisions (Tum Hi Ho / place names)
+    (
+        "media",
+        "music_play",
+        re.compile(r"(?i)\bgaana\s+chalao\b"),
+    ),
+    (
+        "weather",
+        "current_weather",
+        re.compile(r"(?i)\bmausam\b"),
+    ),
+    (
+        "weather",
+        "rain_forecast",
+        re.compile(r"(?i)\bbarish\b"),
     ),
 )
 

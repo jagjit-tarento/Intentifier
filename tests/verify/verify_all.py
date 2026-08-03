@@ -16,6 +16,7 @@ REGISTERED = (
     "tests.verify.verify_tui_batch_summary",
     "tests.verify.verify_embedder_bakeoff",
     "tests.verify.verify_assistant_eval",
+    "tests.verify.verify_assistant_eval_in",
     "tests.verify.verify_llm_openai_compat",
     "tests.verify.verify_extract_bakeoff",
     "tests.verify.verify_extract_baseline_in",

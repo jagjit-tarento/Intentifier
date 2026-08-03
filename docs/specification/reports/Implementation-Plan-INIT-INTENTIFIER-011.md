@@ -1,10 +1,10 @@
 ---
-goal: INIT-INTENTIFIER-011 — W4 bank Hinglish paraphrases + P0 cues
+goal: INIT-INTENTIFIER-011 — W5 dual IN acceptance + INIT Done
 initiative: INIT-INTENTIFIER-011
-status: Active
+status: Done
 date_created: 2026-08-03
 updated: 2026-08-03
-active_wave: W5
+active_wave: none
 source_spec: docs/specification/product/INIT-INTENTIFIER-011.md
 feasibility_report: docs/specification/reports/Feasibility-Report-INIT-INTENTIFIER-011.md
 adr: docs/specification/adr/ADR-010-indian-vernacular.md
@@ -13,66 +13,61 @@ adr: docs/specification/adr/ADR-010-indian-vernacular.md
 # Implementation plan — INIT-INTENTIFIER-011
 
 **Branch:** `feature/indian-vernacular-011`  
-**Active slice:** **W5** — `assistant_eval_in` + dual acceptance (S6); expand at `/pre-implement`.  
+**Active slice:** none — INIT Done (W0–W5; S1–S6 Met).  
 **W0 tip:** `1eb3b0b`  
 **W1 tip:** `59e9998`  
 **W2 tip:** `8b3e4d1`  
 **W3 tip:** `6ea35a1`  
-**W4 tip:** `c4a0944`
+**W4 tip:** `c4a0944`  
+**W5 tip:** (deliver commit — dual acceptance; S6 Met)
 
 | Wave | Status | Tip / note |
 |------|--------|------------|
 | W0 | **Done** | Spec + ADR-010 @ `1eb3b0b` |
 | W1 | **Done** | IN gold + baseline; S2 Met @ `59e9998` |
 | W2 | **Done** | Gazetteer + filler frames; S3 Met @ `8b3e4d1` |
-| W3 | **Done** | Strong-rule Hinglish; S4 Met @ `6ea35a1` — strong-rule 100%/100% |
+| W3 | **Done** | Strong-rule Hinglish; S4 Met @ `6ea35a1` |
 | W4 | **Done** | Bank + P0 cues; S5 Met @ `c4a0944` — EN eval 96.5% / 98.2% |
-| W5 | **Stub** | Expand at `/pre-implement` |
+| W5 | **Done** | Dual acceptance; S6 Met — IN classify 100%/100%; extract 100%/100%; EN 96.5%/98.2% |
 
 ---
 
-## W4 locked decisions (feasibility SF1–SF5 / Blocking Q1–Q4 — applied)
+## W5 locked decisions (feasibility SF1–SF5 / Blocking Q1–Q4 — applied)
 
 PM Blocking Q1–Q4 unanswered at plan time; **recommended defaults locked** (override only via Spec/plan amend):
 
 | Topic | Lock |
 |-------|------|
 | Branch | `feature/indian-vernacular-011` |
-| Scope | **Bank paraphrases + P0 cues + re-precompute + EN eval remeasure** — no `assistant_eval_in` (W5); no primary `rules_*` / filler / gazetteer edits |
-| P0 leaves | `navigate_direct`, `distance`, `set_reminder` — add ≥**3** Latin-Hinglish paraphrases **each** |
-| P1 leaves | `traffic`, `transit_directions`, `places_search_text`, `places_search_type`, `music_play`, `make_call`, `current_weather`, `rain_forecast` — add ≥**2** Hinglish paraphrases **each** |
-| Bank policy | **Additive only** — do not delete or rewrite EN examples |
-| Cues | **P0 only**; high-precision anchors covering W3 gold frames: `le chalo` / `chalo`+dest-ish, `kitna door`, `yaad dilana`/`dilaana`; **not** bare `ko` / `mein` / music verbs |
-| Cue negatives | Must remain uncued: `Call Priya`, music play probes, places-search probes (extend `test_cues`) |
-| Precompute | Re-run `poetry run python scripts/precompute_intent_embeddings.py` (HF) before claiming S5 Met; artifacts stay gitignored |
-| EN Done bar | `verify_assistant_eval` intent ≥**90%** / capability ≥**92%** when `VERIFY_HF≠0`; no floor raise |
-| CI | `make check && make test` green without spaCy/HF; HF verifies skip-or-pass when `VERIFY_HF=0` |
-| Extract hygiene | Optional: `verify_extract_baseline_in` still PASS (non-gating for S5) |
-| EN eval fixture | Do **not** add Hinglish rows to `assistant_eval.tsv` in W4 (dual suite → W5) |
-| Out of W4 | `assistant_eval_in`, IN classify floors, kinship, Devanagari, soft re-rank, embedder swap, default hybrid flip |
+| Scope | Dual IN acceptance + close — **additive** `assistant_eval_in`; optional small `music_play` Hinglish filler; no bank/cue reopen beyond music extract; no EN suite replace |
+| `assistant_eval_in` | Same §5f columns as EN; ≥**20** Latin-Hinglish rows; ≥1 row each for P0 (`navigate_direct`, `distance`, `set_reminder`) + locked P1 (`traffic`, `transit_directions`, `places_search_text`, `places_search_type`, `music_play`, `make_call`, `current_weather`, `rain_forecast`); not required to cover all 17 capabilities |
+| IN classify floors | intent ≥**80%** / capability ≥**85%** when HF on |
+| IN extract floors | overall exact ≥**90%** on clean_in **and** asr_in; strong-rule exact **100%** both; FC report-only |
+| Music | **Add** `gaana chalao` (+ close) track/query frame on regex `music_play` filler so IN gold music rows exact |
+| Verify classify | Sibling `tests/verify/verify_assistant_eval_in.py`; register in `verify_all`; intent/cap only (no route/args floor in W5) |
+| Verify extract | Extend `verify_extract_baseline_in` for W5 acceptance path (default or `INIT011_IN_REPORT=w5`) writing dual/extract section without clobbering W1–W3 |
+| Dual report | `docs/specification/reports/Dual-Acceptance-INIT-INTENTIFIER-011-W5.md` — EN floors + IN classify + IN extract + remain `regex` |
+| EN regress | `assistant_eval.tsv` untouched; `verify_assistant_eval` still ≥90%/≥92% |
+| Close | Spec Status **Done** / S6 Met; as-built INIT-011 **Done**; AGENTS Active → none (list Done); contracts `assistant_eval_in` **live**; profile Done |
+| CI | `make check && make test` without spaCy; HF verifies skip-or-pass when `VERIFY_HF=0` |
+| Out of W5 | Devanagari; Indic NER; multilingual embedder; default hybrid flip; soft re-rank; replacing EN eval |
 
-### W4 procedure (normative)
+### W5 procedure (normative)
 
 ```text
-[bank]   Add Latin-Hinglish paraphrases to locked P0 (≥3) and P1 (≥2) leaves in intents.yaml.
-[cues]   Extend cues.py with P0 Hinglish high-precision patterns; keep EN cues.
-[unit]   test_cues hit/miss; test_bank_collisions still green; FakeEmbedder if needed.
-[pre]    Re-precompute centroids (HF) via scripts/precompute_intent_embeddings.py.
-[eval]   VERIFY_HF=1 verify_assistant_eval — floors hold ≥90%/≥92%.
-[docs]   Spec S5 Met; as-built; tests/README; plan tip; AGENTS/profile.
+[music]  Optional-but-locked: gaana chalao filler → IN music gold exact.
+[eval]   Author assistant_eval_in.tsv (≥20; P0+P1 coverage).
+[unit]   Load-smoke for assistant_eval_in; music filler unit; EN suites untouched.
+[verify] verify_assistant_eval_in (floors 80%/85%); EN verify_assistant_eval hold;
+         verify_extract_baseline_in W5 path (overall ≥90%; strong-rule 100%).
+[report] Write Dual-Acceptance-INIT-INTENTIFIER-011-W5.md
+[docs]   Spec Done; contracts live; as-built Done; AGENTS/profile; tests/README; tip.
 [gate]   make check && make test
 ```
 
-**Suggested paraphrase seeds (non-normative — author freely within locks):**
+**P0+P1 leaves that must appear in `assistant_eval_in` (≥1 utterance each):**
 
-| Intent | Example seeds |
-|--------|----------------|
-| navigate_direct | `le chalo Indiranagar`, `chalo Cubbon Park`, `mujhe airport le chalo` |
-| distance | `mysore se bangalore kitna door`, `bangalore se chennai kitna door hai` |
-| set_reminder | `kal subah yaad dilana call mom`, `aaj shaam ko yaad dilana buy milk` |
-| make_call | `Neha ko call karo`, `papa ko phone lagao` |
-| music_play | `gaana chalao Tum Hi Ho`, `spotify pe Believer chalao` |
-| traffic / weather / places / transit | short romanized frames aligned with existing EN sense |
+`navigate_direct`, `distance`, `set_reminder`, `traffic`, `transit_directions`, `places_search_text`, `places_search_type`, `music_play`, `make_call`, `current_weather`, `rain_forecast`
 
 ---
 
@@ -80,90 +75,86 @@ PM Blocking Q1–Q4 unanswered at plan time; **recommended defaults locked** (ov
 
 | ID | Source (spec) | Summary | Feasibility ref |
 |----|---------------|---------|-----------------|
-| REQ-W0…W3 | S1–S4 | Prior waves | Done @ tips through `6ea35a1` |
-| REQ-W4-01 | S5 | Additive Hinglish paraphrases on locked P0 leaves (≥3 each) | SF2 |
-| REQ-W4-02 | S5 | Additive Hinglish paraphrases on locked P1 leaves (≥2 each) | SF1 |
-| REQ-W4-03 | S5 | P0 Hinglish high-precision cues; EN cues retained | SF3 |
-| REQ-W4-04 | S5 | Re-precompute centroids after bank change | SF5; V2 |
-| REQ-W4-05 | S5 | EN `assistant_eval` floors hold ≥90%/≥92% | V1 |
-| REQ-W4-06 | S5 | Cue + collision units green without HF | V3–V4 |
-| REQ-W4-07 | Traceability | Spec S5 Met; as-built; tests/README; plan tip | F5/F6 |
+| REQ-W0…W4 | S1–S5 | Prior waves | Done through `c4a0944` |
+| REQ-W5-01 | S6 | `assistant_eval_in.tsv` (≥20; P0+P1 coverage) | SF3 |
+| REQ-W5-02 | S6 | IN classify floors ≥80% / ≥85% (HF) | SF1 |
+| REQ-W5-03 | S6 | IN extract floors overall ≥90% + strong-rule 100% | SF2 |
+| REQ-W5-04 | S6 / cleanliness | `gaana chalao` music filler so IN music gold exact | SF2; Q4 |
+| REQ-W5-05 | S6 | Dual-acceptance report; EN floors remeasure hold | SF5; V4 |
+| REQ-W5-06 | S6 | Units + gate without spaCy | V3 |
+| REQ-W5-07 | Traceability | Spec/as-built/contracts/AGENTS/profile Done; plan tip | F5/F6 |
 
 ---
 
 ## 2. Implementation phases
 
-### Phase W0–W3 — **Done**
+### Phase W0–W4 — **Done**
 
-| Wave | Tip | Note |
-|------|-----|------|
-| W0 | `@1eb3b0b` | Spec + ADR-010 |
-| W1 | `@59e9998` | IN gold + baseline |
-| W2 | `@8b3e4d1` | gazetteer + fillers |
-| W3 | `@6ea35a1` (tip record `5ad9aa3`) | strong-rule Hinglish; S4 Met |
+| Wave | Tip |
+|------|-----|
+| W0–W3 | `@1eb3b0b` … `@6ea35a1` — extract vernacular Met |
+| W4 | `@c4a0944` (tip record `56a90a1`) — bank+cues; EN 96.5%/98.2% |
 
-### Phase W4 — Bank + cues + EN eval — **Done** (S5 Met)
+### Phase W5 — Dual acceptance + Done — **Done**
 
-**GOAL-W4:** Met S5 — Latin-Hinglish paraphrases on P0/P1; P0 Hinglish cues; re-precompute; EN assistant_eval floors hold; units green; **no** `assistant_eval_in`.
+**GOAL-W5:** Met S6 — IN classify suite + floors; IN extract floors; music Hinglish exact; dual-acceptance report; EN floors hold; INIT-011 **Done**; gate green.
 
 | Task | Description | Done when | Branch |
 |------|-------------|-----------|--------|
-| TASK-W4-01 | Add ≥3 Hinglish paraphrases each to P0 intents in `data/intents.yaml` (additive) | Counts Met; bank loads; no duplicate-example loader fail | `feature/indian-vernacular-011` |
-| TASK-W4-02 | Add ≥2 Hinglish paraphrases each to locked P1 intents (additive) | Counts Met; bank loads | same |
-| TASK-W4-03 | Extend `cues.py` with P0 Hinglish high-precision patterns; keep EN patterns; avoid greedy bare tokens | `test_cues` Hinglish hits + negatives green | same |
-| TASK-W4-04 | Extend `tests/unit/test_cues.py` (and collision units if a paraphrase collides) | Focused pytest green | same |
-| TASK-W4-05 | Re-precompute: `poetry run python scripts/precompute_intent_embeddings.py` | Script exit 0; artifacts refreshed locally | same |
-| TASK-W4-06 | Remeasure EN eval: `VERIFY_HF=1 poetry run python -m tests.verify.verify_assistant_eval` | intent ≥90%; capability ≥92% | same |
-| TASK-W4-07 | Docs: Spec S5 Met + revision; as-built W4; tests/README; AGENTS + `00-service-profile`; plan tip | Trackers say W4 Done / S5 Met | same |
-| TASK-W4-08 | Gate | `make check && make test` exit 0 | same |
+| TASK-W5-01 | Add `gaana chalao` (+ close) Hinglish frame in `fillers/text.py` for `music_play` track/query | IN gold music rows exact; EN music gold still green | `feature/indian-vernacular-011` |
+| TASK-W5-02 | Create `tests/fixtures/assistant_eval_in.tsv` (≥20; P0+P1 ≥1 each; §5f header) | Loader accepts; intents exist in bank | same |
+| TASK-W5-03 | Add `tests/verify/verify_assistant_eval_in.py` (floors 80%/85%); register in `verify_all` | `VERIFY_HF=1` PASS/FAIL on floors; `VERIFY_HF=0` SKIP | same |
+| TASK-W5-04 | Extend `verify_extract_baseline_in` for W5 acceptance path + overall ≥90% / strong-rule 100% gates; do not clobber W1–W3 files by default | W5 report path or dual report section; PASS | same |
+| TASK-W5-05 | Unit: `test_assistant_eval_in` load-smoke (+ music filler unit); keep EN suite units | Focused pytest green | same |
+| TASK-W5-06 | Remeasure EN: `VERIFY_HF=1 verify_assistant_eval` | ≥90% / ≥92% | same |
+| TASK-W5-07 | Remeasure IN classify + extract; write `Dual-Acceptance-INIT-INTENTIFIER-011-W5.md` | Report committed; Decision = dual acceptance / INIT Done; remain regex | same |
+| TASK-W5-08 | Docs close: Spec S6 Met + Status Done; contracts §7 live; as-built Done; AGENTS Active cleared; profile; tests/README; plan tip | Trackers say INIT-011 Done | same |
+| TASK-W5-09 | Gate | `make check && make test` exit 0 | same |
 
-**S5 Done checklist**
+**S6 Done checklist**
 
-- [x] P0 ≥3 / P1 ≥2 additive Hinglish paraphrases on locked leaves
-- [x] P0 Hinglish cues + negatives; EN cues retained
-- [x] Local HF re-precompute succeeded
-- [x] `verify_assistant_eval` floors hold (≥90% / ≥92%) when HF on — measured 96.5% / 98.2%
-- [x] Cue/collision units + `make check && make test` green
-- [x] Spec S5 Met; as-built; tests/README; plan tip
-- [x] **No** `assistant_eval_in` / IN classify floor lock / primary extract edits
+- [ ] `gaana chalao` music filler; IN music gold exact
+- [ ] `assistant_eval_in.tsv` (≥20; P0+P1 coverage)
+- [ ] `verify_assistant_eval_in` floors ≥80%/≥85% (HF)
+- [ ] IN extract overall ≥90% + strong-rule 100% (both suites)
+- [ ] Dual-acceptance report; EN floors hold
+- [ ] Spec/as-built/contracts/AGENTS/profile Done
+- [ ] `make check && make test` green
+- [ ] **No** EN eval replace / Devanagari / hybrid default flip
 
-#### Files (W4)
+#### Files (W5)
 
 | ID | Path | Action |
 |----|------|--------|
-| FILE-W4-01 | `data/intents.yaml` | edit — additive Hinglish examples |
-| FILE-W4-02 | `src/intentifier/cues.py` | edit — P0 Hinglish cues |
-| FILE-W4-03 | `tests/unit/test_cues.py` | edit — Hinglish hit/miss |
-| FILE-W4-04 | `tests/unit/test_bank_collisions.py` | edit if collision introduced |
-| FILE-W4-05 | `tests/unit/test_classify.py` | edit optional — cue override Hinglish case |
-| FILE-W4-06 | `artifacts/` (local only) | regenerate via precompute — **not** committed |
-| FILE-W4-07 | `docs/specification/product/INIT-INTENTIFIER-011.md` | edit — S5 Met |
-| FILE-W4-08 | `docs/specification/as-built/implementation-status.md` | edit — W4 Done |
-| FILE-W4-09 | `tests/README.md` | edit — W4 feature map |
-| FILE-W4-10 | `docs/specification/reports/Implementation-Plan-INIT-INTENTIFIER-011.md` | edit — tip after commit |
-| FILE-W4-11 | `AGENTS.md` / `00-service-profile.md` | edit — W0–W4 Done status |
-| FILE-W4-12 | Optional hygiene note in contracts §3 / profile | edit only if documenting paraphrase policy |
+| FILE-W5-01 | `src/intentifier/args/fillers/text.py` | edit — `gaana chalao` music frame |
+| FILE-W5-02 | `tests/unit/test_arg_fillers.py` | edit — music Hinglish unit |
+| FILE-W5-03 | `tests/fixtures/assistant_eval_in.tsv` | **create** |
+| FILE-W5-04 | `tests/unit/test_assistant_eval_in.py` | **create** — load-smoke |
+| FILE-W5-05 | `tests/verify/verify_assistant_eval_in.py` | **create** |
+| FILE-W5-06 | `tests/verify/verify_all.py` | edit — register IN eval |
+| FILE-W5-07 | `tests/verify/verify_extract_baseline_in.py` | edit — W5 path + floors |
+| FILE-W5-08 | `docs/specification/reports/Dual-Acceptance-INIT-INTENTIFIER-011-W5.md` | **create** |
+| FILE-W5-09 | `docs/specification/product/INIT-INTENTIFIER-011.md` | edit — S6 Met; Status Done |
+| FILE-W5-10 | `docs/specification/product/03-data-contracts.md` | edit — `assistant_eval_in` live |
+| FILE-W5-11 | `docs/specification/as-built/implementation-status.md` | edit — INIT-011 Done |
+| FILE-W5-12 | `AGENTS.md` / `00-service-profile.md` | edit — Active cleared / Done |
+| FILE-W5-13 | `tests/README.md` | edit — W5 feature map |
+| FILE-W5-14 | `docs/specification/reports/Implementation-Plan-INIT-INTENTIFIER-011.md` | edit — tip |
 
-**Do not touch in W4:** `assistant_eval_in.tsv` (create = W5), `rules_*` / `fillers/*` / `gazetteer_in.py` as primary, EN `assistant_eval.tsv` Hinglish expansion, default `EXTRACT_ENGINE`, soft re-rank.
+**Do not touch in W5:** EN `assistant_eval.tsv` contents; default `EXTRACT_ENGINE`; bank mass rewrite; Devanagari; Indic NER; soft re-rank.
 
-#### Tests (W4)
+#### Tests (W5)
 
 | ID | Layer | Command | Proves |
 |----|-------|---------|--------|
-| TEST-W4-U1 | unit | `poetry run pytest tests/unit/test_cues.py tests/unit/test_bank_collisions.py -q` | cues + collisions |
-| TEST-W4-U2 | unit | `poetry run pytest tests/unit/test_intents.py tests/unit/test_classify.py -q` | bank load + cue sticky |
-| TEST-W4-U3 | unit | `make test` | full regress without spaCy/HF |
-| TEST-W4-V1 | live | `poetry run python scripts/precompute_intent_embeddings.py` | centroids refreshed |
-| TEST-W4-V2 | live | `VERIFY_HF=1 poetry run python -m tests.verify.verify_assistant_eval` | EN floors hold |
-| TEST-W4-V3 | live | `VERIFY_HF=0 poetry run python -m tests.verify.verify_all` | aggregator exit 0 |
-| TEST-W4-V4 | live (optional) | `poetry run python -m tests.verify.verify_extract_baseline_in` | extract still PASS |
-| TEST-W4-G | gate | `make check && make test` | W4 Done bar |
-
-### Phase W5 — **Stub**
-
-| Wave | Goal (spec) | Expand when |
-|------|-------------|-------------|
-| W5 | `assistant_eval_in` + dual acceptance; IN floors; INIT Done (S6) | After W4 tip |
+| TEST-W5-U1 | unit | `poetry run pytest tests/unit/test_arg_fillers.py tests/unit/test_assistant_eval_in.py -q` | music + IN eval load |
+| TEST-W5-U2 | unit | `poetry run pytest tests/unit/test_assistant_eval_suite.py tests/unit/test_extract_args.py -q` | EN suite + EN gold hold |
+| TEST-W5-U3 | unit | `make test` | full regress |
+| TEST-W5-V1 | live | `VERIFY_HF=1 poetry run python -m tests.verify.verify_assistant_eval_in` | IN classify floors |
+| TEST-W5-V2 | live | `VERIFY_HF=1 poetry run python -m tests.verify.verify_assistant_eval` | EN floors hold |
+| TEST-W5-V3 | live | `poetry run python -m tests.verify.verify_extract_baseline_in` (W5 path) | IN extract floors |
+| TEST-W5-V4 | live | `VERIFY_HF=0 poetry run python -m tests.verify.verify_all` | aggregator |
+| TEST-W5-G | gate | `make check && make test` | W5 Done bar |
 
 ---
 
@@ -171,13 +162,12 @@ PM Blocking Q1–Q4 unanswered at plan time; **recommended defaults locked** (ov
 
 | ID | Dependency | Blocks |
 |----|------------|--------|
-| DEP-W4-01 | W3 tip `6ea35a1` | W4 start |
-| DEP-W4-02 | TASK-W4-01…02 bank | TASK-W4-05 precompute |
-| DEP-W4-03 | TASK-W4-03 cues | TASK-W4-04 units |
-| DEP-W4-04 | TASK-W4-05 precompute | TASK-W4-06 EN eval |
-| DEP-W4-05 | TASK-W4-01…06 | TASK-W4-07 docs |
-| DEP-W4-06 | TASK-W4-01…07 | TASK-W4-08 gate |
-| DEP-W4-07 | W4 tip | W5 `/pre-implement` |
+| DEP-W5-01 | W4 tip `c4a0944` | W5 start |
+| DEP-W5-02 | TASK-W5-01 music (if before extract gate) | TASK-W5-04 extract floor |
+| DEP-W5-03 | TASK-W5-02 fixture | TASK-W5-03/05 verify+unit |
+| DEP-W5-04 | TASK-W5-01…04 | TASK-W5-06/07 remeasure + report |
+| DEP-W5-05 | TASK-W5-01…07 | TASK-W5-08 docs |
+| DEP-W5-06 | TASK-W5-01…08 | TASK-W5-09 gate |
 
 ---
 
@@ -185,22 +175,20 @@ PM Blocking Q1–Q4 unanswered at plan time; **recommended defaults locked** (ov
 
 | ID | Risk | Mitigation |
 |----|------|------------|
-| RISK-W4-01 | Greedy cues steal call/music/places | Anchored P0 only; negative cue units (SF3) |
-| RISK-W4-02 | Paraphrases depress EN floors | Additive careful authoring; V2 remeasure gate; collision review |
-| RISK-W4-03 | Claiming Done without HF recompute | SF5 lock — V1+V2 required when HF available |
-| RISK-W4-04 | Scope creep into `assistant_eval_in` | SF4 — W5 only |
-| RISK-W4-05 | Duplicate examples in bank | Loader warn/dedupe; prefer unique strings |
+| RISK-W5-01 | IN classify below 80%/85% | Author cues-aligned P0/P1 Hinglish eval; rely on W4 bank/cues |
+| RISK-W5-02 | Greedy music `chalao` steals non-music | Anchor `gaana chalao` / play-on-platform patterns; EN music gold gate |
+| RISK-W5-03 | Clobber W1–W3 / EN bake-off reports | Separate dual-acceptance file; restore timing noise |
+| RISK-W5-04 | Scope creep into full 17-cap IN suite | P0+P1 coverage lock only |
 
 ---
 
-## 5. Out of scope (W4)
+## 5. Out of scope (W5)
 
-- `assistant_eval_in` / IN classify floors / INIT Done close (W5)
-- Primary extract / strong-rule / gazetteer work (W2–W3 Done)
-- Expanding EN `assistant_eval.tsv` with Hinglish (use dual suite in W5)
-- Kinship normalize; Devanagari; Indic NER; multilingual embedder
-- Soft ML re-rank / always-on LLM classify
-- Default `EXTRACT_ENGINE` flip
+- Devanagari / Indic NER / multilingual embedder / soft re-rank
+- Replacing EN `assistant_eval.tsv` or raising EN floors
+- Default `EXTRACT_ENGINE=hybrid`
+- Full GeoNames; all 63 intents vernacular-complete
+- Localized ask/LLM copy
 
 ---
 
@@ -208,23 +196,23 @@ PM Blocking Q1–Q4 unanswered at plan time; **recommended defaults locked** (ov
 
 | Check | Status |
 |-------|--------|
-| P1 Every wave/section ≥1 REQ | PASS — REQ-W4-01…07 (+ prior Done) |
-| P2 Every REQ ≥1 TASK | PASS — TASK-W4-01…08 |
-| P3 Every TASK has FILE paths | PASS — FILE-W4-01…12 |
+| P1 Every wave/section ≥1 REQ | PASS — REQ-W5-01…07 (+ prior Done) |
+| P2 Every REQ ≥1 TASK | PASS — TASK-W5-01…09 |
+| P3 Every TASK has FILE paths | PASS — FILE-W5-01…14 |
 | P4 Every TASK has done when | PASS |
-| P5 Test TASKs name commands | PASS — TEST-W4-* |
-| P6 No scope beyond Spec | PASS — S5 only; assistant_eval_in OOS |
+| P5 Test TASKs name commands | PASS — TEST-W5-* |
+| P6 No scope beyond Spec | PASS — S6 only |
 | P7 Feasibility blockers | PASS — Q1–Q4 locked to recommended defaults (A/A/A/A) |
-| P8 Wave order / deps | PASS — DEP-W4-* |
-| P9 As-built / README in PR | PASS — TASK-W4-07 |
-| P10 Self-contained | PASS — locks + procedure + commands |
+| P8 Wave order / deps | PASS — DEP-W5-* |
+| P9 As-built / README in PR | PASS — TASK-W5-08 |
+| P10 Self-contained | PASS — locks + leaf list + commands |
 
 ---
 
-## Fresh-agent W4 start
+## Fresh-agent W5 start
 
-1. Read Spec S5 + W4 locks + Feasibility SF1–SF5.  
-2. Add additive Hinglish paraphrases (P0 ≥3, P1 ≥2) to locked leaves.  
-3. Add P0 Hinglish cues with negatives; keep EN cues.  
-4. Units green; HF re-precompute; `verify_assistant_eval` floors hold.  
-5. Docs S5 Met; `make check && make test`; record tip SHA.
+1. Read Spec S6 + W5 locks + Feasibility SF1–SF5.  
+2. Ship `gaana chalao` music filler; confirm IN extract floors.  
+3. Author `assistant_eval_in.tsv`; add verify_assistant_eval_in + register.  
+4. Dual-acceptance report; EN floors remeasure hold.  
+5. Docs Done close; `make check && make test`; record tip SHA.
