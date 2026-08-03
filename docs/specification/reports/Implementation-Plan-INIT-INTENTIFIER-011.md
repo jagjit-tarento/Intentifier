@@ -16,13 +16,13 @@ adr: docs/specification/adr/ADR-010-indian-vernacular.md
 **Active slice:** **W3** — strong-rule synonym frames (S4); expand at `/pre-implement`.  
 **W0 tip:** `1eb3b0b`  
 **W1 tip:** `59e9998`  
-**W2 tip:** *(record at commit)*
+**W2 tip:** `8b3e4d1`
 
 | Wave | Status | Tip / note |
 |------|--------|------------|
 | W0 | **Done** | Spec + ADR-010 @ `1eb3b0b` |
 | W1 | **Done** | IN gold + baseline; S2 Met @ `59e9998` |
-| W2 | **Done** | Gazetteer + filler frames; S3 Met — clean_in 63.6% / asr_in 42.9% (W1 36.4% / 14.3%) |
+| W2 | **Done** | Gazetteer + filler frames; S3 Met @ `8b3e4d1` — clean_in 63.6% / asr_in 42.9% |
 | W3–W5 | **Stub** | Expand at `/pre-implement` per wave |
 
 ---
