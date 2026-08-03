@@ -34,7 +34,39 @@ def test_reminder_cue() -> None:
     )
 
 
+def test_hinglish_distance_cues() -> None:
+    assert match_intent_cue("mysore se bangalore kitna door") == (
+        "navigation",
+        "distance",
+    )
+    assert match_intent_cue("bangalore se chennai kitna door hai") == (
+        "navigation",
+        "distance",
+    )
+
+
+def test_hinglish_navigate_cues() -> None:
+    assert match_intent_cue("le chalo Indiranagar") == ("navigation", "navigate_direct")
+    assert match_intent_cue("chalo Cubbon Park") == ("navigation", "navigate_direct")
+    assert match_intent_cue("mujhe airport le chalo") == ("navigation", "navigate_direct")
+
+
+def test_hinglish_reminder_cues() -> None:
+    assert match_intent_cue("kal subah 7 baje yaad dilana call mom") == (
+        "reminders",
+        "set_reminder",
+    )
+    assert match_intent_cue("aaj shaam ko yaad dilana buy milk") == (
+        "reminders",
+        "set_reminder",
+    )
+
+
 def test_no_cue_for_unrelated() -> None:
     assert match_intent_cue("play Believer on Spotify") is None
     assert match_intent_cue("find nearby restaurants") is None
     assert match_intent_cue("Call Priya") is None
+    assert match_intent_cue("gaana chalao Tum Hi Ho") is None
+    assert match_intent_cue("Neha ko call karo") is None
+    assert match_intent_cue("paas mein restaurants dikhao") is None
+    assert match_intent_cue("bangalore mein mausam kaisa hai") is None

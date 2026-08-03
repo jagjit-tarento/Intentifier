@@ -100,7 +100,8 @@ poetry run python -m tests.verify.verify_all
 | INIT-010 W6 acceptance + bake-off | `test_extract_promote.py`, `test_assistant_eval_metrics.py` | `verify_extract_bakeoff`, `verify_full_bank_acceptance` | Pi hybrid vs regex; remain `regex` (RSS); per-cap acceptance; `VERIFY_SPACY=0` does not clobber W6 Decision report |
 | INIT-011 W1 IN gold + baseline | `test_args_gold_in.py` | `verify_extract_baseline_in` | W1 surface-form baseline report; load-smoke; EN bake-off untouched |
 | INIT-011 W2 gazetteer + filler frames | `test_gazetteer_in.py`, `test_arg_fillers.py`, `test_args_gold_in.py` | `verify_extract_baseline_in` | canonical IN gold; honorific strip; Hinglish place/contact/clock; W2 progress via `INIT011_IN_REPORT=w2` |
-| INIT-011 W3 strong-rule Hinglish frames | `test_rules_in.py`, `test_extract_args.py`, `test_args_gold_in.py` | `verify_extract_baseline_in` | nav/distance/reminder synonyms; surface reminder time; strong-rule 100%; default W3 progress; `INIT011_IN_REPORT=w1\|w2` for prior |
+| INIT-011 W3 strong-rule Hinglish frames | `test_rules_in.py`, `test_extract_args.py`, `test_args_gold_in.py` | `verify_extract_baseline_in` | nav/distance/reminder synonyms; surface reminder time; strong-rule 100%; W3 progress; `INIT011_IN_REPORT=w1\|w2` for prior |
+| INIT-011 W4 bank + P0 Hinglish cues | `test_cues.py`, `test_bank_collisions.py`, `test_intents.py` | `verify_assistant_eval`, `verify_precompute_hf_fixture` | P0/P1 additive Hinglish paraphrases; P0 cues; re-precompute; EN floors ≥90%/≥92% |
 
 ## Verify inventory
 

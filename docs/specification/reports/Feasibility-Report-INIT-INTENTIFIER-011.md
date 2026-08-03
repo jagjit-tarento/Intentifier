@@ -1,54 +1,55 @@
-# Feasibility report — INIT-INTENTIFIER-011 W3
+# Feasibility report — INIT-INTENTIFIER-011 W4
 
 | Field | Value |
 |-------|-------|
 | Initiative | INIT-INTENTIFIER-011 |
-| Wave | **W3** (strong-rule synonym frames: navigate / distance / reminder) |
+| Wave | **W4** (P0/P1 bank paraphrases + Hinglish cues + re-precompute; EN `assistant_eval` floors hold) |
 | Spec | [`docs/specification/product/INIT-INTENTIFIER-011.md`](../product/INIT-INTENTIFIER-011.md) |
 | ADR | [`docs/specification/adr/ADR-010-indian-vernacular.md`](../adr/ADR-010-indian-vernacular.md) |
-| Contracts | [`03-data-contracts.md`](../product/03-data-contracts.md) §7 IN gold + gazetteer **live** W2 |
-| Plan | [`Implementation-Plan-INIT-INTENTIFIER-011.md`](Implementation-Plan-INIT-INTENTIFIER-011.md) — active_wave W3; Phase W3 still **stub** |
-| Prior | W2 **Done** @ `8b3e4d1` (tip record `2707d76`); clean_in exact **63.6%** / asr_in **42.9%**; strong-rule clean **30.0%** / asr **0.0%** |
+| Contracts | [`03-data-contracts.md`](../product/03-data-contracts.md) §3 bank examples; §5f assistant eval |
+| Plan | [`Implementation-Plan-INIT-INTENTIFIER-011.md`](Implementation-Plan-INIT-INTENTIFIER-011.md) — active_wave W4; Phase W4 still **stub** |
+| Prior | W3 **Done** @ `6ea35a1` (tip record `5ad9aa3`); IN strong-rule exact **100%/100%**; overall **95.5%/92.9%** |
 | Repo | Intentifier |
 | Date | 2026-08-03 |
 | Branch | `feature/indian-vernacular-011` |
 
 ## Summary
 
-**W3 is buildable** on the existing `_RULES` SSOT (`rules_navigate` / `rules_distance` / `rules_reminder`) plus post-fill `gazetteer_in` already hooked in `_finalize_filled`. Scope is additive Hinglish synonym regex for the seven clean_in / seven asr_in strong-rule misses (`le chalo` / `chalo` / `mujhe … le chalo`, `X se Y kitna door`, `yaad dilana` + time/task). **0 Critical** for coding after locking reminder **time form**, ASR destination **casing**, and S4 **Done bar**. Do **not** touch bank/cues (`W4`), fillers-only leaves (`music_play`), or EN `args_gold` rows. Recommend proceed with documented defaults below if PM silent.
+**W4 is buildable** on the existing classify stack: extend `data/intents.yaml` with Latin-Hinglish paraphrases on P0/P1 leaves, extend `src/intentifier/cues.py` with high-precision **P0** Hinglish gates (today all sampled IN utterances cue to `None`), re-run `scripts/precompute_intent_embeddings.py`, and remeasure EN `verify_assistant_eval` floors (≥90% / ≥92%). **0 Critical** for coding after locking the P1 leaf id set, paraphrase budget, and cue precision bar. **Do not** build `assistant_eval_in` (W5). Recommend proceed with documented defaults if PM silent.
 
-**Findings:** 11 total (0 Critical, 4 Should fix, 4 Verify, 3 Gap)
+**Findings:** 12 total (0 Critical, 5 Should fix, 4 Verify, 3 Gap)
 
 ## Baseline snapshot (F1)
 
 | Area | Current state | Evidence |
 |------|---------------|----------|
-| Tip | W2 deliver `8b3e4d1` | `git log` |
-| IN overall | clean_in exact **63.6%** (n=22); asr_in **42.9%** (n=14); FC 0% | `Extract-Progress-IN-INIT-INTENTIFIER-011-W2.md` |
-| IN strong-rule | clean **30.0%** (n=10); asr **0.0%** (n=7) — only EN-shaped rows hit | same report; remeasure 2026-08-03 |
-| Strong-rule misses | `le chalo…`, `chalo…`, `mujhe airport le chalo`, `…se…kitna door`, `yaad dilana…` → `{}` | `args_gold_in.tsv` L2–4,6–7,9–10; `args_gold_asr_in.tsv` L2–8 |
-| Rules modules | EN-only frames | `src/intentifier/args/rules_navigate.py`, `rules_distance.py`, `rules_reminder.py` |
-| Dispatch | `_RULES` → strong then `_finalize_filled` (+ gazetteer) | `extract.py` |
-| Gazetteer | **live** W2; cities EN-aligned (Bangalore/Mysore/…) | `gazetteer_in.py`; contracts §7 |
-| Clock filler | Hinglish → EN map (`kal subah`→`tomorrow morning`) | `fillers/clock.py` — **not** used on regex strong-rule hit/miss |
-| Unit map | No `test_rules_*.py`; EN via `test_extract_matches_gold`; IN load-smoke | `tests/unit/`; `tests/README.md` |
-| Verify | `verify_extract_baseline_in` default → W2 progress path | `tests/verify/verify_extract_baseline_in.py`; README L120 |
-| As-built | INIT-011 In progress; W3 Planned | `implementation-status.md` |
-| Plan | active_wave **W3**; Phase W3–W5 stub | Implementation-Plan L16–26, L158–164 |
-| CI | Local `make check` / `make test` only; no GH Actions | `tests/README.md` |
+| Tip | W3 deliver `6ea35a1` | `git log` |
+| Extract IN | strong-rule 100%/100%; overall 95.5%/92.9% | `Extract-Progress-IN-INIT-INTENTIFIER-011-W3.md` |
+| Bank Hinglish | **~0** real romanized paraphrases (strict token scan) | `data/intents.yaml`; scan 2026-08-03 |
+| P0 example counts | navigate_direct 13; distance 12; set_reminder 7 | bank |
+| P1-ish leaves | `traffic`, `transit_directions`, `places_search_text/type`, `music_play`, `make_call`, `current_weather`, `rain_forecast`, … | Spec L67 vs bank ids |
+| Cues | EN-only P0 patterns; IN probes → `None` | `src/intentifier/cues.py`; probe script |
+| Cue units | EN only | `tests/unit/test_cues.py` |
+| Classify wiring | `match_intent_cue` sticky override live | `classify.py` L167–180 |
+| Precompute | `scripts/precompute_intent_embeddings.py`; `artifacts/` gitignored | script; `.gitignore` |
+| EN eval | `tests/fixtures/assistant_eval.tsv`; floors 90%/92% | `verify_assistant_eval.py` |
+| IN eval suite | **Absent** (`assistant_eval_in` Planned W5) | contracts §7; no fixture |
+| As-built | INIT-011 In progress; W4 Planned | `implementation-status.md` |
+| Plan | active_wave **W4**; W4–W5 stub | Implementation-Plan L16–28 |
+| CI | Local make gate; HF verify skip-or-pass | `tests/README.md` |
 
-## Traceability matrix (W3 / S4)
+## Traceability matrix (W4 / S5)
 
 | Spec ref | Spec claim | Code evidence | Unit | Verify | Status |
 |----------|------------|---------------|------|--------|--------|
-| S4 / W3 | Strong-rule nav/distance/reminder synonym frames | EN-only `rules_*` | planned Hinglish cases | progress remeasure | **gap** |
-| S4 | EN strong-rule exact hold | `test_extract_matches_gold` on `args_gold.tsv` | must stay green | optional bake-off untouched | **exists** (regress) |
-| S4 | IN strong-rule exact hold | clean 30% / asr 0% today | optional exact subset | `verify_extract_baseline_in` strong slice | **gap** |
-| Spec L60 | Strong rules stay regex SSOT; gain synonym frames | `_RULES` + regex engine | — | — | **partial** (SSOT exists; no Hinglish) |
-| Spec L83–84 | strong-rule intents → EN + Hinglish synonym regex | miss returns `{}` on regex | — | — | **gap** |
-| Spec L112 vs L113 | W2 fillers Done; W3 = strong rules | W2 tip `8b3e4d1`; rules untouched | — | — | **exists** (wave split clear) |
-| S5–S6 | Bank/cues / `assistant_eval_in` | OOS W3 | — | — | **defer** |
-| Contracts §7 | Gazetteer live; IN gold canonical cities | W2 Met | — | — | **exists** (no contracts change required for frames) |
+| S5 / W4 | P0/P1 bank paraphrases | EN-only examples | collision / FakeEmbedder | precompute + assistant_eval | **gap** |
+| S5 / W4 | Hinglish cues (P0 high-precision) | EN `_CUE_SPECS` only | extend `test_cues` | — | **gap** |
+| S5 / W4 | Re-precompute | script exists; artifacts local | — | `verify_precompute_hf_fixture` | **partial** (mech exists; bank stale) |
+| S5 / W4 | EN `assistant_eval` floors hold | floors locked 90%/92% | suite load units | `verify_assistant_eval` | **exists** (regress) |
+| Spec L80–81 | cue then embed/classify with Hinglish bank | cue miss on IN; bank no Hinglish | — | — | **gap** |
+| Spec L114 vs L115 | W4 bank+cues; W5 `assistant_eval_in` | no `assistant_eval_in.tsv` | — | — | **exists** (wave split clear) |
+| ADR-010 L26 | paraphrases + P0 cues; no soft re-rank | cues are regex gates | — | — | **partial** |
+| S6 | Dual IN classify suite | OOS W4 | — | — | **defer** |
 
 ## Findings by severity
 
@@ -62,107 +63,106 @@
 
 | ID | Check | Finding | Evidence |
 |----|-------|---------|----------|
-| SF1 | F10 | **Reminder `time` gold form unlocked.** IN gold expects surface Hinglish (`kal subah 7 baje`, `aaj shaam`). W2 clock filler maps those spans to EN (`tomorrow morning`, …). If W3 reminder reuses filler mapping (or hybrid on-miss), exact fails unless gold flips. Lock: emit **surface** time from strong-rule capture **or** flip gold to EN-mapped forms. | Spec S4; `args_gold_in.tsv` L9–10; `fillers/clock.py` `_HINGLISH_MAP`; `rules_reminder.py` `_TIME_SPAN` EN-only |
-| SF2 | F10 | **S4 “IN strong-rule exact hold” undefined.** Spec L100: “EN + IN strong-rule exact hold” — no numeric floor. Today clean strong-rule 30% / asr 0%. Need Done bar: e.g. **100%** on strong-rule rows in both IN suites **or** improve-only like W2. | Spec L100; W2 progress strong-rule tables |
-| SF3 | F10 | **ASR destination casing.** ASR gold uses lowercase localities (`indiranagar`, `cubbon park`); clean uses title case. Frames must **preserve utterance case** (gazetteer only rewrites known cities). Document so units don’t title-case ASR. | `args_gold_asr_in.tsv` L2–3 vs `args_gold_in.tsv` L2–3; `gazetteer_in.normalize_place_alias` exact-alias only |
-| SF4 | F7 / F4 | **W3 success must not absorb W4/W5 or filler-only leaves.** `gaana chalao` / bank paraphrases / cues remain later waves. Done bar = `rules_*` Hinglish + EN gold hold + IN strong-rule slice Met. | Spec L113–115; W2 miss list still includes `music_play` |
+| SF1 | F10 | **P1 leaf id set unlocked.** Spec L67: “traffic/transit, places search, `music_play`, `make_call`, current/rain weather” — bank has `traffic`, `transit_directions`, `places_search_text`, `places_search_type`, `current_weather`, `rain_forecast` (plus `future_weather` / `on_route_places`). Need locked id list for paraphrase authoring. | Spec L67; `data/intents.yaml` |
+| SF2 | F10 | **Paraphrase budget unlocked.** No W4 minimum count per leaf (INIT-010 used ≥3 for thin lists). Need N paraphrases/leaf and whether to **add** vs rewrite EN examples. | Spec S5; contracts §3 ≥1 example only |
+| SF3 | F10 | **Cue precision vs greed.** Spec limits cues to **P0 high-precision**. Bare `chalo` / `ko` would false-cue (`Call Priya`, music). Lock anchored patterns mirroring W3 extract gold (`le chalo`, `kitna door`, `yaad dilana`) + negative units. | Spec L43, L80; `cues.py`; `test_cues.py` `test_no_cue_for_unrelated` |
+| SF4 | F7 | **W4 must not absorb W5.** `assistant_eval_in`, IN classify floors, INIT Done hygiene reports stay W5. S5 Done = bank+cues+precompute+EN floors hold. | Spec L101–102, L114–115 |
+| SF5 | F10 | **HF re-precompute Done dependency.** Artifacts are gitignored; live MiniLM precompute needs HF env. Clarify: local recompute required for tip Done vs CI skip-or-pass only + document “operator re-precompute”. | `.gitignore` `artifacts/`; `verify_precompute_hf_fixture`; Spec L101 |
 
 ### Verify
 
 | ID | Check | Finding | Evidence |
 |----|-------|---------|----------|
-| V1 | F3 | Extend `verify_extract_baseline_in` to write **`Extract-Progress-IN-…-W3.md`** (keep W1 baseline + W2 progress). Fail if strong-rule exact does not meet locked Done bar; overall exact should rise as side effect. | `verify_extract_baseline_in.py`; README still documents W2 default path |
-| V2 | F8 | Frames must work on **`EXTRACT_ENGINE=regex`** without spaCy. Hybrid on-miss fillers must not be required for S4 Met. | Spec L61; `extract.py` hybrid on-miss only when engine hybrid/spacy |
-| V3 | F4 | Add **unit** Hinglish cases for each new frame (navigate/distance/reminder); keep IN suite **load-smoke** unless optional exact subset for strong-rule rows only. Do not duplicate full-suite exact in unit + verify. | No `test_rules_*.py`; `test_args_gold_in.py` smoke; `test_extract_matches_gold` EN |
-| V4 | F8 | EN `args_gold.tsv` / `verify_extract_bakeoff` Decision report: **do not** rewrite bake-off as W3 deliverable; accidental rewrite from `verify_all` is noise — restore if touched. | W2 commit restored bake-off; plan W2 “do not touch” |
+| V1 | F3 | Remeasure `VERIFY_HF=1 poetry run python -m tests.verify.verify_assistant_eval` after bank+precompute; floors intent ≥90% / cap ≥92%. | Spec L65; `verify_assistant_eval.py` |
+| V2 | F3 | Run `scripts/precompute_intent_embeddings.py` (or documented make target) after bank edit; `verify_precompute_hf_fixture` when HF on. | `scripts/precompute_intent_embeddings.py` |
+| V3 | F4 | Extend `test_cues.py` for Hinglish P0 hits + negatives; keep FakeEmbedder classify units for collision-sensitive paraphrases; do not put full EN suite exact in unit. | `test_cues.py`; `test_bank_collisions.py` |
+| V4 | F8 | Core `make test` must stay green **without** spaCy/HF. HF verifies remain skip-or-pass. | Spec L13; `tests/README.md` |
 
 ### Gap
 
 | ID | Check | Finding | Evidence |
 |----|-------|---------|----------|
-| G1 | F2 | Synonym inventory implied by gold: navigate `le chalo X` / `chalo X` / `mujhe X le chalo`; distance `X se Y kitna door( hai)?`; reminder `(time) yaad dilana (task)` (task after verb, no English `to`). | IN gold rows above; empty `rules_*` matches today |
-| G2 | F11 | Effort drivers: three rule modules + careful EN regress; reminder task/time ordering harder than navigate/distance; progress verifier path; Implementation-Plan W3 expand; docs S4 Met. | stub plan L158–164 |
-| G3 | F6 | Plan/README still W2-centric for verify default path; expect W3 docs update at deliver (not a merge block for Spec). | Implementation-Plan L16; `tests/README.md` L102, L120 |
+| G1 | F2 | Impact surface: `data/intents.yaml`, `cues.py`, cue/collision units, optional hygiene note in as-built/README; no `rules_*` / gazetteer required. | Spec W4 vs W2–W3 deliverables |
+| G2 | F11 | Effort drivers: authoring P0+P1 paraphrases without collisions; cue regex precision; HF remeasure; Implementation-Plan W4 expand. | stub plan L28 |
+| G3 | F6 | Plan/README still W3-centric for extract verify; W4 docs update at deliver. | Implementation-Plan; `tests/README.md` L103 |
 
-## Impact surface (W3)
+## Impact surface (W4)
 
 | Area | Likely files/modules | Test touch |
 |------|----------------------|------------|
-| Navigate | `src/intentifier/args/rules_navigate.py` | unit Hinglish nav; EN gold hold |
-| Distance | `src/intentifier/args/rules_distance.py` | unit `se…kitna door`; EN gold hold |
-| Reminder | `src/intentifier/args/rules_reminder.py` | unit `yaad dilana` + time/task; EN gold hold |
-| Verify | `tests/verify/verify_extract_baseline_in.py` | W3 progress report path + strong-rule gate |
-| Report | `docs/specification/reports/Extract-Progress-IN-INIT-INTENTIFIER-011-W3.md` | **create** |
-| Docs | Spec S4 Met; as-built; tests/README; plan W3 tip; AGENTS/profile status | — |
-| Optional gold | Flip reminder `time` if lock chooses EN-mapped forms; ASR casing already locked by preserve | `args_gold_*_in.tsv` |
-| **Not W3** | `fillers/*` (except if reminder deliberately shares helpers), `gazetteer_in` (done), `data/intents.yaml`, `cues.py`, `assistant_eval*`, EN bake-off Decision rewrite | W4–W5 / prior |
+| Bank | `data/intents.yaml` — add Latin-Hinglish examples on locked P0/P1 ids | collision units; load counts |
+| Cues | `src/intentifier/cues.py` — P0 Hinglish high-precision patterns | `test_cues.py` |
+| Classify | unchanged math (cue hook already live) | optional FakeEmbedder cases |
+| Precompute | operator: `scripts/precompute_intent_embeddings.py` | `verify_precompute_hf_fixture` |
+| EN eval | remeasure only (fixture may stay) | `verify_assistant_eval` |
+| Docs | Spec S5 Met; as-built; tests/README; plan tip; AGENTS/profile | — |
+| **Not W4** | `assistant_eval_in`, IN extract floor lock, `rules_*` / fillers as primary, Devanagari, embedder swap | W5 / prior |
 
 ## Risks & assumptions
 
 | ID | Risk / assumption | Mitigation |
 |----|-------------------|------------|
-| R1 | Greedy `chalo` / bare `se` frames break EN gold or false-complete | Anchored patterns; EN `test_extract_matches_gold` gate; watch FC in progress |
-| R2 | Reminder maps time via clock filler → IN exact miss | SF1 — surface capture default |
-| R3 | Treating overall IN exact as S4 Done while strong-rule still miss | SF2 — gate on **strong-rule slice** |
-| R4 | Assuming hybrid recovers strong-rule miss on default path | V2 — regex must hit |
-| A1 | Gazetteer already normalizes city aliases after rule fill | W2 hook; distance cities → Bangalore/Mysore |
-| A2 | Kinship still deferred | Spec problem mentions `papa`/`bhai`; not S4 |
+| R1 | Greedy cues steal call/music/weather probes | Anchored P0 patterns; negative cue units (SF3) |
+| R2 | Hinglish paraphrases collide EN centroids → floor drop | Collision review; FakeEmbedder cases; V1 remeasure gate |
+| R3 | Declaring W4 Done without HF remeasure | SF5 + V1 — floors must be measured when HF available |
+| R4 | Scope creep into `assistant_eval_in` | SF4 — W5 only |
+| A1 | Cue escape hatch already sticky-confident in classify | `classify.py` L167–180 |
+| A2 | Extract path already W3 Met; W4 is classify hygiene | Progress W3 report |
 
-## Recommended defaults (if PM silent) — for Implementation Plan W3
+## Recommended defaults (if PM silent) — for Implementation Plan W4
 
 | Topic | Default lock |
 |-------|--------------|
-| Scope | **`rules_navigate` / `rules_distance` / `rules_reminder` only** — no bank/cues; no filler-only leaves |
-| Reminder time | **Surface** Hinglish as captured (match current IN gold); do **not** run through `_HINGLISH_MAP` in the rule |
-| Task frame | After `yaad dilana` / `yaad dilaana` (allow spelling variant); strip trailing punct |
-| Navigate frames | `le chalo X`, `chalo X`, `mujhe X le chalo` (and close variants); preserve case; invalid dest set unchanged |
-| Distance frames | `X se Y kitna door` (+ optional `hai`); origin=X destination=Y; gazetteer normalize after |
-| Casing | Preserve utterance case for non-alias places |
-| EN hold | `test_extract_matches_gold` 100% on committed EN gold |
-| IN Done bar | Strong-rule slice exact **100%** on clean_in + asr_in strong-rule rows (n=10 / n=7); overall exact report-only improve |
-| Progress report | `Extract-Progress-IN-INIT-INTENTIFIER-011-W3.md` — do not overwrite W1/W2 |
-| Units | Dedicated Hinglish cases (new `test_rules_in.py` or extend extract units); IN load-smoke remains |
-| Out of W3 | Bank, cues, re-precompute, `assistant_eval_in`, kinship, Devanagari, `music_play` Hinglish, default engine flip |
+| Branch | `feature/indian-vernacular-011` |
+| P0 leaves | `navigate_direct`, `distance`, `set_reminder` — ≥3 Latin-Hinglish paraphrases **each** (additive) |
+| P1 leaves | `traffic`, `transit_directions`, `places_search_text`, `places_search_type`, `music_play`, `make_call`, `current_weather`, `rain_forecast` — ≥2 Hinglish paraphrases **each** (additive) |
+| Cues | **P0 only**; gold-covering anchors: `le chalo` / `chalo`+place-ish, `kitna door`, `yaad dilana`/`dilaana`; negatives: `Call Priya`, music play, places search |
+| Bank policy | **Add** paraphrases; do not delete EN examples |
+| Precompute | Re-run local HF precompute before claiming S5 Met; CI remains skip-or-pass when `VERIFY_HF=0` |
+| EN Done bar | `verify_assistant_eval` intent ≥90% / capability ≥92% (hold; no floor raise) |
+| Extract | No new extract Done bar; optional smoke that IN extract verify still PASS |
+| Units | Hinglish cue hit/miss; keep collision suite green |
+| Out of W4 | `assistant_eval_in`, IN classify floors, kinship, Devanagari, default engine flip, soft re-rank |
 
 ## Recommended spec / plan edits
 
-- Expand Implementation-Plan **Phase W3** with REQ/TASK/FILE after locks applied (currently stub).
-- Spec revision at deliver: S4 Met + pointer to W3 progress report (no Spec edit required to *start* W3).
-- Optionally clarify S4 wording: “IN strong-rule exact = 100% on IN strong-rule gold rows” (Defer Q).
-- `tests/README.md` + verify default report path → W3 at deliver.
+- Expand Implementation-Plan **Phase W4** with REQ/TASK/FILE after locks applied.
+- Spec revision at deliver: S5 Met + note EN eval remeasure (no Spec edit required to start).
+- Optionally name P1 leaf ids in Spec (Defer Q).
 
 ## PM questions
 
 ### Blocking
 
-1. **Reminder `time` form:** (A) keep IN gold **surface** Hinglish and emit surface from the rule (**recommended**), (B) flip gold to EN-mapped forms and map in the rule (align with W2 clock filler)?
-2. **S4 IN Done bar:** (A) strong-rule slice exact **100%** on clean_in + asr_in (**recommended**), (B) improve-only vs W2 strong-rule rates (30% / 0%) with no hard floor?
-3. **ASR locality casing:** (A) preserve utterance case (**recommended**), (B) title-case captures and flip ASR gold?
+1. **P1 leaf set:** (A) recommended eight ids above (**recommended**), (B) narrower (drop transit/places_type), (C) wider (add `future_weather` / `on_route_places` / `places_nearby` if present)?
+2. **Paraphrase budget:** (A) P0 ≥3 / P1 ≥2 additive (**recommended**), (B) P0/P1 both ≥3, (C) author until EN floors hold with no minimum?
+3. **Cue scope:** (A) P0 high-precision only per Spec (**recommended**), (B) also P1 cues (`ko call`, `gaana chalao`, weather `mein`)?
+4. **Precompute Done bar:** (A) require local HF recompute + `verify_assistant_eval` PASS when HF on (**recommended**), (B) bank+cues+units only with documented “operator must recompute”?
 
 ### Defer
 
-1. Whether Spec text should hard-code the 100% strong-rule floor now vs lock only in Implementation Plan W3.
-2. How many synonym variants beyond current gold fixtures (e.g. `le jao`, `kitni door`, `yaad dilao`) — recommend **gold-covering set first**, expand only if units need it.
-3. Optional IN exact-assert subset in CI for strong-rule rows in W3 vs keep smoke until W5 floors.
-4. Whether reminder should accept `yaad dilaana` / `yaad dilao` spelling variants in the same wave.
+1. Whether Spec should hard-name P1 leaf ids now vs plan-only lock.
+2. Whether to expand EN `assistant_eval.tsv` with a few Hinglish rows in W4 vs wait for `assistant_eval_in` (W5) — recommend **wait for W5** (dual suite).
+3. Optional IN extract verify re-run as non-gating hygiene in W4.
+4. Cue spelling variants (`yaad dilao`, `kitni door`) beyond gold-covering set.
 
 ## Check summary
 
 | Check | Status | Findings |
 |-------|--------|----------|
-| F1 Baseline snapshot | PASS | W2 metrics + EN-only `rules_*` |
-| F2 Spec → service map | PASS | G1 — clear module targets |
-| F3 Spec → verify map | PASS | V1 — extend progress path for W3 |
-| F4 Spec → unit map | PASS | V3 — add Hinglish rule units; avoid suite duplicate |
-| F5 As-built drift | PASS | Correctly Planned for W3 |
-| F6 Docs drift | PASS | G3 — plan/README W3 update at deliver |
-| F7 Overlap / wave split | FAIL | SF4 — document W3 vs W4/filler-only Done bar |
-| F8 CI vs live | PASS | V2/V4 — regex-only S4; no bake-off clobber |
-| F9 Cross-service | SKIPPED | No HTTP / Cara required for W3 frames (FakeToolPort Done; optional) |
-| F10 Assumptions | FAIL | SF1–SF3 locks needed |
+| F1 Baseline snapshot | PASS | W3 extract Met; bank/cues EN-only |
+| F2 Spec → service map | PASS | G1 — intents.yaml + cues.py + precompute |
+| F3 Spec → verify map | PASS | V1–V2 — assistant_eval + precompute |
+| F4 Spec → unit map | PASS | V3 — cue + collision units |
+| F5 As-built drift | PASS | Correctly Planned for W4 |
+| F6 Docs drift | PASS | G3 — update at deliver |
+| F7 Overlap / wave split | FAIL | SF4 — document W4 vs W5 |
+| F8 CI vs live | PASS | V4 — HF skip-or-pass; no spaCy require |
+| F9 Cross-service | SKIPPED | No Cara/HTTP required for bank/cues |
+| F10 Assumptions | FAIL | SF1–SF3, SF5 locks needed |
 | F11 Effort drivers | PASS | G2 |
-| F12 PM questions | PASS | Blocking Q1–Q3 |
+| F12 PM questions | PASS | Blocking Q1–Q4 |
 
-| Start W3 implement? | **Yes** — after Implementation-Plan W3 locks Blocking Q1–Q3 (recommended defaults above if PM silent) |
-| Touch `data/intents.yaml` / cues in W3? | **No** (W4) |
-| Touch fillers as primary deliverable? | **No** (reminder may share small helpers only if needed) |
+| Start W4 implement? | **Yes** — after Implementation-Plan W4 locks Blocking Q1–Q4 (recommended defaults above if PM silent) |
+| Touch `rules_*` / gazetteer as primary? | **No** |
+| Build `assistant_eval_in` in W4? | **No** (W5) |

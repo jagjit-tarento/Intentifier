@@ -25,6 +25,8 @@ _CUE_SPECS: tuple[tuple[str, str, re.Pattern[str]], ...] = (
             r"|distance\s+(?:from|to)\b"
             r"|eta\s+to\b"
             r"|transit\s+time\s+to\b"
+            # INIT-011 W4: Latin Hinglish
+            r"|.+\bkitna\s+door\b"
             r")"
         ),
     ),
@@ -44,6 +46,10 @@ _CUE_SPECS: tuple[tuple[str, str, re.Pattern[str]], ...] = (
             r"|head\s+to\b"
             r"|head\s+towards\b"
             r"|route\s+me\b"
+            # INIT-011 W4: Latin Hinglish (anchored; not bare music "chalao")
+            r"|le\s+chalo\b"
+            r"|mujhe\s+.+\s+le\s+chalo\b"
+            r"|chalo\s+\S+"
             r")"
         ),
     ),
@@ -51,11 +57,14 @@ _CUE_SPECS: tuple[tuple[str, str, re.Pattern[str]], ...] = (
         "reminders",
         "set_reminder",
         re.compile(
-            r"(?i)^\s*(?:(?:hey(?:\s+kara)?|kara|please|can you(?: please)?)"
+            r"(?i)(?:"
+            r"^\s*(?:(?:hey(?:\s+kara)?|kara|please|can you(?: please)?)"
             r"[,!]?\s+)*"
             r"(?:"
             r"remind\s+me\b"
             r"|set\s+(?:a\s+|the\s+)?reminder\b"
+            r")"
+            r"|\byaad\s+dila(?:na|ana)\b"
             r")"
         ),
     ),
