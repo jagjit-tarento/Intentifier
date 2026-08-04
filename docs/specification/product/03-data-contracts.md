@@ -429,6 +429,21 @@ Clean gold remains the CI regress suite. ASR gold is additional; do not replace 
 
 EN clean/ASR gold remain the regress suites. IN fixtures are additive. Metrics (exact / completeness / false-complete / `extract_ms`) reuse INIT-010 W1 definitions. Unit CI on IN gold remains **load-smoke** (no full IN exact parametrize); gazetteer + Hinglish filler units cover W2.
 
+**INIT-012 — India production NLU / PlaceResolve (Planned W1–W5):**
+
+| Item | Status | Notes |
+|------|--------|-------|
+| Open-place extract fixture(s) | **Planned** W1 | Additive rows for `where is …?` / open Indian localities; surface-form gold until PlaceResolve (W2+); do not replace `args_gold_in` |
+| Open-place classify / eval fixture | **Planned** W1 | Additive suite (or extension) beyond Hinglish-frame `assistant_eval_in`; EN + INIT-011 IN remain regress |
+| Open-place baseline report | **Planned** W1 | Miss classes vs MiniLM + regex + tiny gazetteer — separate file; do not clobber INIT-011 reports |
+| `PlaceResolvePort` + Fake | **Planned** W2 | Local gazetteer/cache; optional cloud geocode behind env; N-match → ask candidates |
+| Fat local place aliases | **Planned** W2 | Grow beyond INIT-011 tiny table; **not** full GeoNames in git |
+| Open-place bank + cues + frames | **Planned** W3 | `where is` / POI hygiene; re-precompute if bank changes |
+| Multilingual encoder bake-off | **Planned** W4 | vs MiniLM; promote only on floors + latency/RSS; else remain |
+| LLM structured repair contract | **Planned** W5 | `route=llm` → schema-validated `{intent, args}` JSON; Fake CI; `openai_compat` live-optional |
+| Deployment | Locked | Hybrid on-device fast path; cloud opt-in soft fail (ADR-011) |
+| Script | Locked | Latin / romanized primary; Devanagari OOS (ADR-011) |
+
 ---
 
 ## 8. RouteDecision + ports (INIT-007 live; INIT-008 extensions live; INIT-010 ask-merge **live** W5 Type)

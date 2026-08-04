@@ -56,6 +56,12 @@
 | INIT-011 strong-rule Hinglish frames | **Done** | INIT-011 W3 — nav/distance/reminder synonyms; strong-rule exact 100%; S4 Met |
 | INIT-011 bank paraphrases + P0 Hinglish cues | **Done** | INIT-011 W4 — P0/P1 additive Hinglish; cues; re-precompute; EN floors hold; S5 Met |
 | INIT-011 dual IN acceptance | **Done** | INIT-011 W5 — `assistant_eval_in`; music filler; IN floors; dual-acceptance report; S6 Met |
+| India production NLU (hybrid PlaceResolve + soft-fail cloud) | **Planned** | INIT-012 W0 Accepted; W1–W5 Planned — ADR-011 |
+| INIT-012 open-place baseline | **Planned** | INIT-012 W1 — measure Gandhi-Nagar-class misses before fix |
+| INIT-012 PlaceResolve + fat gazetteer | **Planned** | INIT-012 W2 |
+| INIT-012 open-place bank/cues/frames | **Planned** | INIT-012 W3 |
+| INIT-012 multilingual encoder bake-off | **Planned** | INIT-012 W4 — remain or promote |
+| INIT-012 LLM structured repair + acceptance | **Planned** | INIT-012 W5 |
 
 ## Verification matrix
 
@@ -98,6 +104,7 @@
 | Optional spaCy extract + session preload | yes | skip-or-pass | INIT-009 W0–W4 Done; `test_spacy_extract` / `test_runtime` / `test_pipeline`; `verify_extract_bakeoff`; remain opt-in |
 | Full-bank extract reliability (INIT-010) | yes (W1–W6) | skip-or-pass | W6 hybrid bake-off + acceptance (`verify_extract_bakeoff` / `verify_full_bank_acceptance`); remain `regex` |
 | Indian vernacular (INIT-011) | yes (W1–W5) | skip-or-pass | extract floors; `verify_assistant_eval` + `verify_assistant_eval_in`; dual-acceptance W5 |
+| India production NLU (INIT-012) | planned | planned | W0 Spec; open-place / PlaceResolve / encoder / LLM repair verify land W1–W5 |
 
 ## Testing harness
 
@@ -157,5 +164,7 @@ Domain: [`INIT-INTENTIFIER-001`](../product/INIT-INTENTIFIER-001.md). Surface: [
 | Structured music / call arg schemas | **Done** INIT-010 W3 (`music_play` xor track/query; `make_call` contact gold) |
 | Pipe-delimited Cara formatter that invokes tools | **Deferred** — live Cara HTTP still optional |
 | Live Cara/LLM required for Done | Out of INIT-007/008/010 — fakes satisfy CI Done |
-| Devanagari / Indic NER / multilingual embedder | **Deferred** past INIT-011 (ADR-010); Latin Hinglish + gazetteer first |
-| Localized ask-merge / abstain copy | **Deferred** past INIT-011 (English remain) |
+| Devanagari / Indic NER as default | **Deferred** past INIT-012 (ADR-011); Latin primary; PlaceResolve not NER |
+| Multilingual embedder promote | **Planned** INIT-012 W4 bake-off (remain MiniLM until gate) |
+| PlaceResolve + soft-fail cloud LLM repair | **Planned** INIT-012 W2–W5 (ADR-011 hybrid) |
+| Localized ask-merge / abstain copy | **Deferred** past INIT-011/012 (English remain) |
