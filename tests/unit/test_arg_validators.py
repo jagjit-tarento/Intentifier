@@ -61,7 +61,7 @@ def test_finalize_clears_bad_enum_and_keeps_required() -> None:
             ),
         },
     )
-    filled, missing, strength = _finalize_filled(
+    filled, missing, strength, place_candidates = _finalize_filled(
         {"destination": "Mysore", "mode": "hover"},
         schema,
         strong_rule=True,
@@ -69,3 +69,4 @@ def test_finalize_clears_bad_enum_and_keeps_required() -> None:
     assert filled == {"destination": "Mysore"}
     assert missing == ()
     assert strength == 0.9
+    assert place_candidates == ()

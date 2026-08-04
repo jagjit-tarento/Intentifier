@@ -12,6 +12,7 @@ ALLOWED_EMBEDDERS = frozenset({"hf", "openai_compat"})
 ALLOWED_COMPARISON_METHODS = frozenset({"cosine_distance"})
 ALLOWED_TOOL_PORTS = frozenset({"fake"})
 ALLOWED_LLM_PORTS = frozenset({"fake", "openai_compat"})
+ALLOWED_PLACE_RESOLVE_PORTS = frozenset({"fake"})
 ALLOWED_EXTRACT_ENGINES = frozenset({"regex", "hybrid", "spacy"})
 DEFAULT_LLM_MODEL = "gpt-4o-mini"
 DEFAULT_EXTRACT_ENGINE = "regex"
@@ -42,6 +43,7 @@ class Settings:
     tool_port: str
     llm_port: str
     llm_model: str
+    place_resolve_port: str
     extract_engine: str
     env_path: Path
 
@@ -96,6 +98,13 @@ class Settings:
 
         llm_model = merged.get("LLM_MODEL", DEFAULT_LLM_MODEL).strip() or DEFAULT_LLM_MODEL
 
+        place_resolve_port = merged.get("PLACE_RESOLVE_PORT", "fake").strip() or "fake"
+        if place_resolve_port not in ALLOWED_PLACE_RESOLVE_PORTS:
+            raise ConfigError(
+                f"Invalid PLACE_RESOLVE_PORT={place_resolve_port!r}; "
+                f"allowed: {sorted(ALLOWED_PLACE_RESOLVE_PORTS)}"
+            )
+
         extract_engine = (
             merged.get("EXTRACT_ENGINE", DEFAULT_EXTRACT_ENGINE).strip() or DEFAULT_EXTRACT_ENGINE
         )
@@ -125,6 +134,7 @@ class Settings:
             tool_port=tool_port,
             llm_port=llm_port,
             llm_model=llm_model,
+            place_resolve_port=place_resolve_port,
             extract_engine=extract_engine,
             env_path=path,
         )
@@ -151,6 +161,7 @@ _ENV_KEYS = frozenset(
         "TOOL_PORT",
         "LLM_PORT",
         "LLM_MODEL",
+        "PLACE_RESOLVE_PORT",
         "EXTRACT_ENGINE",
     }
 )

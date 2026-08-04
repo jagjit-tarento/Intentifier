@@ -3,7 +3,7 @@
 | Field | Value |
 |-------|-------|
 | **Initiative** | `INIT-INTENTIFIER-012` |
-| **Status** | **Accepted** — W0–W1 Done; W2–W5 Planned |
+| **Status** | **Accepted** — W0–W2 Done; W3–W5 Planned |
 | **delivery_model** | `waves` |
 | **Depends on** | [`INIT-INTENTIFIER-011`](INIT-INTENTIFIER-011.md) (**Done** — Latin Hinglish vernacular; tiny gazetteer; dual IN suites; remain MiniLM + `regex`), [`INIT-INTENTIFIER-008`](INIT-INTENTIFIER-008.md) (**Done** — assistant suite + real LlmPort), [`INIT-INTENTIFIER-007`](INIT-INTENTIFIER-007.md) (**Done** — confidence gate `direct`/`ask`/`llm`) |
 | **Board** | One issue / tip per wave after W0 |
@@ -99,7 +99,7 @@ Profile: [00-service-profile](00-service-profile.md). Contracts: [03-data-contra
 |----|-----------|------|
 | S1 | Spec + ADR-011 Accepted; contracts/profile/README/AGENTS/as-built Planned; Implementation-Plan stub | **W0** |
 | S2 | Open-place India gold/eval + baseline miss report (Gandhi-Nagar-class); EN + INIT-011 IN suites still green | **W1 — Met** — see [Open-Place-Baseline W1](../reports/Open-Place-Baseline-INIT-INTENTIFIER-012-W1.md) |
-| S3 | PlaceResolve port + fat local gazetteer/cache; ambiguity → ask; units + Fake port green | **W2** |
+| S3 | PlaceResolve port + fat local gazetteer/cache; ambiguity → ask; units + Fake port green | **W2 — Met** |
 | S4 | Open-place bank/cues/frames; destination/place fill on P0 open queries; regress suites hold | **W3** |
 | S5 | Multilingual encoder bake-off report; remain **or** promote with floors + latency/RSS | **W4** |
 | S6 | LLM structured repair on soft fails; dual/open acceptance; INIT Done; `make check` + `make test` green | **W5** |
@@ -112,7 +112,7 @@ Profile: [00-service-profile](00-service-profile.md). Contracts: [03-data-contra
 |------|-------|
 | **W0** | Spec + ADR-011 + contracts/profile/README/AGENTS/as-built Planned + Implementation-Plan stub |
 | **W1** | Open-place India fixtures + baseline miss report (measure before fix) — **Done** (S2 Met) |
-| **W2** | `PlaceResolve` port + fat gazetteer/local cache; ask-on-ambiguity |
+| **W2** | `PlaceResolve` port + fat gazetteer/local cache; ask-on-ambiguity — **Done** (S3 Met) |
 | **W3** | `where is` / POI bank + cues + extract frames; wire resolve into extract finalize |
 | **W4** | Multilingual encoder bake-off vs MiniLM; remain or promote |
 | **W5** | Structured LLM repair path + acceptance reports + ground-spec close |
@@ -154,3 +154,4 @@ Feature map: [`tests/README.md`](../../../tests/README.md) — update each wave.
 |-----|------|------|
 | 0.1 | 2026-08-04 | **W0 Accepted** — India production NLU hybrid INIT; ADR-011 Accepted |
 | 0.2 | 2026-08-04 | **W1 Done** — open-place gold/eval + baseline report; S2 Met |
+| 0.3 | 2026-08-04 | **W2 Done** — PlaceResolvePort + fat aliases + thin ask hook; S3 Met |

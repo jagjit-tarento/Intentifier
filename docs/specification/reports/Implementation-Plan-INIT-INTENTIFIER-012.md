@@ -1,10 +1,10 @@
 ---
-goal: INIT-INTENTIFIER-012 — W1 open-place India baseline (measure before fix)
+goal: INIT-INTENTIFIER-012 — W2 PlaceResolve port + fat local gazetteer + ask-on-ambiguity
 initiative: INIT-INTENTIFIER-012
 status: Active
 date_created: 2026-08-04
 updated: 2026-08-04
-active_wave: W2
+active_wave: W3
 source_spec: docs/specification/product/INIT-INTENTIFIER-012.md
 feasibility_report: docs/specification/reports/Feasibility-Report-INIT-INTENTIFIER-012.md
 adr: docs/specification/adr/ADR-011-india-production-nlu.md
@@ -13,67 +13,58 @@ adr: docs/specification/adr/ADR-011-india-production-nlu.md
 # Implementation plan — INIT-INTENTIFIER-012
 
 **Branch:** `feature/india-production-nlu-012`  
-**Active slice:** **W2** — PlaceResolve port + fat gazetteer (after W1 baseline).  
+**Active slice:** **W3** — open-place bank/cues/frames (after W2 PlaceResolve).  
 **W0 tip:** `7b687c0`  
-**W1 tip:** `a71e6ae`
+**W1 tip:** `a71e6ae`  
+**W2 tip:** (deliver commit — PlaceResolve; S3 Met)
 
 | Wave | Status | Tip / note |
 |------|--------|------------|
 | W0 | **Done** | Spec + ADR-011 @ `7b687c0` |
-| W1 | **Done** | Open-place fixtures + baseline; S2 Met — extract 75.0%; classify intent 33.3% / cap 46.7% |
-| W2 | **Planned** | PlaceResolve port + fat gazetteer/local cache |
-| W3 | **Planned** | Open-place bank/cues/frames + wire resolve |
-| W4 | **Planned** | Multilingual encoder bake-off; remain or promote |
+| W1 | **Done** | Open-place baseline @ `a71e6ae` — extract 75.0%; classify 33.3%/46.7% |
+| W2 | **Done** | PlaceResolve + fat table + thin ask hook; S3 Met |
+| W3 | **Planned** | Open-place bank/cues/frames |
+| W4 | **Planned** | Multilingual encoder bake-off |
 | W5 | **Planned** | LLM structured repair + acceptance close |
 
 ---
 
-## W1 locked decisions (feasibility SF1–SF5 / Blocking Q1–Q3 — silent defaults applied)
+## W2 locked decisions (feasibility SF1–SF5 / Blocking Q1–Q3 — silent defaults applied)
 
-PM Blocking Q1–Q3 unanswered at plan time; **recommended defaults locked** (override only via Spec/plan amend):
+PM Blocking Q1–Q3 unanswered at plan time; **recommended defaults locked** (override only via Spec/plan amend). Defer Q1–Q2 also locked as recommended:
 
 | Topic | Lock |
 |-------|------|
 | Branch | `feature/india-production-nlu-012` |
-| Scope | Measure-only — additive open-place fixtures + sibling verify + baseline report; **no** PlaceResolve / bank / cues / encoder / LLM product changes |
-| `where is <locality>?` gold intent | **`places_search_text`** + `query` = locality **surface** span (e.g. `Gandhi Nagar`); `navigate_direct` / `navigate_with_stops` appear as **classify confusable** rows only |
-| Extract fixture | `tests/fixtures/args_gold_open_place.tsv` — §7c columns; **≥16** rows; surface-form gold (desired fills / missing as today); do not replace `args_gold_in` |
-| ASR twin | **Deferred** past W1 (optional later) |
-| Classify fixture | `tests/fixtures/assistant_eval_open_place.tsv` — §5f columns; **≥15** rows; ≥1 each `places_search_text`, `places_search_type`; ≥1 nav confusable (`navigate_direct` or `navigate_with_stops`); mix EN + Latin-Hinglish open localities |
-| Gold form | Surface / today’s capture semantics for extract (INIT-011 W1 chicken-egg); canonicalization waits PlaceResolve W2+ |
-| Verify | **Sibling** scripts only — do **not** extend `verify_extract_baseline_in` / `verify_assistant_eval_in` |
-| Extract verify | `tests/verify/verify_extract_baseline_open_place.py` — regex measure; report-only exact/completeness/FC; **no** W5-style floor fail |
-| Classify verify | `tests/verify/verify_assistant_eval_open_place.py` — MiniLM measure when HF on; **report-only** (no CI floor); `VERIFY_HF=0` → SKIP |
-| Combined report | `docs/specification/reports/Open-Place-Baseline-INIT-INTENTIFIER-012-W1.md` — extract + classify sections; miss classes; Decision = `measurement_baseline` |
-| HF Done bar | **Yes** — one `VERIFY_HF=1` run to fill classify section before W1 Done; CI remains skip-or-pass |
-| Regress | EN `assistant_eval` + INIT-011 IN suites / gold untouched; floors unchanged |
-| Open-place floors | **Unlocked** until post-W1 plan amend (Spec L66) |
+| Scope | Port + Fake + fat local alias table + **thin finalize/ask hook**; **no** bank/cues/`kahan hai` frames; **no** encoder/LLM repair; **no** picker TUI; **no** GeoNames |
+| Port | `PlaceResolvePort` Protocol; package `src/intentifier/place_resolve/`; clone ToolPort shape |
+| Env | `PLACE_RESOLVE_PORT` default **`fake`**; `ALLOWED_PLACE_RESOLVE_PORTS = {"fake"}` this wave (cloud adapter **not** in W2 Done) |
+| Fake 0/1/N | **0** → leave filled value / missing unchanged; **1** → replace with **canonical** string; **N** → do **not** pick; attach English city-qualified candidate list for ask |
+| Call site | **Thin wire in W2** after surface extract fill: honorific strip (`gazetteer_in`) → PlaceResolve on place-like args → constraints; before route score |
+| City aliases | **Absorb** INIT-011 tiny city aliases into PlaceResolve local table; `gazetteer_in.normalize_place_alias` becomes thin delegate **or** honorific-only + resolve owns aliases — **one order documented**; EN `args_gold` city canons must still green |
+| Ask UX | English candidate list in ask / `response_text` (extend `format_ask_message` or sibling helper); reuse Type one follow-up; **no** structured `RouteDecision` candidates field; **no** picker TUI |
+| Fat table | ≥**50** alias→canonical rows; include ≥**1** ambiguous multi-city name (e.g. Gandhi Nagar × ≥2 cities) for Fake N unit; cap documented; not GeoNames |
+| Place-like args | Same set as gazetteer today: `destination`, `origin`, `location`, `place`, `near`, `query` (whole-value match only for query) |
+| Success metrics | S3 = Fake + units + thin hook + docs; **not** open-place classify 33% lift; **not** `kahan hai` extract fill |
+| Remeasure | **Optional** report-only open-place extract remeasure (no floor raise); skip if schedule tight |
+| Regress | EN `args_gold` / IN gold / assistant_eval* floors hold; INIT-011 reports untouched |
 | CI | `make check && make test` without spaCy/HF/cloud |
-| Out of W1 | PlaceResolve; fat gazetteer grow; bank/cues; encoder swap; LLM repair; Devanagari; ASR open-place twin |
+| Out of W2 | Bank/cues; open-place frames; encoder; LLM repair; real geocode; ASR twin; acceptance floors; Select ask-merge |
 
-### W1 procedure (normative)
+### W2 procedure (normative)
 
 ```text
-[fixtures] Author args_gold_open_place.tsv (≥16) + assistant_eval_open_place.tsv (≥15).
-[unit]     Load-smoke only for both fixtures (no exact / no MiniLM floors).
-[verify]   Sibling extract baseline (regex) + sibling classify measure (HF skip-or-pass);
-           register both in verify_all; do not touch INIT-011 verifies.
-[report]   Write Open-Place-Baseline-INIT-INTENTIFIER-012-W1.md (extract + classify).
-[docs]     Contracts Planned→live for W1 fixtures/report; as-built W1 Done; Spec S2 Met;
-           tests/README; plan tip; AGENTS remains Active INIT-012 (W2 next).
-[gate]     make check && make test
-[hf]       VERIFY_HF=1 classify sibling once → commit report numbers
+[port]    Create place_resolve Protocol + Fake + factory; Settings PLACE_RESOLVE_PORT=fake.
+[data]    Author ≥50 alias rows incl. multi-city ambiguity; absorb city canons.
+[wire]    Thin hook: honorific → resolve place-like args in finalize path; N → ask candidates.
+[ask]     English candidate list in ask message / response_text; no picker.
+[unit]    Fake 0/1/N; config; EN gold still exact; ambiguity ask copy; no MiniLM floors.
+[docs]    Spec S3 Met; contracts §7/§8 live; as-built; tests/README; plan tip.
+[gate]    make check && make test
+[opt]     Optional open-place extract remeasure report-only (no floor).
 ```
 
-**Classify fixture coverage (minimum):**
-
-| expected_intent | Role |
-|-----------------|------|
-| `places_search_text` | Primary — `where is <open locality>?` / POI text |
-| `places_search_type` | Type search peer (≥1) |
-| `navigate_direct` or `navigate_with_stops` | Confusable negative (≥1) — documents Gandhi-Nagar-class cascade |
-
-**Extract fixture guidance:** gold `intent_id` matches locked intent for that utterance; `args_json` / `missing_required` = surface desired fills (often empty/`query` miss today — that is the baseline).
+**Fake N demo (minimum):** resolve `"Gandhi Nagar"` (or locked ambiguous key) → ≥2 candidates with distinct city qualifiers → ask text lists them; does not canonicalize.
 
 ---
 
@@ -81,96 +72,98 @@ PM Blocking Q1–Q3 unanswered at plan time; **recommended defaults locked** (ov
 
 | ID | Source (spec) | Summary | Feasibility ref |
 |----|---------------|---------|-----------------|
-| REQ-W0-01 | S1 | Spec + ADR-011 + trackers Planned | Done @ `7b687c0` |
-| REQ-W1-01 | S2 | `args_gold_open_place.tsv` (≥16; surface-form; where-is / open localities) | SF2; Q2→A |
-| REQ-W1-02 | S2 | `assistant_eval_open_place.tsv` (≥15; places + nav confusable) | SF2; Q1→A; Q2→A |
-| REQ-W1-03 | S2 | Sibling extract + classify verify; no INIT-011 clobber | SF3; V1–V2 |
-| REQ-W1-04 | S2 | `Open-Place-Baseline-…-W1.md` with extract + MiniLM classify miss classes | SF4; Q3→A |
-| REQ-W1-05 | S2 | EN + INIT-011 IN regress still green (untouched) | F8 |
-| REQ-W1-06 | Testing | Load-smoke units; `make check`/`test` without HF/spaCy | V3–V4 |
-| REQ-W1-07 | Traceability | Contracts live; as-built W1; Spec S2 Met; tests/README; plan tip | F5/F6 |
+| REQ-W0/W1 | S1–S2 | Spec + open-place baseline | Done |
+| REQ-W2-01 | S3 | `PlaceResolvePort` + Fake + `build_place_resolve_port` | V1 |
+| REQ-W2-02 | S3 / L59 | `PLACE_RESOLVE_PORT` in Settings / `.env.example` / contracts §8a | SF2; V1 |
+| REQ-W2-03 | S3 | Fat local alias table ≥50 + ≥1 multi-city ambiguity | SF3; Q3→A |
+| REQ-W2-04 | S3 / L82–87 | Thin finalize hook: honorific → resolve → constraints | SF1; Q1→A |
+| REQ-W2-05 | S3 / L86–87 | N-match → English ask candidates (no silent pick) | SF2; Q2→A |
+| REQ-W2-06 | Testing | Units green; EN/IN regress hold; no cloud required | V2–V3 |
+| REQ-W2-07 | Traceability | Spec S3 Met; contracts live; as-built; tests/README; plan tip | F6 |
 
 ---
 
 ## 2. Implementation phases
 
-### Phase W0 — Spec Accept — **Done**
+### Phase W0–W1 — **Done**
 
-**GOAL-W0:** S1 Met — Spec + ADR-011 + Planned trackers + plan stub.
+| Wave | Tip |
+|------|-----|
+| W0 | `7b687c0` |
+| W1 | `a71e6ae` (tip record `a4714ce`) — Open-Place-Baseline |
+
+### Phase W2 — PlaceResolve + fat gazetteer + ask — **Done**
+
+**GOAL-W2:** Met S3 — PlaceResolvePort + Fake; fat local table; thin finalize/ask hook; ambiguity → English ask candidates; units green; EN/IN regress hold; gate green. Does **not** claim open-place classify or `kahan hai` extract floors.
 
 | Task | Description | Done when | Branch |
 |------|-------------|-----------|--------|
-| TASK-W0-01 | Spec / ADR / plan / trackers | Status Accepted; S1 | `feature/india-production-nlu-012` |
+| TASK-W2-01 | Add `src/intentifier/place_resolve/` — `PlaceResolvePort`, result type (resolved canon **or** candidates), `FakePlaceResolvePort`, `build_place_resolve_port` | Importable; Fake records calls | same |
+| TASK-W2-02 | Author ≥50 alias→canonical rows (+ multi-city ambiguity); load in Fake/local backend | Unit asserts size + ambiguity ≥2 candidates | same |
+| TASK-W2-03 | Settings: `PLACE_RESOLVE_PORT` / `ALLOWED_PLACE_RESOLVE_PORTS={"fake"}`; `.env.example` | Invalid port rejected; default fake | same |
+| TASK-W2-04 | Absorb city aliases: PlaceResolve owns city normalize; `gazetteer_in` keeps honorific (and optional thin delegate); EN city gold still exact | `test_gazetteer_in` / extract gold green | same |
+| TASK-W2-05 | Thin wire in `_finalize_filled` (or shared helper): after honorific, resolve place-like args; 1→canon; N→clear/keep surface + stash candidates for ask | Unit covers 0/1/N on extract path | same |
+| TASK-W2-06 | Ask copy: helper lists candidates (e.g. `Missing required: destination — did you mean: Gandhi Nagar (Bengaluru); Gandhi Nagar (Delhi)?`); wire into route ask / `response_text` when candidates present | Unit asserts candidate text; Type follow-up unchanged | same |
+| TASK-W2-07 | Units: `test_place_resolve_port.py` (+ config + ask + EN regress smoke) | Focused pytest green | same |
+| TASK-W2-08 | Docs: Spec S3 Met; contracts §7 PlaceResolve **live** + §8a/§8c API; as-built W2 Done; tests/README; plan tip; AGENTS Active stays INIT-012 (W3 next) | Trackers aligned | same |
+| TASK-W2-09 | Optional: remeasure `verify_extract_baseline_open_place` report-only note in progress doc — **skip OK** | If run: no floor fail | same |
+| TASK-W2-10 | Gate | `make check && make test` exit 0 | same |
 
-### Phase W1 — Open-place baseline — **Done**
+**S3 Done checklist**
 
-**GOAL-W1:** Met S2 — open-place extract + classify fixtures; sibling verifies; baseline report with miss classes (Gandhi-Nagar-class); EN + INIT-011 IN regress hold; gate green; **no** product extract/classify fixes.
-
-| Task | Description | Done when | Branch |
-|------|-------------|-----------|--------|
-| TASK-W1-01 | Create `tests/fixtures/args_gold_open_place.tsv` (≥16; §7c; surface-form; `places_search_text` primary) | File committed; intents exist in bank/schemas | same |
-| TASK-W1-02 | Create `tests/fixtures/assistant_eval_open_place.tsv` (≥15; §5f; coverage table above) | Loader would accept; bank gold intents | same |
-| TASK-W1-03 | Unit `tests/unit/test_args_gold_open_place.py` — load-smoke (≥16; extract runs; no exact floor) | Focused pytest green | same |
-| TASK-W1-04 | Unit `tests/unit/test_assistant_eval_open_place.py` — load-smoke (≥15; required columns; intents in bank; Latin-only) | Focused pytest green | same |
-| TASK-W1-05 | Create `tests/verify/verify_extract_baseline_open_place.py` — regex measure; write/update open-place baseline report extract section; **no** floor exit-fail | Runs; report section populated | same |
-| TASK-W1-06 | Create `tests/verify/verify_assistant_eval_open_place.py` — MiniLM measure; report classify section; `VERIFY_HF=0` SKIP; **no** floor exit-fail | HF SKIP or PASS with numbers; not Dual-Acceptance-011 | same |
-| TASK-W1-07 | Register both siblings in `tests/verify/verify_all.py` | Listed in `REGISTERED` | same |
-| TASK-W1-08 | Run extract sibling + `VERIFY_HF=1` classify sibling; finalize `Open-Place-Baseline-INIT-INTENTIFIER-012-W1.md` | Report committed; Decision=`measurement_baseline`; miss classes listed | same |
-| TASK-W1-09 | Docs: Spec S2 Met; contracts §7 W1 rows **live** (paths named); as-built W1 Done; tests/README feature map; plan tip; leave Active INIT-012 for W2 | Trackers aligned | same |
-| TASK-W1-10 | Regress smoke: EN/IN gold units still green; do not edit INIT-011 fixtures/reports | `make test` includes prior load-smoke | same |
-| TASK-W1-11 | Gate | `make check && make test` exit 0 | same |
-
-**S2 Done checklist**
-
-- [x] `args_gold_open_place.tsv` (≥16; surface-form)
-- [x] `assistant_eval_open_place.tsv` (≥15; places + nav confusable)
-- [x] Load-smoke units for both
-- [x] Sibling extract + classify verifies registered; INIT-011 verifies untouched
-- [x] `Open-Place-Baseline-INIT-INTENTIFIER-012-W1.md` with extract + classify numbers
-- [x] Contracts / as-built / Spec S2 / tests/README / plan tip
+- [x] `PlaceResolvePort` + Fake + factory
+- [x] `PLACE_RESOLVE_PORT=fake` in config + `.env.example`
+- [x] ≥50 alias rows + multi-city ambiguity demo
+- [x] Thin finalize hook; honorific → resolve order documented
+- [x] N-match English ask candidates (no silent pick)
+- [x] Units green; EN `args_gold` / IN load-smoke hold
+- [x] Spec/contracts/as-built/tests/README/plan tip
 - [x] `make check && make test` green
-- [x] **No** PlaceResolve / bank / cues / encoder / LLM product code; **no** INIT-011 report clobber
+- [x] **No** bank/cues/`kahan hai` frames; **no** real geocode; **no** picker TUI; **no** INIT-011 report clobber
 
-#### Files (W1)
+#### Files (W2)
 
 | ID | Path | Action |
 |----|------|--------|
-| FILE-W1-01 | `tests/fixtures/args_gold_open_place.tsv` | **create** |
-| FILE-W1-02 | `tests/fixtures/assistant_eval_open_place.tsv` | **create** |
-| FILE-W1-03 | `tests/unit/test_args_gold_open_place.py` | **create** — clone `test_args_gold_in.py` |
-| FILE-W1-04 | `tests/unit/test_assistant_eval_open_place.py` | **create** — clone `test_assistant_eval_in.py` (open-place coverage) |
-| FILE-W1-05 | `tests/verify/verify_extract_baseline_open_place.py` | **create** — clone measure helpers from `verify_extract_baseline_in.py`; new paths/report |
-| FILE-W1-06 | `tests/verify/verify_assistant_eval_open_place.py` | **create** — clone measure from `verify_assistant_eval_in.py`; **no** Dual-Acceptance-011 write; **no** IN extract call |
-| FILE-W1-07 | `tests/verify/verify_all.py` | edit — register two siblings |
-| FILE-W1-08 | `docs/specification/reports/Open-Place-Baseline-INIT-INTENTIFIER-012-W1.md` | **create** |
-| FILE-W1-09 | `docs/specification/product/INIT-INTENTIFIER-012.md` | edit — S2 Met; revision |
-| FILE-W1-10 | `docs/specification/product/03-data-contracts.md` | edit — open-place W1 rows **live** + concrete paths |
-| FILE-W1-11 | `docs/specification/as-built/implementation-status.md` | edit — open-place baseline **Done** |
-| FILE-W1-12 | `tests/README.md` | edit — W1 feature map + verify inventory |
-| FILE-W1-13 | `docs/specification/reports/Implementation-Plan-INIT-INTENTIFIER-012.md` | edit — W1 tip / Done |
+| FILE-W2-01 | `src/intentifier/place_resolve/base.py` | **create** — Protocol + result types |
+| FILE-W2-02 | `src/intentifier/place_resolve/fake.py` | **create** — Fake 0/1/N + call log |
+| FILE-W2-03 | `src/intentifier/place_resolve/factory.py` | **create** — `build_place_resolve_port` |
+| FILE-W2-04 | `src/intentifier/place_resolve/__init__.py` | **create** — exports |
+| FILE-W2-05 | `src/intentifier/place_resolve/aliases.py` (or `data/place_aliases_in.*`) | **create** — ≥50 rows + ambiguity |
+| FILE-W2-06 | `src/intentifier/config.py` | edit — `PLACE_RESOLVE_PORT` |
+| FILE-W2-07 | `.env.example` | edit — `PLACE_RESOLVE_PORT=fake` |
+| FILE-W2-08 | `src/intentifier/args/gazetteer_in.py` | edit — honorific-first; city alias absorb/delegate |
+| FILE-W2-09 | `src/intentifier/args/extract.py` | edit — thin resolve hook in `_finalize_filled` |
+| FILE-W2-10 | `src/intentifier/response.py` (± `pipeline.py` / route ask path) | edit — candidate ask copy |
+| FILE-W2-11 | `tests/unit/test_place_resolve_port.py` | **create** |
+| FILE-W2-12 | `tests/unit/test_gazetteer_in.py` / `test_config.py` / `test_response.py` or extract units | edit — regress + ask |
+| FILE-W2-13 | `docs/specification/product/INIT-INTENTIFIER-012.md` | edit — S3 Met |
+| FILE-W2-14 | `docs/specification/product/03-data-contracts.md` | edit — §7 live; §8a/§8c PlaceResolve |
+| FILE-W2-15 | `docs/specification/as-built/implementation-status.md` | edit — W2 Done |
+| FILE-W2-16 | `tests/README.md` | edit — feature map |
+| FILE-W2-17 | `docs/specification/reports/Implementation-Plan-INIT-INTENTIFIER-012.md` | edit — tip |
+| FILE-W2-18 | `AGENTS.md` / `00-service-profile.md` | edit — W0–W2 Done; W3–W5 Planned |
 
-**Do not touch in W1:** `src/intentifier/**` product modules (fillers, cues, gazetteer, bank, embedder defaults); `args_gold_in*`; `assistant_eval_in.tsv`; INIT-011 baseline/progress/dual reports; default `EXTRACT_ENGINE` / `EMBEDDING_MODEL`.
+**Do not touch in W2:** `data/intents.yaml` paraphrases; `cues.py` where-is cues; Hinglish `kahan hai` filler frames (W3); `EMBEDDING_MODEL`; LLM repair prompts; INIT-011 reports; full GeoNames import.
 
-#### Tests (W1)
+#### Tests (W2)
 
 | ID | Layer | Command | Proves |
 |----|-------|---------|--------|
-| TEST-W1-U1 | unit | `poetry run pytest tests/unit/test_args_gold_open_place.py tests/unit/test_assistant_eval_open_place.py -q` | Load-smoke |
-| TEST-W1-U2 | unit | `make test` | Full unit green; prior IN/EN load-smoke hold |
-| TEST-W1-V1 | verify | `poetry run python -m tests.verify.verify_extract_baseline_open_place` | Extract miss rates; report extract section |
-| TEST-W1-V2 | verify | `VERIFY_HF=0 poetry run python -m tests.verify.verify_assistant_eval_open_place` | SKIP without HF |
-| TEST-W1-V3 | verify | `VERIFY_HF=1 poetry run python -m tests.verify.verify_assistant_eval_open_place` | Classify miss rates for report |
-| TEST-W1-V4 | verify | `VERIFY_HF=0 poetry run python -m tests.verify.verify_all` | Aggregator includes siblings; skip-or-pass |
-| TEST-W1-G | gate | `make check && make test` | W1 Done bar |
+| TEST-W2-U1 | unit | `poetry run pytest tests/unit/test_place_resolve_port.py tests/unit/test_config.py -q` | Port Fake 0/1/N + env |
+| TEST-W2-U2 | unit | `poetry run pytest tests/unit/test_gazetteer_in.py tests/unit/test_extract_args.py -q` | Honorific + EN gold / finalize |
+| TEST-W2-U3 | unit | Ask/response (+ route if wired) focused pytest | Candidate ask text; no silent N-pick |
+| TEST-W2-U4 | unit | `make test` | Full unit green |
+| TEST-W2-V1 | verify | optional `poetry run python -m tests.verify.verify_extract_baseline_open_place` | Report-only remeasure; skip OK |
+| TEST-W2-G | gate | `make check && make test` | W2 Done bar |
 
-### Phase W2–W5 — stubs (detail at wave start)
+### Phase W3–W5 — stubs
 
-| Wave | Outcome (unchanged from Spec) |
-|------|-------------------------------|
-| W2 | `PlaceResolvePort` + Fake; fat local gazetteer/cache; ask-on-ambiguity |
-| W3 | Open-place bank/cues/frames; wire resolve into finalize |
+| Wave | Outcome |
+|------|---------|
+| W3 | Open-place bank/cues/`where is`+`kahan hai` frames; re-precompute; regress floors hold |
 | W4 | Multilingual encoder bake-off; remain or promote |
-| W5 | LLM structured repair; open-place floors (post-W1 lock); INIT Done |
+| W5 | LLM structured repair; open-place floors (post-baseline lock); INIT Done |
 
 ---
 
@@ -178,11 +171,10 @@ PM Blocking Q1–Q3 unanswered at plan time; **recommended defaults locked** (ov
 
 | ID | Dependency | Blocks |
 |----|------------|--------|
-| DEP-01 | INIT-011 Done (dual IN suites live) | W1 regress baseline |
-| DEP-02 | W0 Spec + ADR-011 Accepted | W1 authoring |
-| DEP-03 | Feasibility W1 defaults locked (this plan) | Fixture intent labels |
-| DEP-04 | W1 baseline report | W2 PlaceResolve prioritization / W5 floor lock |
-| DEP-05 | HF available once for classify report section | TASK-W1-08 classify numbers (CI SKIP OK) |
+| DEP-01 | W1 open-place baseline Done | Ambiguity demo names; prioritization |
+| DEP-02 | ToolPort/LlmPort package pattern | PlaceResolve clone |
+| DEP-03 | Feasibility W2 silent defaults (this plan) | Implement start |
+| DEP-04 | W2 PlaceResolve live | W3 frames can assume resolve on filled spans |
 
 ---
 
@@ -190,20 +182,19 @@ PM Blocking Q1–Q3 unanswered at plan time; **recommended defaults locked** (ov
 
 | ID | Risk | Mitigation |
 |----|------|------------|
-| RISK-W1-01 | Wrong gold intent for where-is | Locked `places_search_text`+`query` (feasibility Q1→A) |
-| RISK-W1-02 | Clobber INIT-011 reports/verifies | Sibling scripts + separate report file only |
-| RISK-W1-03 | Accidental exact CI on open-place gold | Load-smoke units only; verify report-only |
-| RISK-W1-04 | Scope creep into PlaceResolve/bank | Hard Out of W1 list; no `src/` product edits |
-| RISK-W1-05 | Classify section empty if HF never run | TASK-W1-08 requires one HF run before Done |
-| RISK-W1-06 | Ambiguous locality rows without multi-city names | Author ≥2 same-name localities in classify suite |
+| RISK-W2-01 | Silent pick on N-match | Fake + wire forbid canon on N; ask text required |
+| RISK-W2-02 | EN city gold regress after absorb | Keep EN-aligned canons (Bangalore not Bengaluru) |
+| RISK-W2-03 | Scope creep into W3 frames | Out of W2 list; S3 metrics exclude classify/`kahan hai` |
+| RISK-W2-04 | Fat table bloat | ≥50 floor + documented cap; no GeoNames |
+| RISK-W2-05 | Dual normalize double-apply | Absorb aliases; single order honorific→resolve |
 
 ---
 
-## 5. Out of scope (W1 + initiative reminders)
+## 5. Out of scope
 
-**W1:** PlaceResolve; gazetteer grow; bank/cues; encoder; LLM repair; ASR open-place twin; open-place acceptance floors; INIT-011 file edits.
+**W2:** Bank/cues; `kahan hai` / where-is frames; encoder; LLM repair; real cloud geocode; picker TUI; open-place acceptance floors; INIT-011 file edits.
 
-**Initiative (later / never this INIT):** Devanagari; always-on LLM classify; Indic NER default; full GeoNames in git; default extract engine flip; Hindi ask copy.
+**Initiative later / never:** Devanagari; always-on LLM classify; Indic NER default; full GeoNames in git; default extract engine flip.
 
 ---
 
@@ -211,15 +202,15 @@ PM Blocking Q1–Q3 unanswered at plan time; **recommended defaults locked** (ov
 
 | Check | Status |
 |-------|--------|
-| P1 Every wave/section ≥1 REQ | **PASS** — W0 + W1 REQs; W2–W5 stubbed to Spec |
-| P2 Every REQ ≥1 TASK | **PASS** — REQ-W1-01…07 → TASK-W1-01…11 |
-| P3 Every TASK has FILE paths or docs | **PASS** — FILE-W1-01…13 |
+| P1 Every wave/section ≥1 REQ | **PASS** — W2 REQs; prior Done; W3–W5 stubbed |
+| P2 Every REQ ≥1 TASK | **PASS** — REQ-W2-01…07 → TASK-W2-01…10 |
+| P3 Every TASK has FILE paths or docs | **PASS** — FILE-W2-01…18 |
 | P4 Every TASK has done when | **PASS** |
-| P5 Test TASKs name unit/verify + command | **PASS** — TEST-W1-* |
-| P6 No scope beyond Spec | **PASS** — measure-only W1 |
-| P7 Feasibility blockers addressed | **PASS** — Q1–Q3 silent defaults locked; ASR deferred |
-| P8 Wave order / deps | **PASS** — DEP + wave table |
-| P9 As-built / README in same PR | **PASS** — TASK-W1-09 / FILE-W1-10…12 |
+| P5 Test TASKs name unit/verify + command | **PASS** — TEST-W2-* |
+| P6 No scope beyond Spec | **PASS** — S3 only; W3 frames deferred |
+| P7 Feasibility blockers addressed | **PASS** — Q1–Q3→A; absorb + no cloud locked |
+| P8 Wave order / deps | **PASS** |
+| P9 As-built / README in same PR | **PASS** — TASK-W2-08 |
 | P10 Self-contained for fresh agent | **PASS** — locks + procedure + checklist |
 
 ---
@@ -229,5 +220,7 @@ PM Blocking Q1–Q3 unanswered at plan time; **recommended defaults locked** (ov
 | Ver | Date | Note |
 |-----|------|------|
 | 0.1 | 2026-08-04 | W0 Accepted; W1 Planned stub |
-| 0.2 | 2026-08-04 | W1 executable plan — feasibility silent defaults locked (Q1–Q3→A) |
-| 0.3 | 2026-08-04 | W1 Done — open-place baseline; S2 Met; active_wave W2 |
+| 0.2 | 2026-08-04 | W1 executable plan — silent defaults |
+| 0.3 | 2026-08-04 | W1 Done — open-place baseline; active_wave W2 |
+| 0.4 | 2026-08-04 | W2 executable plan — PlaceResolve silent defaults (Q1–Q3→A) |
+| 0.5 | 2026-08-04 | W2 Done — PlaceResolve; S3 Met; active_wave W3 |

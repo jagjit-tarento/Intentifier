@@ -22,6 +22,16 @@ def test_format_ask_message() -> None:
     assert format_ask_message(("query", "artist")) == "Missing required: query;artist"
 
 
+def test_format_ask_message_with_place_candidates() -> None:
+    msg = format_ask_message(
+        ("destination",),
+        ("Gandhi Nagar (Bengaluru)", "Gandhi Nagar (Delhi)"),
+    )
+    assert msg.startswith("Missing required: destination")
+    assert "did you mean:" in msg
+    assert "Gandhi Nagar (Bengaluru)" in msg
+
+
 def test_format_abstain_message() -> None:
     assert format_abstain_message() == "Weak match — please rephrase"
 

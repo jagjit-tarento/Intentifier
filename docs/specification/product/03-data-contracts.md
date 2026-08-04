@@ -429,15 +429,15 @@ Clean gold remains the CI regress suite. ASR gold is additional; do not replace 
 
 EN clean/ASR gold remain the regress suites. IN fixtures are additive. Metrics (exact / completeness / false-complete / `extract_ms`) reuse INIT-010 W1 definitions. Unit CI on IN gold remains **load-smoke** (no full IN exact parametrize); gazetteer + Hinglish filler units cover W2.
 
-**INIT-012 — India production NLU / PlaceResolve (W1 live; W2–W5 Planned):**
+**INIT-012 — India production NLU / PlaceResolve (W1–W2 live; W3–W5 Planned):**
 
 | Item | Status | Notes |
 |------|--------|-------|
 | `tests/fixtures/args_gold_open_place.tsv` | **live** W1 | ≥16 rows; §7c; surface-form; `where is` / open localities / Hinglish `kahan hai`; do not replace `args_gold_in` |
 | `tests/fixtures/assistant_eval_open_place.tsv` | **live** W1 | ≥15 rows; §5f; places + nav confusable; EN + INIT-011 IN remain regress |
 | Open-place baseline report | **live** W1 | [`Open-Place-Baseline-INIT-INTENTIFIER-012-W1.md`](../reports/Open-Place-Baseline-INIT-INTENTIFIER-012-W1.md) — extract 75% / classify intent 33.3%; no floors |
-| `PlaceResolvePort` + Fake | **Planned** W2 | Local gazetteer/cache; optional cloud geocode behind env; N-match → ask candidates |
-| Fat local place aliases | **Planned** W2 | Grow beyond INIT-011 tiny table; **not** full GeoNames in git |
+| `PlaceResolvePort` + Fake | **live** W2 | `src/intentifier/place_resolve/`; `PLACE_RESOLVE_PORT=fake`; ≥50 unique aliases + multi-city ambiguity; N-match → ask candidates; honorific then resolve in `_finalize_filled` |
+| Fat local place aliases | **live** W2 | `place_resolve/aliases.py` — EN-aligned city canons; not GeoNames |
 | Open-place bank + cues + frames | **Planned** W3 | `where is` / POI hygiene; re-precompute if bank changes |
 | Multilingual encoder bake-off | **Planned** W4 | vs MiniLM; promote only on floors + latency/RSS; else remain |
 | LLM structured repair contract | **Planned** W5 | `route=llm` → schema-validated `{intent, args}` JSON; Fake CI; `openai_compat` live-optional |
@@ -460,6 +460,7 @@ EN clean/ASR gold remain the regress suites. IN fixtures are additive. Metrics (
 | `TOOL_PORT` | `fake` | `fake` \| later `cara_http` (env-gated; not required for Done) — **live** INIT-007 W4 |
 | `LLM_PORT` | `fake` | `fake` \| `openai_compat` (env-gated; not required for Done) — Fake **live** INIT-007 W5; real adapter **live-optional** INIT-008 W5 |
 | `LLM_MODEL` | `gpt-4o-mini` | Chat model when `LLM_PORT=openai_compat` — **live** INIT-008 W5 |
+| `PLACE_RESOLVE_PORT` | `fake` | `fake` (local alias table) — **live** INIT-012 W2; cloud geocode later (not required for Done) |
 
 ### 8b. RouteDecision (library)
 
@@ -475,7 +476,7 @@ EN clean/ASR gold remain the regress suites. IN fixtures are additive. Metrics (
 
 API (**live** W3+): `classify_and_route(...) -> RouteDecision` (W4 invokes `ToolPort` when `route=direct`; W5 LlmPort → ask or tool). Logging writes §5d + §5e (`extract_confidence`, `route`, `tool_action`, `llm_used`, `response_text`).
 
-### 8c. ToolPort / LlmPort
+### 8c. ToolPort / LlmPort / PlaceResolvePort
 
 ```text
 ToolPort.invoke(cara_action: str, args: dict[str, str]) -> dict
@@ -483,12 +484,15 @@ LlmPort.repair_or_decide(text, prediction, args_result) -> RepairDecision
   # RepairDecision: updated args_result, ready: bool, ask_message: str | None
 LlmPort.phrase(cara_action, args, tool_result) -> str
 LlmPort.phrase_knowledge(text, prediction, args_result) -> str  # INIT-008 W5; no tool
+PlaceResolvePort.resolve(raw: str) -> PlaceResolveResult
+  # status none|unique|ambiguous; canonical?; candidates? (city-qualified)
 ```
 
-**FakeToolPort** is **live** (INIT-007 W4). **FakeLlmPort** is **live** (INIT-007 W5). **OpenAICompatLlmPort** is **live-optional** (INIT-008 W5). Knowledge intents `live_data` / `trivia` phrase via `LlmPort.phrase_knowledge` and **never** invoke `ToolPort`. Live adapters must not be required by `make test` / default `VERIFY_HF=0 verify_all`.
+**FakeToolPort** is **live** (INIT-007 W4). **FakeLlmPort** is **live** (INIT-007 W5). **OpenAICompatLlmPort** is **live-optional** (INIT-008 W5). **FakePlaceResolvePort** is **live** (INIT-012 W2). Knowledge intents `live_data` / `trivia` phrase via `LlmPort.phrase_knowledge` and **never** invoke `ToolPort`. Live adapters must not be required by `make test` / default `VERIFY_HF=0 verify_all`.
 
 FakeToolPort Done payload: `{ "ok": true, "cara_action": <str>, "args": <dict> }`.
 
+**PlaceResolve (INIT-012 W2):** honorific strip then resolve on place-like args in extract finalize. Unique → canonical; ambiguous → clear arg + `ArgsResult.place_candidates` → ask message lists candidates (never silent pick).
 ### 8d. INIT-008 routing extensions — **live** W4
 
 Normative score (extends INIT-007):

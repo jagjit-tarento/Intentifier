@@ -33,11 +33,15 @@ def apply_repair_fills(
         missing_required=still_missing,
         unused_spans=args_result.unused_spans,
         rule_strength=args_result.rule_strength,
+        place_candidates=args_result.place_candidates if still_missing else (),
     )
     if still_missing:
         return RepairDecision(
             args_result=updated,
             ready=False,
-            ask_message=format_ask_message(still_missing),
+            ask_message=format_ask_message(
+                still_missing,
+                updated.place_candidates,
+            ),
         )
     return RepairDecision(args_result=updated, ready=True, ask_message=None)

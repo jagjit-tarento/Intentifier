@@ -16,7 +16,7 @@ Product and engineering documentation for this repo. **Specs are truth**; as-bui
 | [`product/00-service-profile.md`](product/00-service-profile.md) | Purpose, boundaries, runtime |
 | [`product/02-api-contract.md`](product/02-api-contract.md) | HTTP API — N/A (local TUI / library) |
 | [`product/03-data-contracts.md`](product/03-data-contracts.md) | Intents, sentences, env, artifacts, results schemas |
-| [`product/INIT-INTENTIFIER-012.md`](product/INIT-INTENTIFIER-012.md) | India production NLU (hybrid on-device + soft-fail cloud) — waves W0–W5 (**Accepted** — W0–W1 Done; W2–W5 Planned) |
+| [`product/INIT-INTENTIFIER-012.md`](product/INIT-INTENTIFIER-012.md) | India production NLU (hybrid on-device + soft-fail cloud) — waves W0–W5 (**Accepted** — W0–W2 Done; W3–W5 Planned) |
 | [`product/INIT-INTENTIFIER-011.md`](product/INIT-INTENTIFIER-011.md) | Indian vernacular readiness (Latin Hinglish) — waves W0–W5 (**Done**) |
 | [`product/INIT-INTENTIFIER-010.md`](product/INIT-INTENTIFIER-010.md) | Full-bank extract reliability — waves W0–W6 (**Done** — remain `regex`) |
 | [`product/INIT-INTENTIFIER-009.md`](product/INIT-INTENTIFIER-009.md) | Optional spaCy extract backend — waves W0–W4 (**Done** — remain opt-in) |
@@ -37,7 +37,7 @@ Product and engineering documentation for this repo. **Specs are truth**; as-bui
 
 | Initiative | Status | Reports |
 |------------|--------|---------|
-| [`INIT-INTENTIFIER-012`](product/INIT-INTENTIFIER-012.md) | **Accepted** (W0–W1 Done; W2–W5 Planned) | [Plan](reports/Implementation-Plan-INIT-INTENTIFIER-012.md) · [Open-Place Baseline W1](reports/Open-Place-Baseline-INIT-INTENTIFIER-012-W1.md) · ADR-011 |
+| [`INIT-INTENTIFIER-012`](product/INIT-INTENTIFIER-012.md) | **Accepted** (W0–W2 Done; W3–W5 Planned) | [Plan](reports/Implementation-Plan-INIT-INTENTIFIER-012.md) · [Open-Place Baseline W1](reports/Open-Place-Baseline-INIT-INTENTIFIER-012-W1.md) · ADR-011 |
 | [`INIT-INTENTIFIER-011`](product/INIT-INTENTIFIER-011.md) | **Done** | [Plan](reports/Implementation-Plan-INIT-INTENTIFIER-011.md) · [Dual-Acceptance W5](reports/Dual-Acceptance-INIT-INTENTIFIER-011-W5.md) · ADR-010 |
 | [`INIT-INTENTIFIER-010`](product/INIT-INTENTIFIER-010.md) | **Done** | [Plan](reports/Implementation-Plan-INIT-INTENTIFIER-010.md) · ADR-009 · remain `regex` |
 | [`INIT-INTENTIFIER-009`](product/INIT-INTENTIFIER-009.md) | **Done** (remain opt-in) | [Plan](reports/Implementation-Plan-INIT-INTENTIFIER-009.md) · [Feasibility](reports/Feasibility-Report-INIT-INTENTIFIER-009.md) · [Bake-off](reports/Extract-Bakeoff-INIT-INTENTIFIER-009.md) · ADR-008 applied |

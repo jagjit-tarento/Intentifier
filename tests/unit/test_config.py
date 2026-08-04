@@ -55,6 +55,7 @@ def test_hf_allows_empty_api_key(tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     assert settings.route_capability_margin_min == 0.05
     assert settings.tool_port == "fake"
     assert settings.llm_port == "fake"
+    assert settings.place_resolve_port == "fake"
 
 
 def test_extract_engine_defaults_regex(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

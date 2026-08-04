@@ -12,9 +12,16 @@ def format_direct_response(cara_action: str, args: dict[str, str]) -> str:
     return f"Invoked {cara_action} with {args_json}"
 
 
-def format_ask_message(missing_required: Sequence[str]) -> str:
+def format_ask_message(
+    missing_required: Sequence[str],
+    place_candidates: Sequence[str] | None = None,
+) -> str:
     names = ";".join(missing_required)
-    return f"Missing required: {names}"
+    base = f"Missing required: {names}"
+    if place_candidates:
+        opts = "; ".join(place_candidates)
+        return f"{base} — did you mean: {opts}?"
+    return base
 
 
 def format_ask_merge_stop(missing_required: Sequence[str]) -> str:

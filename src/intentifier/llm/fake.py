@@ -29,7 +29,10 @@ class FakeLlmPort:
             return RepairDecision(
                 args_result=args_result,
                 ready=False,
-                ask_message=format_ask_message(args_result.missing_required),
+                ask_message=format_ask_message(
+                    args_result.missing_required,
+                    args_result.place_candidates,
+                ),
             )
         return RepairDecision(args_result=args_result, ready=True, ask_message=None)
 
