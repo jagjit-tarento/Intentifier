@@ -12,7 +12,7 @@ from intentifier.args.types import ArgsResult
 from intentifier.classify import Prediction
 from intentifier.config import Settings
 from intentifier.llm import OpenAICompatLlmPort, build_llm_port
-from intentifier.llm.repair import apply_repair_fills
+from intentifier.llm.repair import apply_repair_fills, validate_structured_repair
 
 
 def _prediction(intent_id: str = "music_play") -> Prediction:
@@ -32,8 +32,8 @@ def _prediction(intent_id: str = "music_play") -> Prediction:
 def _handler(request: httpx.Request) -> httpx.Response:
     payload = json.loads(request.content.decode("utf-8"))
     user = payload["messages"][-1]["content"]
-    if "missing_required" in user:
-        content = '{"query": "Believer"}'
+    if "predicted_intent" in user or "missing_required" in user:
+        content = '{"intent": "music_play", "args": {"query": "Believer"}}'
     else:
         content = "Here is a short answer."
     return httpx.Response(
@@ -59,6 +59,7 @@ def test_openai_repair_fills_missing_only() -> None:
     )
     repair = port.repair_or_decide("Play Believer", _prediction(), args)
     assert repair.ready is True
+    assert repair.args_result.intent_id == "music_play"
     assert repair.args_result.args == {"query": "Believer"}
     assert repair.args_result.missing_required == ()
     port.close()
@@ -76,6 +77,11 @@ def test_apply_repair_fills_drops_unknown_keys() -> None:
     assert decision.ready is True
     assert decision.args_result.args == {"query": "jazz"}
     assert "extra" not in decision.args_result.args
+
+
+def test_validate_structured_repair_rejects_unknown_intent() -> None:
+    decision = validate_structured_repair(intent_id="nope", args={"query": "x"})
+    assert decision.ready is False
 
 
 def test_openai_phrase_knowledge() -> None:

@@ -1,4 +1,4 @@
-"""In-repo FakeLlmPort for Done (INIT-007 W5; INIT-008 W5 knowledge)."""
+"""In-repo FakeLlmPort for Done (INIT-007/008; INIT-012 W5 scripted repair)."""
 
 from __future__ import annotations
 
@@ -6,13 +6,30 @@ from dataclasses import dataclass, field
 
 from intentifier.args.types import ArgsResult
 from intentifier.classify import Prediction
+from intentifier.llm.repair import validate_structured_repair
 from intentifier.llm.types import RepairDecision
 from intentifier.response import format_ask_message, format_knowledge_phrase, format_phrase
+
+# INIT-012 W5 scripted structured repairs (normalized utterance → payload).
+_SCRIPTED_REPAIRS: dict[str, dict[str, object]] = {
+    "play believer": {
+        "intent": "music_play",
+        "args": {"query": "Believer"},
+    },
+    "where is whitefield?": {
+        "intent": "places_search_text",
+        "args": {"query": "Whitefield"},
+    },
+}
+
+
+def _normalize(text: str) -> str:
+    return " ".join(text.strip().lower().split())
 
 
 @dataclass
 class FakeLlmPort:
-    """Q1A: incomplete → ask; complete → ready with same args (no invented fills)."""
+    """Scripted `{intent,args}` when known; else incomplete → ask; complete → ready."""
 
     repair_calls: list[tuple[str, str]] = field(default_factory=list)
     phrase_calls: list[tuple[str, dict[str, str]]] = field(default_factory=list)
@@ -25,6 +42,13 @@ class FakeLlmPort:
         args_result: ArgsResult,
     ) -> RepairDecision:
         self.repair_calls.append((text, prediction.intent_id))
+        scripted = _SCRIPTED_REPAIRS.get(_normalize(text))
+        if scripted is not None:
+            intent = str(scripted["intent"])
+            raw_args = scripted["args"]
+            assert isinstance(raw_args, dict)
+            args = {str(k): str(v) for k, v in raw_args.items()}
+            return validate_structured_repair(intent_id=intent, args=args)
         if args_result.missing_required:
             return RepairDecision(
                 args_result=args_result,

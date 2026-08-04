@@ -1,4 +1,4 @@
-"""OpenAI-compatible chat LlmPort (INIT-008 W5)."""
+"""OpenAI-compatible chat LlmPort (INIT-008 W5; INIT-012 structured repair)."""
 
 from __future__ import annotations
 
@@ -11,15 +11,15 @@ import httpx
 from intentifier.args.schema import load_arg_schemas
 from intentifier.args.types import ArgsResult
 from intentifier.classify import Prediction
-from intentifier.llm.repair import apply_repair_fills
+from intentifier.llm.repair import validate_structured_repair
 from intentifier.llm.types import RepairDecision
 from intentifier.response import format_ask_message, format_phrase
 
-_JSON_OBJECT = re.compile(r"\{[^{}]*\}", re.DOTALL)
+_JSON_OBJECT = re.compile(r"\{.*\}", re.DOTALL)
 
 
 class OpenAICompatLlmPort:
-    """Chat Completions adapter: constrained repair + knowledge/tool phrase."""
+    """Chat Completions adapter: structured `{intent, args}` repair + phrase."""
 
     def __init__(
         self,
@@ -48,17 +48,35 @@ class OpenAICompatLlmPort:
         prediction: Prediction,
         args_result: ArgsResult,
     ) -> RepairDecision:
-        if not args_result.missing_required:
-            return RepairDecision(args_result=args_result, ready=True, ask_message=None)
         try:
-            fills = self._request_repair_json(text, prediction, args_result)
+            payload = self._request_structured_json(text, prediction, args_result)
         except Exception:
             return RepairDecision(
                 args_result=args_result,
                 ready=False,
-                ask_message=format_ask_message(args_result.missing_required),
+                ask_message=format_ask_message(
+                    args_result.missing_required or ("intent",),
+                    args_result.place_candidates,
+                ),
             )
-        return apply_repair_fills(args_result, fills, intent_id=prediction.intent_id)
+        intent = str(payload.get("intent") or prediction.intent_id).strip()
+        raw_args = payload.get("args")
+        if isinstance(raw_args, dict):
+            args = {str(k): str(v) for k, v in raw_args.items() if str(v).strip()}
+        else:
+            # Backward-compat: flat missing-key object without wrapper.
+            args = {str(k): str(v) for k, v in payload.items() if k != "intent" and str(v).strip()}
+            if not intent:
+                intent = prediction.intent_id
+            if not args and args_result.args:
+                args = dict(args_result.args)
+        if not intent:
+            return RepairDecision(
+                args_result=args_result,
+                ready=False,
+                ask_message=format_ask_message(("intent",)),
+            )
+        return validate_structured_repair(intent_id=intent, args=args)
 
     def phrase(self, cara_action: str, args: dict[str, str], tool_result: dict) -> str:
         try:
@@ -97,28 +115,29 @@ class OpenAICompatLlmPort:
             pass
         return f"Knowledge ({prediction.intent_id}): {query}"
 
-    def _request_repair_json(
+    def _request_structured_json(
         self,
         text: str,
         prediction: Prediction,
         args_result: ArgsResult,
-    ) -> dict[str, str]:
-        schema = load_arg_schemas().for_intent(prediction.intent_id)
-        missing = list(args_result.missing_required)
-        arg_hints = {
-            name: {"type": schema.args[name].type, "required": schema.args[name].required}
-            for name in missing
-            if name in schema.args
-        }
+    ) -> dict[str, Any]:
+        try:
+            schema = load_arg_schemas().for_intent(prediction.intent_id)
+            arg_hints = {
+                name: {"type": arg.type, "required": arg.required}
+                for name, arg in schema.args.items()
+            }
+        except Exception:
+            arg_hints = {}
         raw = self._chat(
             system=(
-                "Return ONLY a JSON object whose keys are a subset of the missing arg names. "
-                "String values only. No markdown."
+                "Return ONLY a JSON object with keys intent (string leaf id) and args "
+                "(object of string values). No markdown."
             ),
             user=(
-                f"utterance={text}\nintent={prediction.intent_id}\n"
+                f"utterance={text}\npredicted_intent={prediction.intent_id}\n"
                 f"current_args={json.dumps(args_result.args, sort_keys=True)}\n"
-                f"missing_required={json.dumps(missing)}\n"
+                f"missing_required={json.dumps(list(args_result.missing_required))}\n"
                 f"arg_hints={json.dumps(arg_hints)}\n"
             ),
         )
@@ -147,7 +166,7 @@ class OpenAICompatLlmPort:
         return str(content).strip()
 
 
-def _parse_json_object(raw: str) -> dict[str, str]:
+def _parse_json_object(raw: str) -> dict[str, Any]:
     text = raw.strip()
     if not text:
         return {}
@@ -163,11 +182,4 @@ def _parse_json_object(raw: str) -> dict[str, str]:
             return {}
     if not isinstance(data, dict):
         return {}
-    out: dict[str, str] = {}
-    for key, value in data.items():
-        if value is None:
-            continue
-        s = str(value).strip()
-        if s:
-            out[str(key)] = s
-    return out
+    return data

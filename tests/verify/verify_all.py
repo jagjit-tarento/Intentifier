@@ -23,6 +23,7 @@ REGISTERED = (
     "tests.verify.verify_extract_baseline_in",
     "tests.verify.verify_extract_baseline_open_place",
     "tests.verify.verify_assistant_eval_open_place",
+    "tests.verify.verify_dual_open_acceptance_012",
     "tests.verify.verify_full_bank_acceptance",
 )
 

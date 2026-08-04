@@ -34,6 +34,7 @@ VERIFY_HF=0 poetry run python -m tests.verify.verify_classify_fixture_intent
 VERIFY_HF=0 poetry run python -m tests.verify.verify_batch_benchmark_tsv
 VERIFY_HF=0 poetry run python -m tests.verify.verify_embedder_bakeoff
 VERIFY_HF=0 poetry run python -m tests.verify.verify_encoder_bakeoff_012
+VERIFY_HF=0 poetry run python -m tests.verify.verify_dual_open_acceptance_012
 VERIFY_HF=0 poetry run python -m tests.verify.verify_assistant_eval
 poetry run python -m tests.verify.verify_extract_bakeoff
 VERIFY_SPACY=0 poetry run python -m tests.verify.verify_extract_bakeoff
@@ -111,6 +112,7 @@ poetry run python -m tests.verify.verify_all
 | INIT-012 W2 PlaceResolve | `test_place_resolve_port.py`, `test_gazetteer_in.py`, `test_response.py`, `test_config.py` | — (optional open-place extract remeasure) | Fake 0/1/N; ≥50 aliases; N→ask candidates; honorific→resolve; EN city gold hold |
 | INIT-012 W3 open-place bank/cues/frames | `test_cues.py`, `test_arg_fillers.py`, `test_args_gold_open_place.py`, `test_bank_collisions.py` | `verify_extract_baseline_open_place` (W3 progress default), `verify_assistant_eval_open_place`, `verify_assistant_eval`, `verify_assistant_eval_in`, `verify_precompute_hf_fixture` | bank + where-is/`kahan hai` cues; ask-gold; extract 100% on open-place gold; EN/IN floors hold; `INIT012_OPEN_PLACE_REPORT=w1` only for historical baseline rewrite |
 | INIT-012 W4 multilingual encoder bake-off | `test_encoder_promote.py` | `verify_encoder_bakeoff_012` | remain MiniLM (EN 89.5% < 90%); report `Embedder-Bakeoff-INIT-INTENTIFIER-012-W4.md`; 008 report untouched |
+| INIT-012 W5 structured LLM repair + acceptance | `test_structured_repair.py`, `test_llm_port.py`, `test_llm_openai_compat.py`, `test_route_pipeline.py` | `verify_dual_open_acceptance_012` | `{intent,args}` Fake+openai_compat; place_candidates→ask; dual/open floors; Dual-Open-Acceptance W5 |
 
 ## Verify inventory
 
@@ -126,6 +128,7 @@ poetry run python -m tests.verify.verify_all
 | `verify_tui_batch_summary` | INIT-002 W4 / INIT-005 W4 | **live** (PASS or SKIP; warm session) |
 | `verify_embedder_bakeoff` | INIT-008 W1 | **live** (PASS or SKIP; suite accuracy + embed_ms; decision report) |
 | `verify_encoder_bakeoff_012` | INIT-012 W4 | **live** (PASS or SKIP; EN+IN+open-place; RSS; remain MiniLM; W4 report) |
+| `verify_dual_open_acceptance_012` | INIT-012 W5 | **live** (PASS or SKIP classify if `VERIFY_HF=0`; extract always; dual/open floors; W5 report) |
 | `verify_assistant_eval` | INIT-008 W2 | **live** (PASS or SKIP; suite intent/cap floors ≥90%/≥92%) |
 | `verify_assistant_eval_in` | INIT-011 W5 | **live** (PASS or SKIP; IN suite floors ≥80%/≥85%; writes Dual-Acceptance W5) |
 | `verify_llm_openai_compat` | INIT-008 W5 | **live** (PASS or SKIP; needs `LLM_PORT=openai_compat` + key) |

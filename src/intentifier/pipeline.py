@@ -11,8 +11,13 @@ from intentifier.artifacts import ArtifactBundle
 from intentifier.classify import Prediction, classify
 from intentifier.config import Settings
 from intentifier.llm import LlmPort, build_llm_port, is_knowledge_intent
+from intentifier.llm.repair import prediction_after_repair
 from intentifier.logging_tsv import append_run
-from intentifier.response import format_abstain_message, format_direct_response
+from intentifier.response import (
+    format_abstain_message,
+    format_ask_message,
+    format_direct_response,
+)
 from intentifier.route import (
     ROUTE_ABSTAIN,
     ROUTE_ASK,
@@ -149,6 +154,21 @@ def route_from_prediction(
             llm_used=False,
         )
 
+    # PlaceResolve N-match → ask (no silent LLM city pick; INIT-012 W5).
+    if args_result.place_candidates:
+        return RouteDecision(
+            prediction=prediction,
+            args_result=args_result,
+            extract_confidence=confidence,
+            route=ROUTE_ASK,
+            tool_result=None,
+            response_text=format_ask_message(
+                args_result.missing_required,
+                args_result.place_candidates,
+            ),
+            llm_used=False,
+        )
+
     # llm path, or knowledge diverted from direct (never ToolPort for knowledge)
     if initial_route == ROUTE_DIRECT and is_knowledge_intent(prediction.intent_id):
         return RouteDecision(
@@ -174,6 +194,21 @@ def route_from_prediction(
         )
 
     args_result = repair.args_result
+    prediction = prediction_after_repair(prediction, args_result.intent_id)
+    if args_result.place_candidates:
+        return RouteDecision(
+            prediction=prediction,
+            args_result=args_result,
+            extract_confidence=confidence,
+            route=ROUTE_ASK,
+            tool_result=None,
+            response_text=format_ask_message(
+                args_result.missing_required,
+                args_result.place_candidates,
+            ),
+            llm_used=True,
+        )
+
     if is_knowledge_intent(prediction.intent_id):
         return RouteDecision(
             prediction=prediction,
