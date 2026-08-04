@@ -3,7 +3,7 @@
 | Field | Value |
 |-------|-------|
 | **Initiative** | `INIT-INTENTIFIER-012` |
-| **Status** | **Accepted** — W0–W3 Done; W4–W5 Planned |
+| **Status** | **Accepted** — W0–W4 Done; W5 Planned |
 | **delivery_model** | `waves` |
 | **Depends on** | [`INIT-INTENTIFIER-011`](INIT-INTENTIFIER-011.md) (**Done** — Latin Hinglish vernacular; tiny gazetteer; dual IN suites; remain MiniLM + `regex`), [`INIT-INTENTIFIER-008`](INIT-INTENTIFIER-008.md) (**Done** — assistant suite + real LlmPort), [`INIT-INTENTIFIER-007`](INIT-INTENTIFIER-007.md) (**Done** — confidence gate `direct`/`ask`/`llm`) |
 | **Board** | One issue / tip per wave after W0 |
@@ -64,7 +64,7 @@ Demo miss is a **symptom**. Spec targets measurable open-place India readiness w
 | EN floors | Hold intent ≥90% / capability ≥92% |
 | INIT-011 IN floors | Hold classify ≥80%/≥85%; extract overall ≥90%; strong-rule exact 100% |
 | Open-place floors | Lock in Implementation Plan after W1 baseline (intent + destination/place exact + wrong-tool rate) |
-| Encoder promote | Only if bake-off clears floors **and** embed_ms/RSS budget (Pi report); else remain MiniLM |
+| Encoder promote | Only if bake-off clears floors **and** embed_ms/RSS budget (Pi report); else remain MiniLM — **W4 remain** (`paraphrase-multilingual-MiniLM-L12-v2` failed EN ≥90%) |
 | Gazetteer | Grow beyond INIT-011 tiny table; still **not** full GeoNames in git — local cache + optional remote |
 | Cara HTTP | Optional; FakeToolPort Done |
 | ADR | [ADR-011](../adr/ADR-011-india-production-nlu.md) |
@@ -101,7 +101,7 @@ Profile: [00-service-profile](00-service-profile.md). Contracts: [03-data-contra
 | S2 | Open-place India gold/eval + baseline miss report (Gandhi-Nagar-class); EN + INIT-011 IN suites still green | **W1 — Met** — see [Open-Place-Baseline W1](../reports/Open-Place-Baseline-INIT-INTENTIFIER-012-W1.md) |
 | S3 | PlaceResolve port + fat local gazetteer/cache; ambiguity → ask; units + Fake port green | **W2 — Met** |
 | S4 | Open-place bank/cues/frames; destination/place fill on P0 open queries; regress suites hold | **W3 — Met** — ask-gold for ambiguous; `query`/`place_type` fill; see [Open-Place-Progress W3](../reports/Open-Place-Progress-INIT-INTENTIFIER-012-W3.md) |
-| S5 | Multilingual encoder bake-off report; remain **or** promote with floors + latency/RSS | **W4** |
+| S5 | Multilingual encoder bake-off report; remain **or** promote with floors + latency/RSS | **W4 — Met** — remain MiniLM; see [Embedder-Bakeoff W4](../reports/Embedder-Bakeoff-INIT-INTENTIFIER-012-W4.md) |
 | S6 | LLM structured repair on soft fails; dual/open acceptance; INIT Done; `make check` + `make test` green | **W5** |
 
 ---
@@ -114,7 +114,7 @@ Profile: [00-service-profile](00-service-profile.md). Contracts: [03-data-contra
 | **W1** | Open-place India fixtures + baseline miss report (measure before fix) — **Done** (S2 Met) |
 | **W2** | `PlaceResolve` port + fat gazetteer/local cache; ask-on-ambiguity — **Done** (S3 Met) |
 | **W3** | `where is` / POI bank + cues + extract frames — **Done** (S4 Met; PlaceResolve assumed live from W2) |
-| **W4** | Multilingual encoder bake-off vs MiniLM; remain or promote |
+| **W4** | Multilingual encoder bake-off vs MiniLM; remain or promote — **Done** (S5 Met; remain MiniLM) |
 | **W5** | Structured LLM repair path + acceptance reports + ground-spec close |
 
 **Suggested branch:** `feature/india-production-nlu-012`
@@ -156,3 +156,4 @@ Feature map: [`tests/README.md`](../../../tests/README.md) — update each wave.
 | 0.2 | 2026-08-04 | **W1 Done** — open-place gold/eval + baseline report; S2 Met |
 | 0.3 | 2026-08-04 | **W2 Done** — PlaceResolvePort + fat aliases + thin ask hook; S3 Met |
 | 0.4 | 2026-08-04 | **W3 Done** — open-place bank/cues/`kahan hai` frames; ask-gold; S4 Met |
+| 0.5 | 2026-08-04 | **W4 Done** — multilingual bake-off remain MiniLM (EN floors); S5 Met |

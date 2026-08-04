@@ -429,7 +429,7 @@ Clean gold remains the CI regress suite. ASR gold is additional; do not replace 
 
 EN clean/ASR gold remain the regress suites. IN fixtures are additive. Metrics (exact / completeness / false-complete / `extract_ms`) reuse INIT-010 W1 definitions. Unit CI on IN gold remains **load-smoke** (no full IN exact parametrize); gazetteer + Hinglish filler units cover W2.
 
-**INIT-012 — India production NLU / PlaceResolve (W1–W3 live; W4–W5 Planned):**
+**INIT-012 — India production NLU / PlaceResolve (W1–W4 live; W5 Planned):**
 
 | Item | Status | Notes |
 |------|--------|-------|
@@ -439,7 +439,7 @@ EN clean/ASR gold remain the regress suites. IN fixtures are additive. Metrics (
 | `PlaceResolvePort` + Fake | **live** W2 | `src/intentifier/place_resolve/`; `PLACE_RESOLVE_PORT=fake`; ≥50 unique aliases + multi-city ambiguity; N-match → ask candidates; honorific then resolve in `_finalize_filled` |
 | Fat local place aliases | **live** W2 | `place_resolve/aliases.py` — EN-aligned city canons; not GeoNames |
 | Open-place bank + cues + frames | **live** W3 | `where is` / `kahan hai` cues + bank paraphrases; `X kahan hai` → `query`; ambiguous Gandhi Nagar → missing + ask candidates; progress report W3 |
-| Multilingual encoder bake-off | **Planned** W4 | vs MiniLM; promote only on floors + latency/RSS; else remain |
+| Multilingual encoder bake-off | **live** W4 | vs `paraphrase-multilingual-MiniLM-L12-v2`; **remain** MiniLM (EN floors); report [`Embedder-Bakeoff-INIT-INTENTIFIER-012-W4.md`](../reports/Embedder-Bakeoff-INIT-INTENTIFIER-012-W4.md); `verify_encoder_bakeoff_012` |
 | LLM structured repair contract | **Planned** W5 | `route=llm` → schema-validated `{intent, args}` JSON; Fake CI; `openai_compat` live-optional |
 | Deployment | Locked | Hybrid on-device fast path; cloud opt-in soft fail (ADR-011) |
 | Script | Locked | Latin / romanized primary; Devanagari OOS (ADR-011) |

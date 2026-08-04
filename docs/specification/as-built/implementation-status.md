@@ -56,11 +56,11 @@
 | INIT-011 strong-rule Hinglish frames | **Done** | INIT-011 W3 — nav/distance/reminder synonyms; strong-rule exact 100%; S4 Met |
 | INIT-011 bank paraphrases + P0 Hinglish cues | **Done** | INIT-011 W4 — P0/P1 additive Hinglish; cues; re-precompute; EN floors hold; S5 Met |
 | INIT-011 dual IN acceptance | **Done** | INIT-011 W5 — `assistant_eval_in`; music filler; IN floors; dual-acceptance report; S6 Met |
-| India production NLU (hybrid PlaceResolve + soft-fail cloud) | **In progress** | INIT-012 W0–W3 Done; W4–W5 Planned — ADR-011 |
+| India production NLU (hybrid PlaceResolve + soft-fail cloud) | **In progress** | INIT-012 W0–W4 Done; W5 Planned — ADR-011; remain MiniLM |
 | INIT-012 open-place baseline | **Done** | INIT-012 W1 — `args_gold_open_place` / `assistant_eval_open_place`; baseline report; S2 Met |
 | INIT-012 PlaceResolve + fat gazetteer | **Done** | INIT-012 W2 — `PlaceResolvePort` + Fake; ≥50 aliases; N→ask candidates; S3 Met |
 | INIT-012 open-place bank/cues/frames | **Done** | INIT-012 W3 — bank/cues/`kahan hai` frames; ask-gold; progress report; S4 Met |
-| INIT-012 multilingual encoder bake-off | **Planned** | INIT-012 W4 — remain or promote |
+| INIT-012 multilingual encoder bake-off | **Done** | INIT-012 W4 — remain MiniLM (EN floors); S5 Met |
 | INIT-012 LLM structured repair + acceptance | **Planned** | INIT-012 W5 |
 
 ## Verification matrix
@@ -99,12 +99,12 @@
 | classify→extract + TSV args cols | yes | skip-or-pass | INIT-006 W3/W4; units + live header asserts |
 | TUI args + missing display | yes | skip-or-pass | INIT-006 W4; Pilot + type/select/random label prefixes |
 | Assistant eval suite (§5f) | yes | skip-or-pass | INIT-008 W1/W2; `test_assistant_eval_*`; `verify_assistant_eval` floors |
-| Embedder bake-off | n/a | skip-or-pass | INIT-008 W1; `verify_embedder_bakeoff`; keep MiniLM |
+| Embedder bake-off | yes (W4 gate math) | skip-or-pass | INIT-008 W1 keep MiniLM; INIT-012 W4 `verify_encoder_bakeoff_012` **remain** MiniLM |
 | Bank collision hygiene | yes | skip-or-pass | INIT-008 W2; `test_bank_collisions`; suite remeasure |
 | Optional spaCy extract + session preload | yes | skip-or-pass | INIT-009 W0–W4 Done; `test_spacy_extract` / `test_runtime` / `test_pipeline`; `verify_extract_bakeoff`; remain opt-in |
 | Full-bank extract reliability (INIT-010) | yes (W1–W6) | skip-or-pass | W6 hybrid bake-off + acceptance (`verify_extract_bakeoff` / `verify_full_bank_acceptance`); remain `regex` |
 | Indian vernacular (INIT-011) | yes (W1–W5) | skip-or-pass | extract floors; `verify_assistant_eval` + `verify_assistant_eval_in`; dual-acceptance W5 |
-| India production NLU (INIT-012) | yes (W1–W3) | yes (W1 extract; W3 progress); skip-or-pass (classify HF); W2 unit | W1 baseline; W2 PlaceResolve; W3 bank/cues/frames + `Open-Place-Progress` W3; W4–W5 Planned |
+| India production NLU (INIT-012) | yes (W1–W4) | yes (W1 extract; W3 progress); skip-or-pass (classify HF + W4 bake-off); W2 unit | W1 baseline; W2 PlaceResolve; W3 bank/cues/frames; W4 remain MiniLM ([Embedder-Bakeoff W4](../reports/Embedder-Bakeoff-INIT-INTENTIFIER-012-W4.md)); W5 Planned |
 
 ## Testing harness
 
@@ -165,6 +165,6 @@ Domain: [`INIT-INTENTIFIER-001`](../product/INIT-INTENTIFIER-001.md). Surface: [
 | Pipe-delimited Cara formatter that invokes tools | **Deferred** — live Cara HTTP still optional |
 | Live Cara/LLM required for Done | Out of INIT-007/008/010 — fakes satisfy CI Done |
 | Devanagari / Indic NER as default | **Deferred** past INIT-012 (ADR-011); Latin primary; PlaceResolve not NER |
-| Multilingual embedder promote | **Planned** INIT-012 W4 bake-off (remain MiniLM until gate) |
+| Multilingual embedder promote | **Done** INIT-012 W4 bake-off — **remain** MiniLM (`paraphrase-multilingual-MiniLM-L12-v2` EN intent 89.5% < 90%) |
 | PlaceResolve + soft-fail cloud LLM repair | PlaceResolve **Done** INIT-012 W2 (Fake/local); cloud LLM repair **Planned** W5 |
 | Localized ask-merge / abstain copy | **Deferred** past INIT-011/012 (English remain) |
