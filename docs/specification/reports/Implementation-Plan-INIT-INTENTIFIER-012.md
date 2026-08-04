@@ -19,7 +19,7 @@ adr: docs/specification/adr/ADR-011-india-production-nlu.md
 **W2 tip:** `9532a6f`  
 **W3 tip:** `8319823`  
 **W4 tip:** `b57e8d9`  
-**W5 tip:** _(deliver commit — structured repair + dual/open acceptance)_
+**W5 tip:** `a643a6e`
 
 | Wave | Status | Tip / note |
 |------|--------|------------|
@@ -28,7 +28,7 @@ adr: docs/specification/adr/ADR-011-india-production-nlu.md
 | W2 | **Done** | PlaceResolve @ `9532a6f` |
 | W3 | **Done** | Bank/cues/frames @ `8319823` |
 | W4 | **Done** | Remain MiniLM @ `b57e8d9` |
-| W5 | **Done** | `{intent,args}` repair + Dual-Open-Acceptance; INIT Done |
+| W5 | **Done** | `{intent,args}` repair + Dual-Open-Acceptance @ `a643a6e`; INIT Done |
 
 ---
 
