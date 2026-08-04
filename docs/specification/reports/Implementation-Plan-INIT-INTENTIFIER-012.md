@@ -15,7 +15,7 @@ adr: docs/specification/adr/ADR-011-india-production-nlu.md
 **Branch:** `feature/india-production-nlu-012`  
 **Active slice:** **W2** — PlaceResolve port + fat gazetteer (after W1 baseline).  
 **W0 tip:** `7b687c0`  
-**W1 tip:** (deliver commit — open-place baseline; S2 Met)
+**W1 tip:** `a71e6ae`
 
 | Wave | Status | Tip / note |
 |------|--------|------------|
