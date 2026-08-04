@@ -116,6 +116,14 @@ capabilities:
         - Find Tesla nearby
         - nearest McDonald's kahan hai
         - Cubbon Park ke paas parking dikhao
+        - where is Gandhi Nagar?
+        - Where is Koramangala?
+        - where's Indiranagar
+        - where is HSR Layout?
+        - where is Cubbon Park?
+        - Gandhi Nagar kahan hai
+        - Koramangala kahan hai
+        - find Gandhi Nagar near me
       on_route_places:
         description: I want places along my route between here and a destination.
         examples:

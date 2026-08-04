@@ -1,9 +1,15 @@
-"""INIT-012 W1: regex-only open-place extract baseline (sibling of INIT-011 IN baseline)."""
+"""INIT-012: regex-only open-place extract baseline / W3 progress.
+
+Default writes ``Open-Place-Progress-INIT-INTENTIFIER-012-W3.md`` so the W1
+baseline file is not clobbered. Set ``INIT012_OPEN_PLACE_REPORT=w1`` only to
+rewrite the historical baseline (discouraged after W1 lock).
+"""
 
 from __future__ import annotations
 
 import csv
 import json
+import os
 import platform
 import statistics
 import sys
@@ -20,13 +26,18 @@ from intentifier.args.types import ArgsResult
 REPO_ROOT = Path(__file__).resolve().parents[2]
 GOLD_PATH = REPO_ROOT / "tests" / "fixtures" / "args_gold_open_place.tsv"
 SCHEMAS_PATH = REPO_ROOT / "data" / "arg_schemas.yaml"
-REPORT_PATH = (
-    REPO_ROOT
-    / "docs"
-    / "specification"
-    / "reports"
-    / "Open-Place-Baseline-INIT-INTENTIFIER-012-W1.md"
-)
+REPORTS = REPO_ROOT / "docs" / "specification" / "reports"
+REPORT_PATH_W1 = REPORTS / "Open-Place-Baseline-INIT-INTENTIFIER-012-W1.md"
+REPORT_PATH_W3 = REPORTS / "Open-Place-Progress-INIT-INTENTIFIER-012-W3.md"
+# Back-compat alias for imports that still expect REPORT_PATH.
+REPORT_PATH = REPORT_PATH_W3
+
+
+def _report_path() -> Path:
+    raw = (os.environ.get("INIT012_OPEN_PLACE_REPORT") or "w3").strip().lower()
+    if raw == "w1":
+        return REPORT_PATH_W1
+    return REPORT_PATH_W3
 
 
 def _parse_missing(cell: str) -> frozenset[str]:
@@ -145,7 +156,6 @@ def _merge_classify_section(existing: str | None) -> str:
     if existing and marker in existing:
         start = existing.index(marker)
         rest = existing[start:]
-        # Stop before Decision if present after classify
         if "\n## Decision\n" in rest:
             rest = rest[: rest.index("\n## Decision\n")]
         return rest.rstrip() + "\n"
@@ -163,8 +173,11 @@ def write_open_place_baseline_report(
     extract_rows: list[dict[str, Any]],
     host: str,
     classify_block: str | None = None,
-) -> None:
-    existing = REPORT_PATH.read_text(encoding="utf-8") if REPORT_PATH.is_file() else None
+) -> Path:
+    """Write W3 progress (default) or W1 baseline when ``INIT012_OPEN_PLACE_REPORT=w1``."""
+    path = _report_path()
+    is_w3 = path == REPORT_PATH_W3
+    existing = path.read_text(encoding="utf-8") if path.is_file() else None
     classify_section = (
         classify_block if classify_block is not None else _merge_classify_section(existing)
     )
@@ -179,36 +192,99 @@ def write_open_place_baseline_report(
         miss_lines = ["| _(none)_ | — | — | — |"]
 
     m = extract_metrics
+    if is_w3:
+        front = [
+            "---",
+            "goal: INIT-INTENTIFIER-012 W3 open-place progress",
+            "initiative: INIT-INTENTIFIER-012",
+            f"date: {datetime.now(UTC).date().isoformat()}",
+            f"host: {host}",
+            "suites: tests/fixtures/args_gold_open_place.tsv; "
+            "tests/fixtures/assistant_eval_open_place.tsv",
+            "engines: MiniLM classify; regex extract",
+            "decision: w3_progress",
+            "---",
+            "",
+            "# Open-place progress — INIT-INTENTIFIER-012 W3",
+            "",
+            f"**Host:** `{host}` (`{platform.platform()}`)",
+            f"**Suites:** open-place extract `args_gold_open_place.tsv` (n={m['n']}) + "
+            "`assistant_eval_open_place.tsv`",
+            "**Engines:** regex extract; MiniLM classify (when HF on)",
+            "",
+            "## Locks (W3)",
+            "",
+            "- Exact = `args` + `missing_required` match gold",
+            "- Ambiguous (Gandhi Nagar) → missing required + PlaceResolve ask candidates",
+            "- Unique locality `kahan hai` / where-is → filled `query`",
+            "- Report-only vs W1 baseline (75% extract / 33.3% intent); no open-place floors",
+            "- W1 baseline file left untouched",
+            "- EN + INIT-011 IN floors held separately",
+            "",
+        ]
+        decision = [
+            "## Decision",
+            "",
+            "**Decision:** `w3_progress`",
+            "",
+            "**Default extract engine:** `regex`",
+            "",
+            "W3 bank/cues/`kahan hai` frames + ask-gold for ambiguous places. "
+            "Compare to [Open-Place-Baseline W1](Open-Place-Baseline-INIT-INTENTIFIER-012-W1.md). "
+            "Numeric open-place acceptance floors remain W5.",
+            "",
+            "INIT-011 Dual-Acceptance / IN baseline reports left untouched.",
+            "",
+        ]
+    else:
+        front = [
+            "---",
+            "goal: INIT-INTENTIFIER-012 W1 open-place baseline",
+            "initiative: INIT-INTENTIFIER-012",
+            f"date: {datetime.now(UTC).date().isoformat()}",
+            f"host: {host}",
+            "suites: tests/fixtures/args_gold_open_place.tsv; "
+            "tests/fixtures/assistant_eval_open_place.tsv",
+            "engines: MiniLM classify; regex extract",
+            "decision: measurement_baseline",
+            "---",
+            "",
+            "# Open-place baseline — INIT-INTENTIFIER-012 W1",
+            "",
+            f"**Host:** `{host}` (`{platform.platform()}`)",
+            f"**Suites:** open-place extract `args_gold_open_place.tsv` (n={m['n']}) + "
+            "`assistant_eval_open_place.tsv`",
+            "**Engines:** regex extract; MiniLM classify (when HF on)",
+            "",
+            "## Locks (W1)",
+            "",
+            "- Exact = `args` + `missing_required` match gold",
+            "- Completeness = exact on gold rows expecting no missing",
+            "- False-complete = wrong value on gold-complete nonempty args (report-only)",
+            "- Gold `args_json` = **utterance surface** desired fills (PlaceResolve W2+)",
+            "- `where is <locality>?` → `places_search_text` + `query` surface span",
+            "- No open-place acceptance floors this wave (measure only)",
+            "- EN + INIT-011 IN suites / reports untouched",
+            "- Default `EXTRACT_ENGINE` unchanged (`regex`)",
+            "",
+        ]
+        decision = [
+            "## Decision",
+            "",
+            "**Decision:** `measurement_baseline`",
+            "",
+            "**Default extract engine:** `regex` (unchanged — W1 measurement only)",
+            "",
+            "Open-place Hinglish `kahan hai` frames and classify cascade on open localities "
+            "are the primary miss classes before W2 PlaceResolve / W3 hygiene. "
+            "No promote gate. Canonical place resolve deferred to W2.",
+            "",
+            "INIT-011 Dual-Acceptance / IN baseline reports left untouched.",
+            "",
+        ]
+
     lines = [
-        "---",
-        "goal: INIT-INTENTIFIER-012 W1 open-place baseline",
-        "initiative: INIT-INTENTIFIER-012",
-        f"date: {datetime.now(UTC).date().isoformat()}",
-        f"host: {host}",
-        "suites: tests/fixtures/args_gold_open_place.tsv; "
-        "tests/fixtures/assistant_eval_open_place.tsv",
-        "engines: MiniLM classify; regex extract",
-        "decision: measurement_baseline",
-        "---",
-        "",
-        "# Open-place baseline — INIT-INTENTIFIER-012 W1",
-        "",
-        f"**Host:** `{host}` (`{platform.platform()}`)",
-        f"**Suites:** open-place extract `args_gold_open_place.tsv` (n={m['n']}) + "
-        "`assistant_eval_open_place.tsv`",
-        "**Engines:** regex extract; MiniLM classify (when HF on)",
-        "",
-        "## Locks (W1)",
-        "",
-        "- Exact = `args` + `missing_required` match gold",
-        "- Completeness = exact on gold rows expecting no missing",
-        "- False-complete = wrong value on gold-complete nonempty args (report-only)",
-        "- Gold `args_json` = **utterance surface** desired fills (PlaceResolve W2+)",
-        "- `where is <locality>?` → `places_search_text` + `query` surface span",
-        "- No open-place acceptance floors this wave (measure only)",
-        "- EN + INIT-011 IN suites / reports untouched",
-        "- Default `EXTRACT_ENGINE` unchanged (`regex`)",
-        "",
+        *front,
         "## Extract (regex)",
         "",
         "### Overall",
@@ -231,22 +307,12 @@ def write_open_place_baseline_report(
         "",
         classify_section.rstrip(),
         "",
-        "## Decision",
-        "",
-        "**Decision:** `measurement_baseline`",
-        "",
-        "**Default extract engine:** `regex` (unchanged — W1 measurement only)",
-        "",
-        "Open-place Hinglish `kahan hai` frames and classify cascade on open localities "
-        "are the primary miss classes before W2 PlaceResolve / W3 hygiene. "
-        "No promote gate. Canonical place resolve deferred to W2.",
-        "",
-        "INIT-011 Dual-Acceptance / IN baseline reports left untouched.",
-        "",
+        *decision,
     ]
-    REPORT_PATH.parent.mkdir(parents=True, exist_ok=True)
-    REPORT_PATH.write_text("\n".join(lines), encoding="utf-8")
-    print(f"Wrote {REPORT_PATH.relative_to(REPO_ROOT)}")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("\n".join(lines), encoding="utf-8")
+    print(f"Wrote {path.relative_to(REPO_ROOT)}")
+    return path
 
 
 def main() -> int:
@@ -260,7 +326,7 @@ def main() -> int:
         return 1
 
     host = platform.node() or "unknown"
-    write_open_place_baseline_report(
+    path = write_open_place_baseline_report(
         extract_metrics=metrics,
         extract_rows=rows,
         host=host,
@@ -268,7 +334,7 @@ def main() -> int:
     print(
         f"PASS verify_extract_baseline_open_place n={metrics['n']} "
         f"exact={_fmt_pct(metrics['exact_rate'])} "
-        f"(report-only; no floor)"
+        f"report={path.name} (report-only; no floor)"
     )
     return 0
 

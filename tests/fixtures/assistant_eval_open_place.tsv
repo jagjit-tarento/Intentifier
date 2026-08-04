@@ -1,17 +1,17 @@
-# INIT-012 assistant_eval_open_place — open Indian localities / where-is; §5f columns (W1).
+# INIT-012 assistant_eval_open_place — open Indian localities / where-is; §5f columns (W1+W3 ask gold).
 utterance	expected_capability	expected_intent	args_json	missing_required	route_class
-where is Gandhi Nagar?	places	places_search_text	{"query":"Gandhi Nagar"}	-	-
+where is Gandhi Nagar?	places	places_search_text	{}	query	-
 Where is Koramangala?	places	places_search_text	{"query":"Koramangala"}	-	-
 where's Indiranagar	places	places_search_text	{"query":"Indiranagar"}	-	-
 where is HSR Layout?	places	places_search_text	{"query":"HSR Layout"}	-	-
 where is Cubbon Park?	places	places_search_text	{"query":"Cubbon Park"}	-	-
-Gandhi Nagar kahan hai	places	places_search_text	{"query":"Gandhi Nagar"}	-	-
+Gandhi Nagar kahan hai	places	places_search_text	{}	query	-
 Koramangala kahan hai	places	places_search_text	{"query":"Koramangala"}	-	-
-find Gandhi Nagar near me	places	places_search_text	{"query":"Gandhi Nagar"}	-	-
+find Gandhi Nagar near me	places	places_search_text	{}	query	-
 where is the nearest hospital?	places	places_search_type	{"place_type":"hospital"}	-	-
 suggest restaurants near me	places	places_search_type	{"place_type":"restaurants"}	-	-
 Where can I find a petrol pump?	places	places_search_type	{"place_type":"petrol pump"}	-	-
 nazdeek hospital kahan hai	places	places_search_type	{"place_type":"hospital"}	-	-
-Navigate me to Gandhi Nagar	navigation	navigate_direct	{"destination":"Gandhi Nagar"}	-	-
+Navigate me to Gandhi Nagar	navigation	navigate_direct	{}	destination	-
 drive me to Jayanagar	navigation	navigate_direct	{"destination":"Jayanagar"}	-	-
 navigate to Gandhi Nagar with a stop at Indiranagar	navigation	navigate_with_stops	{"destination":"Gandhi Nagar","stops":"Indiranagar"}	-	-

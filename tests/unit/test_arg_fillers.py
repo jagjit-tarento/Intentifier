@@ -127,6 +127,17 @@ def test_fill_text_ke_paas_query() -> None:
     )
 
 
+def test_fill_text_kahan_hai_query() -> None:
+    assert fill_text("Koramangala kahan hai", _arg("text"), name="query") == "Koramangala"
+    assert fill_text("Gandhi Nagar kahan hai", _arg("text"), name="query") == "Gandhi Nagar"
+    assert fill_text("nazdeek hospital kahan hai", _arg("text"), name="query") is None
+
+
+def test_fill_place_nazdeek_does_not_pollute_near() -> None:
+    assert fill_place("nazdeek hospital kahan hai", _arg("place"), name="near") is None
+    assert fill_text("nazdeek hospital kahan hai", _arg("text"), name="place_type") == "hospital"
+
+
 def test_fill_clock_kal_subah() -> None:
     assert (
         fill_clock_or_datetime("remind me kal subah", _arg("clock_or_datetime"))

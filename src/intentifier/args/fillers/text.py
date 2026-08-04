@@ -24,6 +24,26 @@ _FIND_NEAR = re.compile(
     r"(?i)^(?:find|show(?:\s+me)?|which is the nearest|where's|where is)\s+(.+?)"
     r"(?:\s+near(?:\s+me)?|\s+nearby|\s+around me)?\s*[?.!]?\s*$"
 )
+# INIT-012 W3: bare "X kahan hai" → query (not type "nazdeek hospital kahan hai").
+_KAHAN_HAI_QUERY = re.compile(r"(?i)^(.+?)\s+kahan\s+hai\s*[?.!]?\s*$")
+_KAHAN_TYPE_SKIP = frozenset(
+    {
+        "hospital",
+        "hospitals",
+        "petrol",
+        "petrol pump",
+        "restaurant",
+        "restaurants",
+        "atm",
+        "atms",
+        "metro",
+        "parking",
+        "cafe",
+        "cafes",
+        "charging stations",
+        "ev charging stations",
+    }
+)
 _SUGGEST_TYPE = re.compile(
     r"(?i)^(?:please\s+)?(?:suggest|find|show(?:\s+me)?)\s+(?:some\s+|good\s+|nearby\s+)*"
     r"(.+?)(?:\s+around me|\s+near(?:\s+me)?|\s+nearby)?\s*[?.!]?\s*$"
@@ -246,6 +266,19 @@ def fill_text(text: str, arg: ArgDef, *, name: str = "") -> str | None:
         m = _FIND_NEAR.match(text)
         if m:
             return _clean(m.group(1))
+        m = _KAHAN_HAI_QUERY.match(text)
+        if m:
+            raw = _clean(m.group(1))
+            if raw:
+                lower = raw.lower()
+                # Type / nazdeek probes belong to place_type, not query.
+                if lower.startswith(("nazdeek ", "paas ", "paas mein ")):
+                    return None
+                if lower in _KAHAN_TYPE_SKIP or any(
+                    lower == pt or lower.endswith(" " + pt) for pt in _KAHAN_TYPE_SKIP
+                ):
+                    return None
+                return raw
         m = _PLAY.match(text)
         if m:
             q = _clean(m.group(1))

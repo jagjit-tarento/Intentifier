@@ -429,16 +429,16 @@ Clean gold remains the CI regress suite. ASR gold is additional; do not replace 
 
 EN clean/ASR gold remain the regress suites. IN fixtures are additive. Metrics (exact / completeness / false-complete / `extract_ms`) reuse INIT-010 W1 definitions. Unit CI on IN gold remains **load-smoke** (no full IN exact parametrize); gazetteer + Hinglish filler units cover W2.
 
-**INIT-012 — India production NLU / PlaceResolve (W1–W2 live; W3–W5 Planned):**
+**INIT-012 — India production NLU / PlaceResolve (W1–W3 live; W4–W5 Planned):**
 
 | Item | Status | Notes |
 |------|--------|-------|
-| `tests/fixtures/args_gold_open_place.tsv` | **live** W1 | ≥16 rows; §7c; surface-form; `where is` / open localities / Hinglish `kahan hai`; do not replace `args_gold_in` |
+| `tests/fixtures/args_gold_open_place.tsv` | **live** W1+W3 | ≥16 rows; §7c; unique surface fill; ambiguous N-match → empty args + missing required (ask); `where is` / `kahan hai` |
 | `tests/fixtures/assistant_eval_open_place.tsv` | **live** W1 | ≥15 rows; §5f; places + nav confusable; EN + INIT-011 IN remain regress |
 | Open-place baseline report | **live** W1 | [`Open-Place-Baseline-INIT-INTENTIFIER-012-W1.md`](../reports/Open-Place-Baseline-INIT-INTENTIFIER-012-W1.md) — extract 75% / classify intent 33.3%; no floors |
 | `PlaceResolvePort` + Fake | **live** W2 | `src/intentifier/place_resolve/`; `PLACE_RESOLVE_PORT=fake`; ≥50 unique aliases + multi-city ambiguity; N-match → ask candidates; honorific then resolve in `_finalize_filled` |
 | Fat local place aliases | **live** W2 | `place_resolve/aliases.py` — EN-aligned city canons; not GeoNames |
-| Open-place bank + cues + frames | **Planned** W3 | `where is` / POI hygiene; re-precompute if bank changes |
+| Open-place bank + cues + frames | **live** W3 | `where is` / `kahan hai` cues + bank paraphrases; `X kahan hai` → `query`; ambiguous Gandhi Nagar → missing + ask candidates; progress report W3 |
 | Multilingual encoder bake-off | **Planned** W4 | vs MiniLM; promote only on floors + latency/RSS; else remain |
 | LLM structured repair contract | **Planned** W5 | `route=llm` → schema-validated `{intent, args}` JSON; Fake CI; `openai_compat` live-optional |
 | Deployment | Locked | Hybrid on-device fast path; cloud opt-in soft fail (ADR-011) |

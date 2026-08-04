@@ -1,56 +1,56 @@
-# Feasibility report — INIT-INTENTIFIER-012 W2
+# Feasibility report — INIT-INTENTIFIER-012 W3
 
 | Field | Value |
 |-------|-------|
 | Initiative | INIT-INTENTIFIER-012 |
-| Wave | **W2** (`PlaceResolvePort` + Fake + fat local gazetteer/cache; ask-on-ambiguity) |
+| Wave | **W3** (open-place bank + cues + extract frames; S4) |
 | Spec | [`docs/specification/product/INIT-INTENTIFIER-012.md`](../product/INIT-INTENTIFIER-012.md) |
 | ADR | [`docs/specification/adr/ADR-011-india-production-nlu.md`](../adr/ADR-011-india-production-nlu.md) |
-| Contracts | [`03-data-contracts.md`](../product/03-data-contracts.md) §7 PlaceResolve **Planned** W2 |
-| Plan | [`Implementation-Plan-INIT-INTENTIFIER-012.md`](Implementation-Plan-INIT-INTENTIFIER-012.md) — active_wave **W2** |
-| Prior | W1 **Done** @ `a71e6ae` — open-place extract exact **75.0%**; classify intent **33.3%** / cap **46.7%**; tip record `a4714ce` |
+| Contracts | [`03-data-contracts.md`](../product/03-data-contracts.md) §7 — bank/cues/frames **Planned** W3 |
+| Plan | [`Implementation-Plan-INIT-INTENTIFIER-012.md`](Implementation-Plan-INIT-INTENTIFIER-012.md) — active_wave **W3** (stub only) |
+| Prior | W2 **Done** @ `9532a6f` (tip `cb0050c`) — PlaceResolve Fake + thin finalize/ask; S3 Met |
+| Baseline | [Open-Place-Baseline W1](Open-Place-Baseline-INIT-INTENTIFIER-012-W1.md) — extract **75.0%**; classify intent **33.3%** / cap **46.7%** |
 | Repo | Intentifier |
 | Date | 2026-08-04 |
 | Branch | `feature/india-production-nlu-012` |
 
 ## Summary
 
-**W2 is buildable** by cloning the ToolPort/LlmPort package pattern into `PlaceResolvePort` + Fake, growing a fat **local** alias/cache (not GeoNames), and proving 0/1/N → leave / canonicalize / ask in units. Optional cloud geocode stays env-gated and not required for Done. **0 Critical.** Must lock: call-site vs Spec W3 “wire into finalize”, Fake 0/1/N + ask message shape, gazetteer absorb vs dual-layer, and fat-table size floor. W2 **cannot** fix W1 classify cascade or empty `kahan hai` extract — those remain W3+.
+**W3 is buildable** by cloning the INIT-011 W4 pattern: additive `places_search_*` bank paraphrases, high-precision lexical cues for `where is` / `kahan hai` → `places_search_text` (and type-aware `kahan hai` → `places_search_type`), plus Hinglish `X kahan hai` query fill frames — then re-precompute and hold EN/IN regress floors. PlaceResolve finalize is **already live** (W2); Spec W3 “wire resolve” is stale. **0 Critical.** Must lock before Done: ambiguous-gold policy (Gandhi Nagar now clears → ask), P0 utterance list, open-place progress metrics (floors vs report-only), and cue scope so hospital/`how far`/`navigate` do not regress.
 
-**Findings:** 13 total (0 Critical, 5 Should fix, 4 Verify, 4 Gap)
+**Findings:** 14 total (0 Critical, 6 Should fix, 4 Verify, 4 Gap)
 
 ## Baseline snapshot (F1)
 
 | Area | Current state | Evidence |
 |------|---------------|----------|
-| Tip | W1 deliver `a71e6ae` / tip `a4714ce` | `git log` |
-| PlaceResolve | **Absent** | no `src/intentifier/place_resolve/` |
-| ToolPort / LlmPort | Protocol + Fake + factory live | `tools/base.py` L8–14; `llm/`; `build_*` |
-| Gazetteer | Tiny **12** alias pairs → 6 canons; honorific strip | `gazetteer_in.py` L12–25, L85 lines |
-| Finalize hook | `_finalize_filled` → `normalize_filled_args` | `extract.py` L85–106 |
-| Ask copy | Slot names only — no candidates | `response.format_ask_message` L15–17 |
-| Ask-merge | Type one follow-up free-text | `ask_merge.py`; Select deferred |
-| Open-place gold | Surface-form; extract 75%; 4× `kahan hai` empty | Open-Place-Baseline W1 |
-| Classify open-place | Intent 33.3% — nav/location cascade | same report |
-| Contracts §7 | PlaceResolve + fat aliases **Planned** W2 | `03-data-contracts.md` L439–440 |
-| As-built | PlaceResolve row **Planned** | `implementation-status.md` |
-| CI | Unit-only pytest; no live cloud required | `pyproject.toml` testpaths; Spec L13 |
-| Plan W2 | Stub only (“port + fat + ask”) | Implementation-Plan L170 |
+| Tip | W2 deliver `9532a6f` / tip `cb0050c` | `git log` |
+| PlaceResolve | **live** Fake + ≥50 aliases; N→ask | `src/intentifier/place_resolve/`; `extract._finalize_filled` |
+| Cues | distance / navigate / reminder (+ INIT-011 P1); **no** places `where is` / `kahan hai` | `cues.py` L13–88; probe → `None` on open-place where-is |
+| Bank | `places_search_text` has McDonald’s/`ke paas`; **no** `where is <locality>` / bare `X kahan hai` | `data/intents.yaml` L106–118 |
+| Extract query | `_FIND_NEAR` covers EN `where is` / `where's`; **no** `X kahan hai` | `fillers/text.py` L23–26, L246–248 |
+| Open-place gold | 16 extract + 15 classify rows; surface-form | `args_gold_open_place.tsv`; `assistant_eval_open_place.tsv` |
+| Ambiguity interaction | `where is Gandhi Nagar?` → fill then PlaceResolve clears `query` + candidates | live probe; W1 gold still expects filled surface |
+| As-built | W3 row **Planned** | `implementation-status.md` L62 |
+| Contracts | bank/cues/frames **Planned** W3 | `03-data-contracts.md` L441 |
+| Plan W3 | Stub one-liner only | Implementation-Plan L164 |
+| CI | Unit pytest; HF verify skip-or-pass | Spec L13; `tests/README.md` |
+| Unit / verify inventory | ~50 unit modules; 20 verify scripts; open-place extract + classify verifies exist | `tests/unit/`; `tests/verify/` |
 
-## Traceability matrix (W2 / S3)
+## Traceability matrix (W3 / S4)
 
 | Spec ref | Spec claim | Code evidence | Unit | Verify | Status |
 |----------|------------|---------------|------|--------|--------|
-| S3 / W2 | `PlaceResolvePort` + Fake | absent; clone Tool/Llm | new `test_place_resolve*` | optional smoke | **gap** |
-| S3 / W2 | Fat local gazetteer/cache | tiny `gazetteer_in` only | grow + Fake data | — | **partial** |
-| S3 / W2 | Ambiguity → ask | ask exists; no candidate list | Fake N→ask | — | **partial** |
-| S3 / W2 | Units + Fake green | — | planned | CI no cloud | **planned** |
-| Spec L59 | `PLACE_RESOLVE_PORT` optional cloud | env not in contracts §3/§8a | config | — | **gap** |
-| Spec L82–87 | Resolve after extract, before route | not wired | — | — | **gap** |
-| Plan L171 | “Wire resolve into finalize” in **W3** | conflicts with Spec target flow / S3 ask | lock call-site | — | **drift** |
-| W1 miss `kahan hai` | Empty query | extract frames | — | — | **defer W3** |
-| W1 classify cascade | Wrong intent | bank/cues/encoder | — | — | **defer W3–W4** |
-| OOS | Full GeoNames / always-on cloud / Indic NER | Spec OOS | — | — | **defer** |
+| S4 / W3 | Open-place bank paraphrases | bank lacks locality where-is / bare kahan hai | `test_bank_collisions` / intents | re-precompute + `verify_assistant_eval*` | **gap** |
+| S4 / W3 | Lexical cues for open place | no places cues in `_CUE_SPECS` | `test_cues.py` | open-place classify | **gap** |
+| S4 / W3 | Extract frames fill place/query | EN where-is works; 4× `kahan hai` empty (W1) | fillers + `test_args_gold_open_place` | `verify_extract_baseline_open_place` | **partial** |
+| S4 / W3 | Destination/place fill on P0 | P0 list unlocked; schema uses `query` not `destination` for text search | — | — | **drift** |
+| S4 / W3 | Regress EN + INIT-011 IN hold | floors live elsewhere | suites unchanged as regress | `verify_assistant_eval`, `verify_assistant_eval_in`, `verify_extract_baseline_in` | **exists** (must remeasure) |
+| Spec L116 | “wire resolve into extract finalize” | already wired W2 | `test_place_resolve_port` | — | **drift** (done) |
+| Spec L66 | Open-place floors lock after W1 | still unlocked in plan | — | floors TBD | **gap** |
+| W1 miss classify | where-is → nav/location | cue `None`; cosine cascade | cues + bank | open-place classify | **gap** |
+| W1 miss extract | `X kahan hai` empty query | no frame | text filler | open-place extract | **gap** |
+| Ambiguous gold | surface `query=Gandhi Nagar` | PlaceResolve N clears arg | gold policy | extract remeasure | **drift** |
 
 ## Findings by severity
 
@@ -64,107 +64,104 @@
 
 | ID | Check | Finding | Evidence |
 |----|-------|---------|----------|
-| SF1 | F10 | **Call-site unlocked.** Spec target flow places PlaceResolve after extract before route (L82–87); Plan stubs “wire into finalize” under **W3** (L171). S3 still requires ask-on-ambiguity + Fake green in W2. Need lock: W2 = port+Fake+fat table **(+ thin finalize hook)** vs port-only until W3. | Spec L102, L115–116; Plan L170–171 |
-| SF2 | F10 | **Fake 0/1/N policy + ask message shape unlocked.** How N-match reaches `route=ask` (extend `format_ask_message` vs Fake-only unit API) and whether candidates are English text only. | Spec L59, L86–87; `response.py` L15–17 |
-| SF3 | F10 | **Fat gazetteer size / source unlocked.** “Grow beyond tiny” with no row floor; risk of either too thin (no ambiguity demos) or GeoNames creep. | Contracts L439–440; Spec L68 |
-| SF4 | F10 | **Absorb vs dual-layer.** Keep `gazetteer_in` city aliases then PlaceResolve, or move aliases into PlaceResolve Fake/local backend and leave honorifics in gazetteer. | `extract.py` L95–96; `gazetteer_in.py` |
-| SF5 | F5 | **Spec/Plan wave split drift** on wiring — as-built/plan must agree before implement or W2 under-delivers S3 ask path. | Spec W2 vs Plan W3 wire |
+| SF1 | F5 / F10 | **Spec W3 line stale.** Wave text still says “wire resolve into extract finalize”; W2 already Met S3 with thin finalize hook. | Spec L116 vs `extract.py` L98–103; as-built L61 |
+| SF2 | F10 | **Ambiguous open-place gold vs PlaceResolve.** W1 gold expects filled `query`/`destination` for Gandhi Nagar; post-W2 resolve clears + `place_candidates`. S4 “fill” cannot mean silent unique for N-match. | Open-Place-Baseline L23; probe `where is Gandhi Nagar?` → miss + candidates; `apply_place_resolve` |
+| SF3 | F10 | **P0 open queries unlocked.** S4 says “P0 open queries” without listing utterances or intents. | Spec L103; W1 miss tables L40–43, L58–67 are natural candidates |
+| SF4 | F10 | **Open-place success bar unlocked.** Spec defers floor lock to Implementation Plan after W1; plan W3 is stub — no intent%/extract%/wrong-tool targets. | Spec L66–67; Plan L164 |
+| SF5 | F2 / F11 | **Cue collision surface.** `where is` must force `places_search_text` for localities without stealing type probes (`Where is the best hospital…`, petrol pump) or distance (`how far`). | Bank L99–103; cue probe hospital where-is → `None` today; distance cue already owns `how far` |
+| SF6 | F6 | **Plan W3 not executable.** Need REQ/TASK/FILE/TEST + locked defaults (like W2 plan) before implement. | Implementation-Plan L160–166 |
 
 ### Verify
 
 | ID | Check | Finding | Evidence |
 |----|-------|---------|----------|
-| V1 | F2 | Clone `src/intentifier/place_resolve/` from `tools/` + `llm/` (Protocol, Fake, factory, `__init__`). | `tools/base.py`; `llm/factory.py` |
-| V2 | F4 | Units: Fake 0/1/N; config `PLACE_RESOLVE_PORT`; optional thin extract/pipeline hook tests; grow alias units (extend `test_gazetteer_in` or new). | `test_tool_port.py`; `test_llm_port.py`; `test_gazetteer_in.py` |
-| V3 | F8 | Done bar = Fake + local table; cloud geocode SKIP when unset; no HF required. | Spec L13; ADR-011 hybrid |
-| V4 | F3 | No new live verify required for S3 if units cover Fake; optional open-place extract remeasure report-only after hook (do not raise floors yet). | Spec L66 floors post-W1; Open-Place-Baseline |
+| V1 | F3 | Reuse `verify_extract_baseline_open_place` + `verify_assistant_eval_open_place` for progress; do **not** clobber W1 baseline numbers — write W3 progress section/report or env flag. | `tests/README.md` L108–109, L129–130; W2 remeasure clobber risk |
+| V2 | F3 / F8 | Bank change ⇒ `verify_precompute_hf_fixture` + EN `verify_assistant_eval` (≥90%/≥92%) + IN `verify_assistant_eval_in` (≥80%/≥85%); `VERIFY_HF=0` skip-or-pass. | Spec L64–65; INIT-011 W4 pattern |
+| V3 | F4 | Units: cues, `X kahan hai` filler, bank collision smoke, open-place extract load/exact on non-ambiguous rows; FakeEmbedder where needed. | Spec L142; `test_cues.py`; `test_arg_fillers.py` |
+| V4 | F7 | No unit/verify overlap risk if units assert frame/cue branches and verify asserts suite rates only. | testing-verify policy |
 
 ### Gap
 
 | ID | Check | Finding | Evidence |
 |----|-------|---------|----------|
-| G1 | F1 | PlaceResolve package absent (expected). | path missing |
-| G2 | F11 | Ask UX = text candidates only; no picker TUI / structured `RouteDecision` candidates field. | `format_ask_message`; Select ask deferred |
-| G3 | F11 | W1 primary misses (classify + `kahan hai`) **out of W2 leverage**. | Open-Place-Baseline L40–43, L58–68 |
-| G4 | F9 | No Cara/HTTP PlaceResolve required; Fake satisfies Done. | Spec Cara optional |
+| G1 | F2 | `places_search_text` query fill for `X kahan hai` absent. | W1 extract misses L40–43; `fillers/text.py` query path |
+| G2 | F2 | No places lexical cues. | `cues.py` ends at weather; open-place where-is → `None` |
+| G3 | F11 | `navigate_with_stops` / multi-stop miss in classify suite — likely **out of W3** core (where-is/POI). | Open-Place-Baseline L67 |
+| G4 | F9 | Contracts §7 W3 row still Planned — flip to live when bank/cues/frames land. | `03-data-contracts.md` L441 |
 
-## Impact surface (W2)
+## Impact surface (W3)
 
-| Area | Likely files | Test touch |
-|------|--------------|------------|
-| New port package | `src/intentifier/place_resolve/{base,fake,factory,__init__}.py` (+ optional cloud stub) | `tests/unit/test_place_resolve*.py` |
-| Config / env | `config.py`, `.env.example` | `test_config.py` |
-| Fat aliases | grow `gazetteer_in` **or** `data/` / module table behind Fake | gazetteer / resolve units |
-| Thin wire (if locked) | `extract.py` `_finalize_filled` and/or `pipeline` / `response.py` ask copy | extract + route units |
-| Docs | contracts §7→live + §8a env; as-built; tests/README; Spec S3; plan tip | — |
-| **Out of W2** | bank/cues; `kahan hai` frames; encoder; LLM repair; GeoNames dump; new picker TUI | — |
+| Area | Likely files/modules | Test touch |
+|------|----------------------|------------|
+| Bank | `data/intents.yaml` — additive `where is` / locality `kahan hai` / POI paraphrases under `places_search_text` (+ type rows if needed) | `test_bank_collisions`; re-precompute |
+| Cues | `src/intentifier/cues.py` — places text (+ optional type) patterns; order vs distance/navigate | `test_cues.py` |
+| Extract frames | `src/intentifier/args/fillers/text.py` (± place.py) — `X kahan hai` → `query`; guard type/`nazdeek` | `test_arg_fillers.py`; open-place gold units |
+| Gold policy | `args_gold_open_place.tsv` — ambiguous → missing + document ask; unique surface/canon lock | `test_args_gold_open_place.py` |
+| Artifacts | centroids after bank hash change | `verify_precompute_hf_fixture` |
+| Docs | Spec S4 notes; contracts §7 live; as-built W3; tests/README; plan tip; progress report | trackers |
+| **Out of W3** | Encoder bake-off (W4); LLM repair (W5); GeoNames; Devanagari; picker TUI; always-on cloud; flipping `EXTRACT_ENGINE` | — |
 
 ## Risks & assumptions
 
 | ID | Risk / assumption | Mitigation |
 |----|-------------------|------------|
-| A1 | Expecting W2 to lift open-place classify 33% | Document: W3–W4 only |
-| A2 | N-match without ask UX → silent wrong place | Lock ask text candidates; never pick arbitrarily |
-| A3 | Fat table → git bloat / collisions | Cap rows; city-qualified canons; no GeoNames |
-| A4 | Dual normalize (gazetteer + resolve) double-transforms | Absorb or strict order: surface → alias → resolve |
-| A5 | Wiring deferred to W3 leaves S3 “ask” unproven in product path | Prefer thin hook in W2 (SF1 recommended default) |
-
-## Recommended defaults (if PM silent)
-
-| Topic | Default |
-|-------|---------|
-| Port | `PlaceResolvePort`; env `PLACE_RESOLVE_PORT` default **`fake`**; optional `geocode`/`http` later — not required for Done |
-| Fake policy | **0** → leave value/missing unchanged; **1** → canonical string; **N** → do not fill canon; signal ask with English candidate list (city-qualified) |
-| Call site | **Thin wire in W2:** after surface fill + existing `normalize_filled_args` (or absorb aliases into local resolve backend); before route score. W3 still owns open-place **frames/bank/cues** |
-| Ask UX | Extend ask copy to list candidates in `response_text`; reuse Type one follow-up; **no** picker TUI |
-| Fat table | ≥**50** alias/locality rows including ≥1 multi-city ambiguous name (e.g. Gandhi Nagar ×2 cities) for Fake N demos; still ≪ GeoNames |
-| Gazetteer | **Absorb** city aliases into PlaceResolve local backend; keep honorific strip in `gazetteer_in` **or** call honorific then resolve — document one order |
-| Verify | Units sufficient for S3; optional open-place extract remeasure report-only (no floor raise) |
-| Cloud | Stub interface OK; real geocode OOS for Done |
+| A1 | Cue too broad steals hospital/petrol type intents | Pattern: `where is` + locality-like span **or** exclude known place_type lexicon / require no “nearest/best … hospital” |
+| A2 | `kahan hai` alone steals navigate (`X le chalo` already cued) | Prefer trailing `\bkahan\s+hai\b` → places_search_text; type words → places_search_type |
+| A3 | Treating Gandhi Nagar as “fill success” undoes W2 ask-on-ambiguity | Gold + S4 metrics: N-match = ask path success, not exact filled surface |
+| A4 | Bank paraphrase collision drops EN floors | Collision-first review (INIT-008/011); remeasure before Done |
+| A5 | Overwriting W1 baseline report loses historical 75%/33.3% | Separate W3 progress artifact or section; leave W1 file stable |
+| A6 | Spec “destination/place fill” wording vs `query` slot | Document S4 fills `query` (text) / `place_type` (type) / nav `destination` only when intent is nav |
 
 ## Recommended spec / plan edits
 
-- Lock W2 = port + Fake + fat table + **thin finalize/ask hook** (silent default); keep W3 = bank/cues/frames (+ any remaining pipeline polish).
-- Contracts: add `PLACE_RESOLVE_PORT` to §8a; PlaceResolve API to §8c when implementing.
-- Clarify in Spec S3 notes that classify/`kahan hai` extract lifts are **not** W2 success metrics.
+- Spec W3 wave: remove “wire resolve into extract finalize” (Done W2); state bank + cues + `kahan hai`/where-is frames; PlaceResolve assumed live.
+- Spec S4 notes: clarify P0 list (from W1 misses); state ambiguous → ask is success; slot names (`query` vs destination).
+- Implementation Plan: expand W3 executable REQ/TASK/FILE/TEST + silent defaults; lock open-place progress metrics (floors or report-only lift targets).
+- Contracts: keep Planned until code lands; note gold policy for ambiguity.
+- Do **not** edit INIT-011 Dual-Acceptance / IN baseline reports.
+
+## Recommended silent defaults (if PM defers)
+
+| Topic | Default |
+|-------|---------|
+| Call-site | PlaceResolve stays as W2 (no re-wire) |
+| P0 utterances | W1 extract `kahan hai` foursome + W1 classify where-is/`kahan hai`/`find … near me` places_search_text rows; type: `nazdeek hospital kahan hai` + petrol/hospital where-type; **exclude** `navigate_with_stops` |
+| Ambiguous gold | Expect missing required + non-empty `place_candidates` (ask), not filled surface |
+| Unique localities | Keep surface or EN-aligned identity (no forced title-case of ASR-only spans) |
+| Cues | High-precision `where(?:'s|\s+is)\s+` → `places_search_text` when not place_type lexicon; `\bkahan\s+hai\b` → text unless type token present → type |
+| Floors W3 | Report-only open-place lift vs W1 + hard hold EN/IN floors; numeric open-place floors still W5 unless PM locks earlier |
+| Verify | Progress report `Open-Place-Progress-INIT-INTENTIFIER-012-W3.md` (or env); do not clobber W1 baseline |
 
 ## PM questions
 
 ### Blocking
 
-1. W2 product wire = **(A)** thin finalize/ask hook now (**recommended**), or **(B)** port+Fake+table only (ask proven in units; pipeline wire waits W3)?
-2. On N-match, ask UX = **(A)** English candidate list in `response_text` / ask message (**recommended**), **(B)** structured candidates field on `RouteDecision` (+ TUI later), or **(C)** leave missing only with no candidate text?
-3. Fat local table bar = **(A)** ≥50 rows + ≥1 ambiguous multi-city name (**recommended**), **(B)** grow lightly (~20–30), or **(C)** other floor?
+1. **Ambiguous gold / S4 “fill”:** For Gandhi Nagar-class N-match, is W3 success **(A)** ask + candidates (recommended; honors W2), **(B)** keep surface fill and skip PlaceResolve on `query`, or **(C)** pick a city-biased canon silently?
+2. **P0 list:** Confirm P0 = W1 miss-driven places_search_text/type set above, with `navigate_with_stops` **out** of W3?
+3. **Open-place bar:** W3 Done = **(A)** report-only lift vs W1 + EN/IN floors hold (recommended), or **(B)** lock numeric open-place intent/extract floors now (what %)?
 
 ### Defer
 
-1. Absorb `gazetteer_in` city aliases into PlaceResolve vs keep dual-layer order?
-2. Real cloud geocode adapter in W2 vs stub-only until connected SKU?
-3. Open-place extract remeasure report after W2 hook (no floors)?
-4. Structured place-picker TUI (post-INIT)?
+1. Absorb city-bias / GPS into PlaceResolve N-rank (Spec target flow L86) — keep flat candidate list until later?
+2. Select/TUI place-picker UX beyond English ask string — stay Type ask-merge only?
+3. Expand open-place fixtures beyond W1 n=16/15 this wave, or only frames/cues against existing suites?
+4. `places_search_type` cue/frame depth beyond `nazdeek … kahan hai` / hospital-petrol where-type — minimal vs broader type lexicon?
 
 ## Check summary
 
 | Check | Status | Findings |
 |-------|--------|----------|
-| F1 Baseline snapshot | PASS | Ports pattern, tiny gazetteer, W1 baseline, ask gaps documented |
-| F2 Spec → service map | PASS | Clone path clear; PlaceResolve absent; finalize hook identified |
-| F3 Spec → verify map | PASS | S3 unit-primary; optional remeasure (V4) |
-| F4 Spec → unit map | FAIL | PlaceResolve units absent (expected); clone targets named (V2) |
-| F5 As-built drift | FAIL | Plan W3-wire vs Spec W2/S3 ask (SF1/SF5) |
-| F6 Docs drift | PASS | Active INIT-012 W2; contracts Planned aligned |
-| F7 Overlap risk | PASS | Fake policy in units; avoid duplicating extract exact floors |
-| F8 CI vs live boundary | PASS | Fake/local Done; cloud opt-in (V3) |
-| F9 Cross-service touch | PASS | No Cara required (G4) |
-| F10 Assumptions | FAIL | Call-site, ask shape, table size, absorb vs dual (SF1–SF4) |
-| F11 Effort drivers | PASS | Port clone + table authoring + thin ask hook; W3 owns frames |
-| F12 PM questions | PASS | Blocking Q1–Q3 |
+| F1 Baseline snapshot | PASS | Tip W2; PlaceResolve live; cues/bank/frames gaps documented |
+| F2 Spec → service map | FAIL | Bank/cues/`kahan hai` frames gap; resolve wire claim drift |
+| F3 Spec → verify map | PASS | Open-place + EN/IN verifies exist; progress artifact caution |
+| F4 Spec → unit map | PASS | Extend cues/fillers/bank units; pattern known |
+| F5 As-built drift | FAIL | Spec W3 text vs as-built W2 Done (resolve); W3 Planned OK |
+| F6 Docs drift | FAIL | Plan W3 stub; Spec L116 stale |
+| F7 Overlap risk | PASS | Unit frames vs verify suite rates |
+| F8 CI vs live boundary | PASS | HF skip-or-pass; core unit gate |
+| F9 Cross-service / contracts | PASS | Contracts Planned W3; Cara optional |
+| F10 Assumptions | FAIL | P0, floors, ambiguous fill unlocked |
+| F11 Effort drivers | PASS | Cue precision, bank collisions, gold policy, re-precompute |
+| F12 PM questions | PASS | 3 Blocking + 4 Defer |
 
-## Verdict
-
-| Question | Answer |
-|----------|--------|
-| Buildable in-repo today? | **Yes** |
-| Implement W2? | **Yes** after Blocking Q1–Q3 or silent defaults above |
-| Fixes W1 classify / `kahan hai`? | **No** — W3+ |
-| Cloud geocode required for Done? | **No** |
+**Merge / implement recommendation:** Proceed to **Implementation Plan W3 expansion** after Blocking Q1–Q3 (or apply silent defaults above). Do not start coding on ambiguous-gold or cue scope until locked. Spec line L116 should be edited in the same PR that accepts the plan.

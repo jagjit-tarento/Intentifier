@@ -70,6 +70,33 @@ _CUE_SPECS: tuple[tuple[str, str, re.Pattern[str]], ...] = (
             r")"
         ),
     ),
+    # INIT-012 W3: places type before text so nazdeek/nearest hospital wins.
+    (
+        "places",
+        "places_search_type",
+        re.compile(
+            r"(?i)(?:"
+            r"\b(?:nazdeek|paas(?:\s+mein)?)\s+.+\bkahan\s+hai\b"
+            r"|where\s+is\s+the\s+(?:nearest|best)\b"
+            r"|where\s+can\s+i\s+find\s+(?:a\s+)?"
+            r"(?:petrol(?:\s+pump)?|hospital|restaurants?|atm|metro|parking|"
+            r"charging\s+stations?)\b"
+            r")"
+        ),
+    ),
+    (
+        "places",
+        "places_search_text",
+        re.compile(
+            r"(?i)(?:"
+            r"^\s*where(?:'s|\s+is)\s+(?!the\s+(?:nearest|best)\b)"
+            r"(?!.+\b(?:hospital|hospitals|petrol(?:\s+pump)?|restaurants?|"
+            r"atm|atms|metro|parking|charging)\b)"
+            r"|^\s*find\s+(?!nearby\b).+\s+near(?:\s+me)?\s*[?.!]?\s*$"
+            r"|\b.+\bkahan\s+hai\b"
+            r")"
+        ),
+    ),
     # INIT-011 W5: P1 high-precision — bank collisions (Tum Hi Ho / place names)
     (
         "media",

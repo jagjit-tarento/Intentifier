@@ -1,17 +1,17 @@
 utterance	intent_id	args_json	missing_required
-where is Gandhi Nagar?	places_search_text	{"query":"Gandhi Nagar"}	
+where is Gandhi Nagar?	places_search_text	{}	query
 Where is Koramangala?	places_search_text	{"query":"Koramangala"}	
 where's Indiranagar	places_search_text	{"query":"Indiranagar"}	
 where is HSR Layout?	places_search_text	{"query":"HSR Layout"}	
-find Gandhi Nagar near me	places_search_text	{"query":"Gandhi Nagar"}	
+find Gandhi Nagar near me	places_search_text	{}	query
 where is Cubbon Park?	places_search_text	{"query":"Cubbon Park"}	
-Gandhi Nagar kahan hai	places_search_text	{"query":"Gandhi Nagar"}	
+Gandhi Nagar kahan hai	places_search_text	{}	query
 Koramangala kahan hai	places_search_text	{"query":"Koramangala"}	
 Indiranagar kahan hai	places_search_text	{"query":"Indiranagar"}	
 Whitefield kahan hai	places_search_text	{"query":"Whitefield"}	
 where is the nearest hospital?	places_search_type	{"place_type":"hospital"}	
 suggest restaurants near me	places_search_type	{"place_type":"restaurants"}	
 Where can I find a petrol pump?	places_search_type	{"place_type":"petrol pump"}	
-Navigate me to Gandhi Nagar	navigate_direct	{"destination":"Gandhi Nagar"}	
-how far is Gandhi Nagar	distance	{"destination":"Gandhi Nagar"}	
+Navigate me to Gandhi Nagar	navigate_direct	{}	destination
+how far is Gandhi Nagar	distance	{}	destination
 drive me to Jayanagar	navigate_direct	{"destination":"Jayanagar"}	

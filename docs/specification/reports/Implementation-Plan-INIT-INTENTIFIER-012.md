@@ -1,10 +1,10 @@
 ---
-goal: INIT-INTENTIFIER-012 — W2 PlaceResolve port + fat local gazetteer + ask-on-ambiguity
+goal: INIT-INTENTIFIER-012 — W3 open-place bank/cues/frames (S4)
 initiative: INIT-INTENTIFIER-012
 status: Active
 date_created: 2026-08-04
 updated: 2026-08-04
-active_wave: W3
+active_wave: W4
 source_spec: docs/specification/product/INIT-INTENTIFIER-012.md
 feasibility_report: docs/specification/reports/Feasibility-Report-INIT-INTENTIFIER-012.md
 adr: docs/specification/adr/ADR-011-india-production-nlu.md
@@ -13,58 +13,85 @@ adr: docs/specification/adr/ADR-011-india-production-nlu.md
 # Implementation plan — INIT-INTENTIFIER-012
 
 **Branch:** `feature/india-production-nlu-012`  
-**Active slice:** **W3** — open-place bank/cues/frames (after W2 PlaceResolve).  
+**Active slice:** **W4** — multilingual encoder bake-off (after W3 open-place hygiene).  
 **W0 tip:** `7b687c0`  
 **W1 tip:** `a71e6ae`  
-**W2 tip:** `9532a6f`
+**W2 tip:** `9532a6f`  
+**W3 tip:** (deliver commit — bank/cues/frames; S4 Met)
 
 | Wave | Status | Tip / note |
 |------|--------|------------|
 | W0 | **Done** | Spec + ADR-011 @ `7b687c0` |
 | W1 | **Done** | Open-place baseline @ `a71e6ae` — extract 75.0%; classify 33.3%/46.7% |
 | W2 | **Done** | PlaceResolve + fat table + thin ask hook; S3 Met @ `9532a6f` |
-| W3 | **Planned** | Open-place bank/cues/frames |
+| W3 | **Done** | Open-place bank/cues/frames; S4 Met — extract 100% on ask-gold; progress report |
 | W4 | **Planned** | Multilingual encoder bake-off |
 | W5 | **Planned** | LLM structured repair + acceptance close |
 
 ---
 
-## W2 locked decisions (feasibility SF1–SF5 / Blocking Q1–Q3 — silent defaults applied)
+## W3 locked decisions (feasibility SF1–SF6 / Blocking Q1–Q3 — silent defaults applied)
 
-PM Blocking Q1–Q3 unanswered at plan time; **recommended defaults locked** (override only via Spec/plan amend). Defer Q1–Q2 also locked as recommended:
+PM Blocking Q1–Q3 unanswered at plan time; **recommended defaults locked** (override only via Spec/plan amend). Defer Q1–Q4 also locked as recommended:
 
 | Topic | Lock |
 |-------|------|
 | Branch | `feature/india-production-nlu-012` |
-| Scope | Port + Fake + fat local alias table + **thin finalize/ask hook**; **no** bank/cues/`kahan hai` frames; **no** encoder/LLM repair; **no** picker TUI; **no** GeoNames |
-| Port | `PlaceResolvePort` Protocol; package `src/intentifier/place_resolve/`; clone ToolPort shape |
-| Env | `PLACE_RESOLVE_PORT` default **`fake`**; `ALLOWED_PLACE_RESOLVE_PORTS = {"fake"}` this wave (cloud adapter **not** in W2 Done) |
-| Fake 0/1/N | **0** → leave filled value / missing unchanged; **1** → replace with **canonical** string; **N** → do **not** pick; attach English city-qualified candidate list for ask |
-| Call site | **Thin wire in W2** after surface extract fill: honorific strip (`gazetteer_in`) → PlaceResolve on place-like args → constraints; before route score |
-| City aliases | **Absorb** INIT-011 tiny city aliases into PlaceResolve local table; `gazetteer_in.normalize_place_alias` becomes thin delegate **or** honorific-only + resolve owns aliases — **one order documented**; EN `args_gold` city canons must still green |
-| Ask UX | English candidate list in ask / `response_text` (extend `format_ask_message` or sibling helper); reuse Type one follow-up; **no** structured `RouteDecision` candidates field; **no** picker TUI |
-| Fat table | ≥**50** alias→canonical rows; include ≥**1** ambiguous multi-city name (e.g. Gandhi Nagar × ≥2 cities) for Fake N unit; cap documented; not GeoNames |
-| Place-like args | Same set as gazetteer today: `destination`, `origin`, `location`, `place`, `near`, `query` (whole-value match only for query) |
-| Success metrics | S3 = Fake + units + thin hook + docs; **not** open-place classify 33% lift; **not** `kahan hai` extract fill |
-| Remeasure | **Optional** report-only open-place extract remeasure (no floor raise); skip if schedule tight |
-| Regress | EN `args_gold` / IN gold / assistant_eval* floors hold; INIT-011 reports untouched |
-| CI | `make check && make test` without spaCy/HF/cloud |
-| Out of W2 | Bank/cues; open-place frames; encoder; LLM repair; real geocode; ASR twin; acceptance floors; Select ask-merge |
+| Scope | Additive bank paraphrases + places lexical cues + `X kahan hai` query frames; gold policy for ambiguity; re-precompute; EN/IN regress hold; **no** PlaceResolve re-wire; **no** encoder/LLM repair; **no** picker TUI; **no** GeoNames; **no** fixture n expand beyond W1 suites |
+| PlaceResolve | **Assume W2 live** — honorific → resolve → constraints unchanged |
+| Ambiguous gold (Q1→A) | N-match success = **missing required** + non-empty `place_candidates` (ask); **not** filled surface; update `args_gold_open_place` Gandhi Nagar rows accordingly |
+| Unique localities | Keep utterance surface / EN-aligned identity; no ASR-only title-case force |
+| P0 utterances (Q2→A) | **In:** W1 extract `kahan hai` foursome; W1 classify where-is / `kahan hai` / `find … near me` → `places_search_text`; type: `nazdeek hospital kahan hai` + hospital/petrol where-type rows already in suites. **Out:** `navigate_with_stops` |
+| Slots | Text search fills **`query`**; type fills **`place_type`** (± `near`); nav/distance only when intent is nav/distance |
+| Cues | High-precision: `where(?:'s|\s+is)\s+` → `places_search_text` when span is **not** place_type lexicon / “nearest\|best … hospital\|petrol…”; trailing `\bkahan\s+hai\b` → `places_search_text` unless type token → `places_search_type`; must not beat existing `how far` distance or `navigate`/`le chalo` cues (cue order: keep distance/navigate before or ensure non-overlap) |
+| Bank | Additive examples under `places_search_text` / minimal type; collision-first; re-precompute centroids |
+| Frames | `X kahan hai` → `query` for `places_search_text`; guard so type/`nazdeek … kahan hai` does not pollute `near` with `hospital kahan hai` |
+| Floors (Q3→A) | **Report-only** open-place lift vs W1 + **hard hold** EN ≥90%/≥92% and INIT-011 IN ≥80%/≥85% (+ IN extract floors). Numeric open-place acceptance floors remain **W5** |
+| Progress report | Write [`Open-Place-Progress-INIT-INTENTIFIER-012-W3.md`](Open-Place-Progress-INIT-INTENTIFIER-012-W3.md); **do not clobber** W1 baseline file |
+| City bias / GPS | Flat candidate list (Defer Q1) |
+| Ask UX | English ask string + Type follow-up only (Defer Q2) |
+| Fixture size | Keep n≈16/15; frames/cues against existing suites (Defer Q3) |
+| Type depth | Minimal: `nazdeek … kahan hai` + existing hospital/petrol where-type (Defer Q4) |
+| Spec edit | Same PR: W3 wave text drops “wire resolve”; S4 notes P0 + ambiguous→ask + `query` slot |
+| CI | `make check && make test` without spaCy/cloud; HF verify skip-or-pass |
+| Out of W3 | Encoder; LLM repair; GeoNames; Devanagari; picker TUI; open-place numeric floors; `EXTRACT_ENGINE` flip; INIT-011 report edits; PlaceResolve API redesign |
 
-### W2 procedure (normative)
+### W3 P0 checklist (normative)
+
+**Extract / gold (`args_gold_open_place`):**
+
+| Utterance | Intent | W3 expect |
+|-----------|--------|-----------|
+| `Gandhi Nagar kahan hai` | `places_search_text` | After frame: surface fill then N→**missing `query`** + candidates (gold: empty args + `query` missing) |
+| `Koramangala` / `Indiranagar` / `Whitefield` `kahan hai` | `places_search_text` | `query` filled (unique / none-resolve) |
+| `where is Gandhi Nagar?` / `find Gandhi Nagar near me` | `places_search_text` | N→ ask (missing `query`) |
+| `Navigate me to Gandhi Nagar` / `how far is Gandhi Nagar` | nav / distance | N→ missing `destination` + candidates (gold update) |
+| Unique `where is` / `where's` localities | `places_search_text` | `query` filled (existing EN frame) |
+| Type hospital/petrol/restaurants rows | `places_search_type` | `place_type` filled (regress) |
+
+**Classify / cues (`assistant_eval_open_place` — report-only lift):**
+
+| Class | Examples | Target leaf |
+|-------|----------|-------------|
+| where-is locality | `where is Gandhi Nagar?`, Koramangala, Indiranagar, HSR, Cubbon | `places_search_text` |
+| kahan hai locality | `Gandhi Nagar kahan hai`, `Koramangala kahan hai` | `places_search_text` |
+| find near me | `find Gandhi Nagar near me` | `places_search_text` |
+| type Hinglish / where-type | `nazdeek hospital kahan hai`; petrol/hospital where-type | `places_search_type` |
+| **Excluded** | `navigate to Gandhi Nagar with a stop at Indiranagar` | out of W3 |
+
+### W3 procedure (normative)
 
 ```text
-[port]    Create place_resolve Protocol + Fake + factory; Settings PLACE_RESOLVE_PORT=fake.
-[data]    Author ≥50 alias rows incl. multi-city ambiguity; absorb city canons.
-[wire]    Thin hook: honorific → resolve place-like args in finalize path; N → ask candidates.
-[ask]     English candidate list in ask message / response_text; no picker.
-[unit]    Fake 0/1/N; config; EN gold still exact; ambiguity ask copy; no MiniLM floors.
-[docs]    Spec S3 Met; contracts §7/§8 live; as-built; tests/README; plan tip.
+[spec]    Edit Spec W3/S4 notes (no resolve re-wire; P0; ambiguous→ask; query slot).
+[gold]    Update open-place gold: Gandhi Nagar rows → missing required (ask path).
+[frame]   Add X kahan hai → query; fix type/nazdeek near pollution.
+[cue]     Add places where-is / kahan hai cues with type exclusions; unit collisions.
+[bank]    Additive paraphrases; collision-first; re-precompute.
+[unit]    cues + fillers + open-place gold load/exact; EN extract regress.
+[verify]  Progress report W3 (no W1 clobber); EN+IN floors hold (HF skip-or-pass).
+[docs]    Spec S4 Met; contracts §7 W3 live; as-built; tests/README; plan tip.
 [gate]    make check && make test
-[opt]     Optional open-place extract remeasure report-only (no floor).
 ```
-
-**Fake N demo (minimum):** resolve `"Gandhi Nagar"` (or locked ambiguous key) → ≥2 candidates with distinct city qualifiers → ask text lists them; does not canonicalize.
 
 ---
 
@@ -73,97 +100,107 @@ PM Blocking Q1–Q3 unanswered at plan time; **recommended defaults locked** (ov
 | ID | Source (spec) | Summary | Feasibility ref |
 |----|---------------|---------|-----------------|
 | REQ-W0/W1 | S1–S2 | Spec + open-place baseline | Done |
-| REQ-W2-01 | S3 | `PlaceResolvePort` + Fake + `build_place_resolve_port` | V1 |
-| REQ-W2-02 | S3 / L59 | `PLACE_RESOLVE_PORT` in Settings / `.env.example` / contracts §8a | SF2; V1 |
-| REQ-W2-03 | S3 | Fat local alias table ≥50 + ≥1 multi-city ambiguity | SF3; Q3→A |
-| REQ-W2-04 | S3 / L82–87 | Thin finalize hook: honorific → resolve → constraints | SF1; Q1→A |
-| REQ-W2-05 | S3 / L86–87 | N-match → English ask candidates (no silent pick) | SF2; Q2→A |
-| REQ-W2-06 | Testing | Units green; EN/IN regress hold; no cloud required | V2–V3 |
-| REQ-W2-07 | Traceability | Spec S3 Met; contracts live; as-built; tests/README; plan tip | F6 |
+| REQ-W2-* | S3 | PlaceResolve + ask | Done @ `9532a6f` |
+| REQ-W3-01 | S4 / L40 | Additive open-place bank paraphrases (`places_search_text` + minimal type) | G2 bank; V2 |
+| REQ-W3-02 | S4 / L80 | Lexical cues: where-is / kahan hai → correct places leaf | G2 cues; SF5; Q2→A |
+| REQ-W3-03 | S4 / L82 | Extract frames: `X kahan hai` → `query`; type path clean | G1; V3 |
+| REQ-W3-04 | S4 / SF2 | Ambiguous gold = ask (missing + candidates); unique fill | Q1→A |
+| REQ-W3-05 | S4 / L64–65 | Re-precompute; EN + INIT-011 IN floors hold | V2 |
+| REQ-W3-06 | S4 / Q3→A | Open-place progress report vs W1 (no floor); no W1 clobber | V1; SF4 |
+| REQ-W3-07 | Testing | Units green; gate green; HF skip-or-pass | Spec L145 |
+| REQ-W3-08 | Traceability | Spec S4 Met; contracts live; as-built; tests/README; plan tip; Spec L116 fixed | SF1; SF6 |
 
 ---
 
 ## 2. Implementation phases
 
-### Phase W0–W1 — **Done**
+### Phase W0–W2 — **Done**
 
 | Wave | Tip |
 |------|-----|
 | W0 | `7b687c0` |
-| W1 | `a71e6ae` (tip record `a4714ce`) — Open-Place-Baseline |
+| W1 | `a71e6ae` (tip `a4714ce`) — Open-Place-Baseline |
+| W2 | `9532a6f` (tip `cb0050c`) — PlaceResolve; S3 Met |
 
-### Phase W2 — PlaceResolve + fat gazetteer + ask — **Done**
+### Phase W3 — Open-place bank/cues/frames — **Done**
 
-**GOAL-W2:** Met S3 — PlaceResolvePort + Fake; fat local table; thin finalize/ask hook; ambiguity → English ask candidates; units green; EN/IN regress hold; gate green. Does **not** claim open-place classify or `kahan hai` extract floors.
+**GOAL-W3:** Met S4 — P0 open-place bank + cues + frames; ambiguous → ask gold; unique query/place_type fill; open-place progress reported vs W1 without clobber; EN/IN regress floors hold; gate green. Does **not** claim numeric open-place acceptance floors (W5) or encoder/LLM repair.
 
 | Task | Description | Done when | Branch |
 |------|-------------|-----------|--------|
-| TASK-W2-01 | Add `src/intentifier/place_resolve/` — `PlaceResolvePort`, result type (resolved canon **or** candidates), `FakePlaceResolvePort`, `build_place_resolve_port` | Importable; Fake records calls | same |
-| TASK-W2-02 | Author ≥50 alias→canonical rows (+ multi-city ambiguity); load in Fake/local backend | Unit asserts size + ambiguity ≥2 candidates | same |
-| TASK-W2-03 | Settings: `PLACE_RESOLVE_PORT` / `ALLOWED_PLACE_RESOLVE_PORTS={"fake"}`; `.env.example` | Invalid port rejected; default fake | same |
-| TASK-W2-04 | Absorb city aliases: PlaceResolve owns city normalize; `gazetteer_in` keeps honorific (and optional thin delegate); EN city gold still exact | `test_gazetteer_in` / extract gold green | same |
-| TASK-W2-05 | Thin wire in `_finalize_filled` (or shared helper): after honorific, resolve place-like args; 1→canon; N→clear/keep surface + stash candidates for ask | Unit covers 0/1/N on extract path | same |
-| TASK-W2-06 | Ask copy: helper lists candidates (e.g. `Missing required: destination — did you mean: Gandhi Nagar (Bengaluru); Gandhi Nagar (Delhi)?`); wire into route ask / `response_text` when candidates present | Unit asserts candidate text; Type follow-up unchanged | same |
-| TASK-W2-07 | Units: `test_place_resolve_port.py` (+ config + ask + EN regress smoke) | Focused pytest green | same |
-| TASK-W2-08 | Docs: Spec S3 Met; contracts §7 PlaceResolve **live** + §8a/§8c API; as-built W2 Done; tests/README; plan tip; AGENTS Active stays INIT-012 (W3 next) | Trackers aligned | same |
-| TASK-W2-09 | Optional: remeasure `verify_extract_baseline_open_place` report-only note in progress doc — **skip OK** | If run: no floor fail | same |
-| TASK-W2-10 | Gate | `make check && make test` exit 0 | same |
+| TASK-W3-01 | Spec edit: W3 wave drops “wire resolve”; S4 notes P0 list, ambiguous→ask, `query`/`place_type` slots | Spec text matches locks | same |
+| TASK-W3-02 | Update `args_gold_open_place.tsv`: Gandhi Nagar text/nav/distance rows → empty args + missing required (`query` or `destination`) | Unit gold load/exact green for ambiguous ask path | same |
+| TASK-W3-03 | Frame: `X kahan hai` → `query` in text filler; do not steal type `nazdeek … kahan hai` | Units: four locality kahan hai fill; type hospital still `place_type` | same |
+| TASK-W3-04 | Fix place/`near` pollution on `nazdeek hospital kahan hai` if still wrong | `places_search_type` extract exact on gold type rows | same |
+| TASK-W3-05 | Cues: where-is → `places_search_text` with type lexicon exclusion; `kahan hai` → text or type | `test_cues` covers P0 + non-steal hospital/how-far/navigate | same |
+| TASK-W3-06 | Bank: additive `where is` / locality `kahan hai` / find-near paraphrases under `places_search_text` (+ minimal type if needed); collision-first | `test_bank_collisions` + intents load green | same |
+| TASK-W3-07 | Re-precompute centroids after bank hash change | `verify_precompute_hf_fixture` PASS or SKIP | same |
+| TASK-W3-08 | Units: cues, fillers, open-place gold, EN `test_extract_args` smoke | Focused pytest green | same |
+| TASK-W3-09 | Progress verify: measure open-place extract (+ classify if HF); write **W3 progress** report; leave W1 baseline file untouched | `Open-Place-Progress-INIT-INTENTIFIER-012-W3.md` exists; W1 file unchanged | same |
+| TASK-W3-10 | Regress verify: EN `verify_assistant_eval` floors; IN `verify_assistant_eval_in` (+ extract IN if needed); skip-or-pass | Floors hold or SKIP | same |
+| TASK-W3-11 | Docs: Spec S4 Met; contracts §7 bank/cues/frames **live**; as-built W3 Done; tests/README; plan tip; AGENTS/profile W0–W3 Done | Trackers aligned | same |
+| TASK-W3-12 | Gate | `make check && make test` exit 0 | same |
 
-**S3 Done checklist**
+**S4 Done checklist**
 
-- [x] `PlaceResolvePort` + Fake + factory
-- [x] `PLACE_RESOLVE_PORT=fake` in config + `.env.example`
-- [x] ≥50 alias rows + multi-city ambiguity demo
-- [x] Thin finalize hook; honorific → resolve order documented
-- [x] N-match English ask candidates (no silent pick)
-- [x] Units green; EN `args_gold` / IN load-smoke hold
+- [x] Spec W3/S4 text updated (no resolve re-wire; P0; ask gold; slots)
+- [x] Open-place gold ambiguous → missing required
+- [x] `X kahan hai` query frame + type path clean
+- [x] Places where-is / kahan hai cues (non-steal)
+- [x] Bank paraphrases + re-precompute
+- [x] Units green; EN extract regress
+- [x] W3 progress report written; W1 baseline untouched
+- [x] EN/IN floors hold (or HF SKIP documented)
 - [x] Spec/contracts/as-built/tests/README/plan tip
 - [x] `make check && make test` green
-- [x] **No** bank/cues/`kahan hai` frames; **no** real geocode; **no** picker TUI; **no** INIT-011 report clobber
+- [x] **No** encoder/LLM/GeoNames/picker; **no** open-place numeric floors; **no** `navigate_with_stops` claim; **no** INIT-011 report clobber
 
-#### Files (W2)
+#### Files (W3)
 
 | ID | Path | Action |
 |----|------|--------|
-| FILE-W2-01 | `src/intentifier/place_resolve/base.py` | **create** — Protocol + result types |
-| FILE-W2-02 | `src/intentifier/place_resolve/fake.py` | **create** — Fake 0/1/N + call log |
-| FILE-W2-03 | `src/intentifier/place_resolve/factory.py` | **create** — `build_place_resolve_port` |
-| FILE-W2-04 | `src/intentifier/place_resolve/__init__.py` | **create** — exports |
-| FILE-W2-05 | `src/intentifier/place_resolve/aliases.py` (or `data/place_aliases_in.*`) | **create** — ≥50 rows + ambiguity |
-| FILE-W2-06 | `src/intentifier/config.py` | edit — `PLACE_RESOLVE_PORT` |
-| FILE-W2-07 | `.env.example` | edit — `PLACE_RESOLVE_PORT=fake` |
-| FILE-W2-08 | `src/intentifier/args/gazetteer_in.py` | edit — honorific-first; city alias absorb/delegate |
-| FILE-W2-09 | `src/intentifier/args/extract.py` | edit — thin resolve hook in `_finalize_filled` |
-| FILE-W2-10 | `src/intentifier/response.py` (± `pipeline.py` / route ask path) | edit — candidate ask copy |
-| FILE-W2-11 | `tests/unit/test_place_resolve_port.py` | **create** |
-| FILE-W2-12 | `tests/unit/test_gazetteer_in.py` / `test_config.py` / `test_response.py` or extract units | edit — regress + ask |
-| FILE-W2-13 | `docs/specification/product/INIT-INTENTIFIER-012.md` | edit — S3 Met |
-| FILE-W2-14 | `docs/specification/product/03-data-contracts.md` | edit — §7 live; §8a/§8c PlaceResolve |
-| FILE-W2-15 | `docs/specification/as-built/implementation-status.md` | edit — W2 Done |
-| FILE-W2-16 | `tests/README.md` | edit — feature map |
-| FILE-W2-17 | `docs/specification/reports/Implementation-Plan-INIT-INTENTIFIER-012.md` | edit — tip |
-| FILE-W2-18 | `AGENTS.md` / `00-service-profile.md` | edit — W0–W2 Done; W3–W5 Planned |
+| FILE-W3-01 | `docs/specification/product/INIT-INTENTIFIER-012.md` | edit — S4 Met; W3 wave text; notes |
+| FILE-W3-02 | `tests/fixtures/args_gold_open_place.tsv` | edit — ambiguous ask gold |
+| FILE-W3-03 | `src/intentifier/args/fillers/text.py` | edit — `kahan hai` query frame |
+| FILE-W3-04 | `src/intentifier/args/fillers/place.py` | edit — if needed for nazdeek/near |
+| FILE-W3-05 | `src/intentifier/cues.py` | edit — places cues |
+| FILE-W3-06 | `data/intents.yaml` | edit — additive paraphrases |
+| FILE-W3-07 | artifacts / centroids (repo path as today) | regenerate via precompute |
+| FILE-W3-08 | `tests/unit/test_cues.py` | edit |
+| FILE-W3-09 | `tests/unit/test_arg_fillers.py` | edit |
+| FILE-W3-10 | `tests/unit/test_args_gold_open_place.py` | edit — ask-path expectations |
+| FILE-W3-11 | `tests/unit/test_bank_collisions.py` | edit if new collision cases |
+| FILE-W3-12 | `tests/verify/verify_extract_baseline_open_place.py` (± sibling) | edit — W3 progress path / no W1 clobber |
+| FILE-W3-13 | `tests/verify/verify_assistant_eval_open_place.py` | edit — optional write to W3 progress |
+| FILE-W3-14 | `docs/specification/reports/Open-Place-Progress-INIT-INTENTIFIER-012-W3.md` | **create** |
+| FILE-W3-15 | `docs/specification/product/03-data-contracts.md` | edit — §7 W3 live + gold ask policy |
+| FILE-W3-16 | `docs/specification/as-built/implementation-status.md` | edit — W3 Done |
+| FILE-W3-17 | `tests/README.md` | edit — feature map |
+| FILE-W3-18 | `docs/specification/reports/Implementation-Plan-INIT-INTENTIFIER-012.md` | edit — tip |
+| FILE-W3-19 | `AGENTS.md` / `00-service-profile.md` / `docs/specification/README.md` | edit — W0–W3 Done; W4–W5 Planned |
 
-**Do not touch in W2:** `data/intents.yaml` paraphrases; `cues.py` where-is cues; Hinglish `kahan hai` filler frames (W3); `EMBEDDING_MODEL`; LLM repair prompts; INIT-011 reports; full GeoNames import.
+**Do not touch in W3:** `EMBEDDING_MODEL` promote; LLM repair prompts; PlaceResolve Protocol redesign; INIT-011 Dual-Acceptance / IN baseline reports; full GeoNames; Select picker TUI; `assistant_eval_open_place` row for `navigate_with_stops` as W3 success claim.
 
-#### Tests (W2)
+#### Tests (W3)
 
 | ID | Layer | Command | Proves |
 |----|-------|---------|--------|
-| TEST-W2-U1 | unit | `poetry run pytest tests/unit/test_place_resolve_port.py tests/unit/test_config.py -q` | Port Fake 0/1/N + env |
-| TEST-W2-U2 | unit | `poetry run pytest tests/unit/test_gazetteer_in.py tests/unit/test_extract_args.py -q` | Honorific + EN gold / finalize |
-| TEST-W2-U3 | unit | Ask/response (+ route if wired) focused pytest | Candidate ask text; no silent N-pick |
-| TEST-W2-U4 | unit | `make test` | Full unit green |
-| TEST-W2-V1 | verify | optional `poetry run python -m tests.verify.verify_extract_baseline_open_place` | Report-only remeasure; skip OK |
-| TEST-W2-G | gate | `make check && make test` | W2 Done bar |
+| TEST-W3-U1 | unit | `poetry run pytest tests/unit/test_cues.py tests/unit/test_arg_fillers.py -q` | Cues + kahan hai frames |
+| TEST-W3-U2 | unit | `poetry run pytest tests/unit/test_args_gold_open_place.py tests/unit/test_place_resolve_port.py -q` | Ask gold + resolve still N |
+| TEST-W3-U3 | unit | `poetry run pytest tests/unit/test_bank_collisions.py tests/unit/test_extract_args.py -q` | Bank + EN gold |
+| TEST-W3-U4 | unit | `make test` | Full unit green |
+| TEST-W3-V1 | verify | progress open-place extract (+ classify if HF) → W3 progress md | Lift vs W1 reported; W1 file intact |
+| TEST-W3-V2 | verify | `VERIFY_HF=0\|1 poetry run python -m tests.verify.verify_precompute_hf_fixture` | Centroids |
+| TEST-W3-V3 | verify | `VERIFY_HF=0\|1 poetry run python -m tests.verify.verify_assistant_eval` | EN floors |
+| TEST-W3-V4 | verify | `VERIFY_HF=0\|1 poetry run python -m tests.verify.verify_assistant_eval_in` | IN floors |
+| TEST-W3-G | gate | `make check && make test` | W3 Done bar |
 
-### Phase W3–W5 — stubs
+### Phase W4–W5 — stubs
 
 | Wave | Outcome |
 |------|---------|
-| W3 | Open-place bank/cues/`where is`+`kahan hai` frames; re-precompute; regress floors hold |
 | W4 | Multilingual encoder bake-off; remain or promote |
-| W5 | LLM structured repair; open-place floors (post-baseline lock); INIT Done |
+| W5 | LLM structured repair; open-place numeric floors; INIT Done |
 
 ---
 
@@ -171,10 +208,11 @@ PM Blocking Q1–Q3 unanswered at plan time; **recommended defaults locked** (ov
 
 | ID | Dependency | Blocks |
 |----|------------|--------|
-| DEP-01 | W1 open-place baseline Done | Ambiguity demo names; prioritization |
-| DEP-02 | ToolPort/LlmPort package pattern | PlaceResolve clone |
-| DEP-03 | Feasibility W2 silent defaults (this plan) | Implement start |
-| DEP-04 | W2 PlaceResolve live | W3 frames can assume resolve on filled spans |
+| DEP-01 | W1 open-place baseline Done | P0 miss list; progress vs 75%/33.3% |
+| DEP-02 | W2 PlaceResolve live | Ambiguous ask path; no re-wire |
+| DEP-03 | Feasibility W3 silent defaults (this plan) | Implement start |
+| DEP-04 | INIT-011 W4 bank+cues pattern | Implementation shape |
+| DEP-05 | W3 bank/cues Done | W4 encoder bake-off on improved open-place leaf |
 
 ---
 
@@ -182,19 +220,20 @@ PM Blocking Q1–Q3 unanswered at plan time; **recommended defaults locked** (ov
 
 | ID | Risk | Mitigation |
 |----|------|------------|
-| RISK-W2-01 | Silent pick on N-match | Fake + wire forbid canon on N; ask text required |
-| RISK-W2-02 | EN city gold regress after absorb | Keep EN-aligned canons (Bangalore not Bengaluru) |
-| RISK-W2-03 | Scope creep into W3 frames | Out of W2 list; S3 metrics exclude classify/`kahan hai` |
-| RISK-W2-04 | Fat table bloat | ≥50 floor + documented cap; no GeoNames |
-| RISK-W2-05 | Dual normalize double-apply | Absorb aliases; single order honorific→resolve |
+| RISK-W3-01 | where-is cue steals hospital/petrol type | Type lexicon / nearest\|best exclusion in cue |
+| RISK-W3-02 | kahan hai steals navigate | Trailing `\bkahan\s+hai\b` only; navigate cues stay specific (`le chalo`, `take me`, …) |
+| RISK-W3-03 | Ambiguous “fill” undoes W2 ask | Gold + S4 metrics = missing + candidates |
+| RISK-W3-04 | Bank collision drops EN floors | Collision-first; remeasure before Done |
+| RISK-W3-05 | W1 baseline clobber | Separate W3 progress path; assert W1 file untouched in TASK-W3-09 |
+| RISK-W3-06 | Scope creep to navigate_with_stops / floors | Explicit out of W3; W5 floors |
 
 ---
 
 ## 5. Out of scope
 
-**W2:** Bank/cues; `kahan hai` / where-is frames; encoder; LLM repair; real cloud geocode; picker TUI; open-place acceptance floors; INIT-011 file edits.
+**W3:** Encoder bake-off; LLM repair; GeoNames; Devanagari; picker TUI; numeric open-place floors; PlaceResolve redesign; GPS city bias; expanding open-place fixture n; claiming `navigate_with_stops`; INIT-011 report edits; `EXTRACT_ENGINE` flip.
 
-**Initiative later / never:** Devanagari; always-on LLM classify; Indic NER default; full GeoNames in git; default extract engine flip.
+**Initiative later / never:** Always-on LLM classify; Indic NER default; full GeoNames in git; always-on cloud geocode.
 
 ---
 
@@ -202,16 +241,16 @@ PM Blocking Q1–Q3 unanswered at plan time; **recommended defaults locked** (ov
 
 | Check | Status |
 |-------|--------|
-| P1 Every wave/section ≥1 REQ | **PASS** — W2 REQs; prior Done; W3–W5 stubbed |
-| P2 Every REQ ≥1 TASK | **PASS** — REQ-W2-01…07 → TASK-W2-01…10 |
-| P3 Every TASK has FILE paths or docs | **PASS** — FILE-W2-01…18 |
+| P1 Every wave/section ≥1 REQ | **PASS** — REQ-W3-01…08; prior Done |
+| P2 Every REQ ≥1 TASK | **PASS** — TASK-W3-01…12 |
+| P3 Every TASK has FILE paths or docs | **PASS** — FILE-W3-01…19 |
 | P4 Every TASK has done when | **PASS** |
-| P5 Test TASKs name unit/verify + command | **PASS** — TEST-W2-* |
-| P6 No scope beyond Spec | **PASS** — S3 only; W3 frames deferred |
-| P7 Feasibility blockers addressed | **PASS** — Q1–Q3→A; absorb + no cloud locked |
+| P5 Test TASKs name unit/verify + command | **PASS** — TEST-W3-* |
+| P6 No scope beyond Spec | **PASS** — S4 only; W4–W5 deferred |
+| P7 Feasibility blockers addressed | **PASS** — Q1–Q3→A; Defer Q1–Q4 locked |
 | P8 Wave order / deps | **PASS** |
-| P9 As-built / README in same PR | **PASS** — TASK-W2-08 |
-| P10 Self-contained for fresh agent | **PASS** — locks + procedure + checklist |
+| P9 As-built / README in same PR | **PASS** — TASK-W3-11 |
+| P10 Self-contained for fresh agent | **PASS** — locks + P0 tables + procedure + checklist |
 
 ---
 
@@ -224,3 +263,5 @@ PM Blocking Q1–Q3 unanswered at plan time; **recommended defaults locked** (ov
 | 0.3 | 2026-08-04 | W1 Done — open-place baseline; active_wave W2 |
 | 0.4 | 2026-08-04 | W2 executable plan — PlaceResolve silent defaults (Q1–Q3→A) |
 | 0.5 | 2026-08-04 | W2 Done — PlaceResolve; S3 Met; active_wave W3 |
+| 0.6 | 2026-08-04 | W3 executable plan — bank/cues/frames; Q1–Q3→A silent defaults |
+| 0.7 | 2026-08-04 | W3 Done — S4 Met; active_wave W4 |

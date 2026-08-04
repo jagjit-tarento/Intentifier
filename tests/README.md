@@ -107,6 +107,7 @@ poetry run python -m tests.verify.verify_all
 | INIT-011 W5 dual IN acceptance | `test_assistant_eval_in.py`, `test_arg_fillers.py`, `test_cues.py` | `verify_assistant_eval_in`, `verify_extract_baseline_in`, `verify_assistant_eval` | `assistant_eval_in` ≥20; IN classify ≥80%/≥85%; extract ≥90% + strong-rule 100%; music `gaana chalao`; dual-acceptance report |
 | INIT-012 W1 open-place baseline | `test_args_gold_open_place.py`, `test_assistant_eval_open_place.py` | `verify_extract_baseline_open_place`, `verify_assistant_eval_open_place` | surface-form gold ≥16; classify suite ≥15; baseline report; load-smoke; no floors; INIT-011 reports untouched |
 | INIT-012 W2 PlaceResolve | `test_place_resolve_port.py`, `test_gazetteer_in.py`, `test_response.py`, `test_config.py` | — (optional open-place extract remeasure) | Fake 0/1/N; ≥50 aliases; N→ask candidates; honorific→resolve; EN city gold hold |
+| INIT-012 W3 open-place bank/cues/frames | `test_cues.py`, `test_arg_fillers.py`, `test_args_gold_open_place.py`, `test_bank_collisions.py` | `verify_extract_baseline_open_place` (W3 progress default), `verify_assistant_eval_open_place`, `verify_assistant_eval`, `verify_assistant_eval_in`, `verify_precompute_hf_fixture` | bank + where-is/`kahan hai` cues; ask-gold; extract 100% on open-place gold; EN/IN floors hold; `INIT012_OPEN_PLACE_REPORT=w1` only for historical baseline rewrite |
 
 ## Verify inventory
 
@@ -126,7 +127,7 @@ poetry run python -m tests.verify.verify_all
 | `verify_llm_openai_compat` | INIT-008 W5 | **live** (PASS or SKIP; needs `LLM_PORT=openai_compat` + key) |
 | `verify_extract_bakeoff` | INIT-010 W6 (extends W1) | **live** (PASS; regex always; hybrid+spacy when model present; W6 Decision report; `VERIFY_SPACY=0` → results-only nospacy artifact) |
 | `verify_extract_baseline_in` | INIT-011 W1–W5 | **live** (PASS; regex-only on IN gold; default W5 acceptance floors overall ≥90% + strong-rule 100%, no W1–W3 clobber; `INIT011_IN_REPORT=w1\|w2\|w3` → prior reports) |
-| `verify_extract_baseline_open_place` | INIT-012 W1 | **live** (PASS; regex-only on open-place gold; writes Open-Place-Baseline W1 extract section; report-only) |
+| `verify_extract_baseline_open_place` | INIT-012 W1/W3 | **live** (PASS; regex-only; default writes Open-Place-Progress W3; `INIT012_OPEN_PLACE_REPORT=w1` for baseline rewrite) |
 | `verify_assistant_eval_open_place` | INIT-012 W1 | **live** (PASS or SKIP; MiniLM measure; fills classify section of Open-Place-Baseline W1; no floor) |
 | `verify_full_bank_acceptance` | INIT-010 W6 | **live** (PASS or SKIP classify if `VERIFY_HF=0`; writes Full-Bank-Acceptance W6 report) |
 | `verify_all` aggregator | all | **live** |

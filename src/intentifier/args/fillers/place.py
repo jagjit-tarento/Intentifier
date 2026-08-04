@@ -82,6 +82,8 @@ def _clean(value: str) -> str | None:
     # drop trailing "near me" / "nearby" / day words on locations
     value = re.sub(r"(?i)\s+(?:near(?:\s+me)?|nearby|around me)$", "", value).strip()
     value = re.sub(r"(?i)\s+(?:ke\s+paas|paas|nazdeek)$", "", value).strip()
+    # INIT-012 W3: "nazdeek hospital kahan hai" must not leave "hospital kahan hai" as near.
+    value = re.sub(r"(?i)\s+kahan\s+hai$", "", value).strip()
     value = re.sub(r"(?i)\s+(?:today|tomorrow|tonight|kal|aaj)$", "", value).strip()
     if not value or value.lower() in _STOP:
         return None

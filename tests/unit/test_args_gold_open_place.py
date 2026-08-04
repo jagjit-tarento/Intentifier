@@ -28,3 +28,27 @@ def test_args_gold_open_place_loads_and_extracts() -> None:
         result = extract_args(row["utterance"], row["intent_id"], bank, extract_engine="regex")
         assert result.intent_id == row["intent_id"]
         assert isinstance(result.args, dict)
+
+
+def test_args_gold_open_place_ambiguous_asks() -> None:
+    """INIT-012 W3: Gandhi Nagar → missing required (PlaceResolve N), not filled surface."""
+    bank = load_arg_schemas(SCHEMAS_PATH)
+    for utterance, intent, missing in (
+        ("where is Gandhi Nagar?", "places_search_text", "query"),
+        ("Gandhi Nagar kahan hai", "places_search_text", "query"),
+        ("Navigate me to Gandhi Nagar", "navigate_direct", "destination"),
+        ("how far is Gandhi Nagar", "distance", "destination"),
+    ):
+        result = extract_args(utterance, intent, bank, extract_engine="regex")
+        assert missing in result.missing_required
+        assert missing not in result.args
+        assert len(result.place_candidates) >= 2
+
+
+def test_args_gold_open_place_kahan_hai_unique_fills() -> None:
+    bank = load_arg_schemas(SCHEMAS_PATH)
+    result = extract_args(
+        "Koramangala kahan hai", "places_search_text", bank, extract_engine="regex"
+    )
+    assert dict(result.args) == {"query": "Koramangala"}
+    assert not result.missing_required
