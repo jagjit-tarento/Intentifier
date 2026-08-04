@@ -56,8 +56,8 @@
 | INIT-011 strong-rule Hinglish frames | **Done** | INIT-011 W3 — nav/distance/reminder synonyms; strong-rule exact 100%; S4 Met |
 | INIT-011 bank paraphrases + P0 Hinglish cues | **Done** | INIT-011 W4 — P0/P1 additive Hinglish; cues; re-precompute; EN floors hold; S5 Met |
 | INIT-011 dual IN acceptance | **Done** | INIT-011 W5 — `assistant_eval_in`; music filler; IN floors; dual-acceptance report; S6 Met |
-| India production NLU (hybrid PlaceResolve + soft-fail cloud) | **Planned** | INIT-012 W0 Accepted; W1–W5 Planned — ADR-011 |
-| INIT-012 open-place baseline | **Planned** | INIT-012 W1 — measure Gandhi-Nagar-class misses before fix |
+| India production NLU (hybrid PlaceResolve + soft-fail cloud) | **In progress** | INIT-012 W0–W1 Done; W2–W5 Planned — ADR-011 |
+| INIT-012 open-place baseline | **Done** | INIT-012 W1 — `args_gold_open_place` / `assistant_eval_open_place`; baseline report; S2 Met |
 | INIT-012 PlaceResolve + fat gazetteer | **Planned** | INIT-012 W2 |
 | INIT-012 open-place bank/cues/frames | **Planned** | INIT-012 W3 |
 | INIT-012 multilingual encoder bake-off | **Planned** | INIT-012 W4 — remain or promote |
@@ -104,7 +104,7 @@
 | Optional spaCy extract + session preload | yes | skip-or-pass | INIT-009 W0–W4 Done; `test_spacy_extract` / `test_runtime` / `test_pipeline`; `verify_extract_bakeoff`; remain opt-in |
 | Full-bank extract reliability (INIT-010) | yes (W1–W6) | skip-or-pass | W6 hybrid bake-off + acceptance (`verify_extract_bakeoff` / `verify_full_bank_acceptance`); remain `regex` |
 | Indian vernacular (INIT-011) | yes (W1–W5) | skip-or-pass | extract floors; `verify_assistant_eval` + `verify_assistant_eval_in`; dual-acceptance W5 |
-| India production NLU (INIT-012) | planned | planned | W0 Spec; open-place / PlaceResolve / encoder / LLM repair verify land W1–W5 |
+| India production NLU (INIT-012) | yes (W1) | yes (W1 extract); skip-or-pass (classify HF) | W1 open-place baseline live @ Open-Place-Baseline W1; `verify_extract_baseline_open_place` + `verify_assistant_eval_open_place`; W2–W5 Planned |
 
 ## Testing harness
 

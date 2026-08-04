@@ -429,13 +429,13 @@ Clean gold remains the CI regress suite. ASR gold is additional; do not replace 
 
 EN clean/ASR gold remain the regress suites. IN fixtures are additive. Metrics (exact / completeness / false-complete / `extract_ms`) reuse INIT-010 W1 definitions. Unit CI on IN gold remains **load-smoke** (no full IN exact parametrize); gazetteer + Hinglish filler units cover W2.
 
-**INIT-012 — India production NLU / PlaceResolve (Planned W1–W5):**
+**INIT-012 — India production NLU / PlaceResolve (W1 live; W2–W5 Planned):**
 
 | Item | Status | Notes |
 |------|--------|-------|
-| Open-place extract fixture(s) | **Planned** W1 | Additive rows for `where is …?` / open Indian localities; surface-form gold until PlaceResolve (W2+); do not replace `args_gold_in` |
-| Open-place classify / eval fixture | **Planned** W1 | Additive suite (or extension) beyond Hinglish-frame `assistant_eval_in`; EN + INIT-011 IN remain regress |
-| Open-place baseline report | **Planned** W1 | Miss classes vs MiniLM + regex + tiny gazetteer — separate file; do not clobber INIT-011 reports |
+| `tests/fixtures/args_gold_open_place.tsv` | **live** W1 | ≥16 rows; §7c; surface-form; `where is` / open localities / Hinglish `kahan hai`; do not replace `args_gold_in` |
+| `tests/fixtures/assistant_eval_open_place.tsv` | **live** W1 | ≥15 rows; §5f; places + nav confusable; EN + INIT-011 IN remain regress |
+| Open-place baseline report | **live** W1 | [`Open-Place-Baseline-INIT-INTENTIFIER-012-W1.md`](../reports/Open-Place-Baseline-INIT-INTENTIFIER-012-W1.md) — extract 75% / classify intent 33.3%; no floors |
 | `PlaceResolvePort` + Fake | **Planned** W2 | Local gazetteer/cache; optional cloud geocode behind env; N-match → ask candidates |
 | Fat local place aliases | **Planned** W2 | Grow beyond INIT-011 tiny table; **not** full GeoNames in git |
 | Open-place bank + cues + frames | **Planned** W3 | `where is` / POI hygiene; re-precompute if bank changes |

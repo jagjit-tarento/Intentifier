@@ -2,7 +2,7 @@
 
 Feature map and verify inventory for Intentifier. Must stay aligned with [as-built](../docs/specification/as-built/implementation-status.md).
 
-**Initiatives:** [INIT-INTENTIFIER-001](../docs/specification/product/INIT-INTENTIFIER-001.md) (domain — **Done**) · [INIT-INTENTIFIER-002](../docs/specification/product/INIT-INTENTIFIER-002.md) (TUI — **Done**) · [INIT-INTENTIFIER-003](../docs/specification/product/INIT-INTENTIFIER-003.md) (capability→intent — **Done**) · [INIT-INTENTIFIER-004](../docs/specification/product/INIT-INTENTIFIER-004.md) (latency — **Done**) · [INIT-INTENTIFIER-005](../docs/specification/product/INIT-INTENTIFIER-005.md) (runtime session — **Done**) · [INIT-INTENTIFIER-006](../docs/specification/product/INIT-INTENTIFIER-006.md) (arg extract — **Done**) · [INIT-INTENTIFIER-007](../docs/specification/product/INIT-INTENTIFIER-007.md) (confidence-gated tool path — **Done**) · [INIT-INTENTIFIER-008](../docs/specification/product/INIT-INTENTIFIER-008.md) (assistant reliability — **Done**) · [INIT-INTENTIFIER-009](../docs/specification/product/INIT-INTENTIFIER-009.md) (optional spaCy extract — **Done**, remain opt-in) · [INIT-INTENTIFIER-010](../docs/specification/product/INIT-INTENTIFIER-010.md) (extract reliability — **Done**, remain `regex`) · [INIT-INTENTIFIER-011](../docs/specification/product/INIT-INTENTIFIER-011.md) (Indian vernacular — **Done**) · [INIT-INTENTIFIER-012](../docs/specification/product/INIT-INTENTIFIER-012.md) (India production NLU — **Accepted**, W0 Done)
+**Initiatives:** [INIT-INTENTIFIER-001](../docs/specification/product/INIT-INTENTIFIER-001.md) (domain — **Done**) · [INIT-INTENTIFIER-002](../docs/specification/product/INIT-INTENTIFIER-002.md) (TUI — **Done**) · [INIT-INTENTIFIER-003](../docs/specification/product/INIT-INTENTIFIER-003.md) (capability→intent — **Done**) · [INIT-INTENTIFIER-004](../docs/specification/product/INIT-INTENTIFIER-004.md) (latency — **Done**) · [INIT-INTENTIFIER-005](../docs/specification/product/INIT-INTENTIFIER-005.md) (runtime session — **Done**) · [INIT-INTENTIFIER-006](../docs/specification/product/INIT-INTENTIFIER-006.md) (arg extract — **Done**) · [INIT-INTENTIFIER-007](../docs/specification/product/INIT-INTENTIFIER-007.md) (confidence-gated tool path — **Done**) · [INIT-INTENTIFIER-008](../docs/specification/product/INIT-INTENTIFIER-008.md) (assistant reliability — **Done**) · [INIT-INTENTIFIER-009](../docs/specification/product/INIT-INTENTIFIER-009.md) (optional spaCy extract — **Done**, remain opt-in) · [INIT-INTENTIFIER-010](../docs/specification/product/INIT-INTENTIFIER-010.md) (extract reliability — **Done**, remain `regex`) · [INIT-INTENTIFIER-011](../docs/specification/product/INIT-INTENTIFIER-011.md) (Indian vernacular — **Done**) · [INIT-INTENTIFIER-012](../docs/specification/product/INIT-INTENTIFIER-012.md) (India production NLU — **Accepted**, W0–W1 Done)
 
 ## Layout
 
@@ -10,7 +10,7 @@ Feature map and verify inventory for Intentifier. Must stay aligned with [as-bui
 |------|------|
 | `tests/unit/` | Mocked unit tests — collected by `make test` (includes async Textual Pilot) |
 | `tests/verify/` | Live / scripted verify — **not** pytest-collected |
-| `tests/fixtures/` | Mini intent banks / sentences / gold / `assistant_eval.tsv` + `assistant_eval_in.tsv` (INIT-008/011) |
+| `tests/fixtures/` | Mini intent banks / sentences / gold / `assistant_eval.tsv` + `assistant_eval_in.tsv` + open-place suites (INIT-008/011/012) |
 
 ## Prerequisites
 
@@ -37,6 +37,8 @@ VERIFY_HF=0 poetry run python -m tests.verify.verify_assistant_eval
 poetry run python -m tests.verify.verify_extract_bakeoff
 VERIFY_SPACY=0 poetry run python -m tests.verify.verify_extract_bakeoff
 poetry run python -m tests.verify.verify_extract_baseline_in
+poetry run python -m tests.verify.verify_extract_baseline_open_place
+VERIFY_HF=0 poetry run python -m tests.verify.verify_assistant_eval_open_place
 VERIFY_HF=0 poetry run python -m tests.verify.verify_all
 poetry run python -m tests.verify.verify_all
 ```
@@ -103,6 +105,7 @@ poetry run python -m tests.verify.verify_all
 | INIT-011 W3 strong-rule Hinglish frames | `test_rules_in.py`, `test_extract_args.py`, `test_args_gold_in.py` | `verify_extract_baseline_in` | nav/distance/reminder synonyms; surface reminder time; strong-rule 100%; W3 progress; `INIT011_IN_REPORT=w1\|w2` for prior |
 | INIT-011 W4 bank + P0 Hinglish cues | `test_cues.py`, `test_bank_collisions.py`, `test_intents.py` | `verify_assistant_eval`, `verify_precompute_hf_fixture` | P0/P1 additive Hinglish paraphrases; P0 cues; re-precompute; EN floors ≥90%/≥92% |
 | INIT-011 W5 dual IN acceptance | `test_assistant_eval_in.py`, `test_arg_fillers.py`, `test_cues.py` | `verify_assistant_eval_in`, `verify_extract_baseline_in`, `verify_assistant_eval` | `assistant_eval_in` ≥20; IN classify ≥80%/≥85%; extract ≥90% + strong-rule 100%; music `gaana chalao`; dual-acceptance report |
+| INIT-012 W1 open-place baseline | `test_args_gold_open_place.py`, `test_assistant_eval_open_place.py` | `verify_extract_baseline_open_place`, `verify_assistant_eval_open_place` | surface-form gold ≥16; classify suite ≥15; baseline report; load-smoke; no floors; INIT-011 reports untouched |
 
 ## Verify inventory
 
@@ -122,5 +125,7 @@ poetry run python -m tests.verify.verify_all
 | `verify_llm_openai_compat` | INIT-008 W5 | **live** (PASS or SKIP; needs `LLM_PORT=openai_compat` + key) |
 | `verify_extract_bakeoff` | INIT-010 W6 (extends W1) | **live** (PASS; regex always; hybrid+spacy when model present; W6 Decision report; `VERIFY_SPACY=0` → results-only nospacy artifact) |
 | `verify_extract_baseline_in` | INIT-011 W1–W5 | **live** (PASS; regex-only on IN gold; default W5 acceptance floors overall ≥90% + strong-rule 100%, no W1–W3 clobber; `INIT011_IN_REPORT=w1\|w2\|w3` → prior reports) |
+| `verify_extract_baseline_open_place` | INIT-012 W1 | **live** (PASS; regex-only on open-place gold; writes Open-Place-Baseline W1 extract section; report-only) |
+| `verify_assistant_eval_open_place` | INIT-012 W1 | **live** (PASS or SKIP; MiniLM measure; fills classify section of Open-Place-Baseline W1; no floor) |
 | `verify_full_bank_acceptance` | INIT-010 W6 | **live** (PASS or SKIP classify if `VERIFY_HF=0`; writes Full-Bank-Acceptance W6 report) |
 | `verify_all` aggregator | all | **live** |

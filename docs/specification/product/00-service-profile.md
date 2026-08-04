@@ -24,7 +24,7 @@
 | Optional spaCy extract backend (INIT-009 **Done** — remain opt-in; default `regex`) | spaCy as unconditional default; `md`/`lg`/`trf` models; spaCy for classify |
 | Full-bank extract reliability (INIT-010 **Done** — remain default `regex`; `hybrid` opt-in): ASR gold, structured slots, validators, ask-merge, Pi bake-off | spaCy-first as default; always-on LLM extract; larger spaCy models |
 | Indian vernacular readiness (INIT-011 **Done** — W0–W5; S1–S6 Met): dual EN/IN suites; gazetteer + Hinglish frames/cues; remain `regex` | Devanagari; Indic NER as default; localized ask copy; full GeoNames |
-| India production NLU (INIT-012 **Accepted** — W0 Done; W1–W5 Planned): hybrid on-device fast path + soft-fail cloud PlaceResolve / LLM repair; open-place suite; encoder bake-off | Always-on LLM classify; always-on cloud geocode; Devanagari; Indic NER default; full GeoNames in git |
+| India production NLU (INIT-012 **Accepted** — W0–W1 Done; W2–W5 Planned): open-place baseline live; hybrid PlaceResolve / LLM repair Planned | Always-on LLM classify; always-on cloud geocode; Devanagari; Indic NER default; full GeoNames in git |
 | Textual TUI: type / select / random / batch | **Typer / Click CLI** (removed by INIT-002) |
 | Tabular run logs + batch summary (`results/`) | Shipping embedding artifacts in git |
 | Library APIs for TUI + tests (`classify`, `run_batch`, …) | Multi-tenant HTTP service |
