@@ -16,13 +16,13 @@ adr: docs/specification/adr/ADR-011-india-production-nlu.md
 **Active slice:** **W3** — open-place bank/cues/frames (after W2 PlaceResolve).  
 **W0 tip:** `7b687c0`  
 **W1 tip:** `a71e6ae`  
-**W2 tip:** (deliver commit — PlaceResolve; S3 Met)
+**W2 tip:** `9532a6f`
 
 | Wave | Status | Tip / note |
 |------|--------|------------|
 | W0 | **Done** | Spec + ADR-011 @ `7b687c0` |
 | W1 | **Done** | Open-place baseline @ `a71e6ae` — extract 75.0%; classify 33.3%/46.7% |
-| W2 | **Done** | PlaceResolve + fat table + thin ask hook; S3 Met |
+| W2 | **Done** | PlaceResolve + fat table + thin ask hook; S3 Met @ `9532a6f` |
 | W3 | **Planned** | Open-place bank/cues/frames |
 | W4 | **Planned** | Multilingual encoder bake-off |
 | W5 | **Planned** | LLM structured repair + acceptance close |
