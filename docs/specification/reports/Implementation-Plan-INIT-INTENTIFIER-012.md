@@ -18,7 +18,7 @@ adr: docs/specification/adr/ADR-011-india-production-nlu.md
 **W1 tip:** `a71e6ae`  
 **W2 tip:** `9532a6f`  
 **W3 tip:** `8319823`  
-**W4 tip:** _(deliver commit — remain MiniLM; S5 Met)_
+**W4 tip:** `b57e8d9`
 
 | Wave | Status | Tip / note |
 |------|--------|------------|
@@ -26,7 +26,7 @@ adr: docs/specification/adr/ADR-011-india-production-nlu.md
 | W1 | **Done** | Open-place baseline @ `a71e6ae` |
 | W2 | **Done** | PlaceResolve @ `9532a6f` |
 | W3 | **Done** | Bank/cues/frames @ `8319823` |
-| W4 | **Done** | Encoder bake-off **remain** MiniLM — EN candidate 89.5% < 90%; report W4 |
+| W4 | **Done** | Encoder bake-off **remain** MiniLM @ `b57e8d9` — EN 89.5% < 90% |
 | W5 | **Planned** | LLM structured repair + acceptance close |
 
 ---
@@ -73,7 +73,7 @@ adr: docs/specification/adr/ADR-011-india-production-nlu.md
 | W1 | `a71e6ae` | Open-place baseline |
 | W2 | `9532a6f` | PlaceResolve + ask |
 | W3 | `8319823` | Bank/cues/frames; S4 Met |
-| W4 | _(deliver)_ | Bake-off remain MiniLM; S5 Met |
+| W4 | `b57e8d9` | Bake-off remain MiniLM; S5 Met |
 
 **GOAL-W4:** Met S5 — Pi report MiniLM vs multilingual; remain (EN floors); CI SKIP path; no 008 clobber.
 
