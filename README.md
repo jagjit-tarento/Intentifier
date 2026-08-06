@@ -1,6 +1,6 @@
 # Intentifier
 
-Local **Textual TUI** (and library) for benchmarking hierarchical intent identification: probe embeddings vs precomputed capability → intent centroids, constrained arg extract, and confidence-gated tool invoke vs LLM fallback.
+Local **Textual TUI** (and library) for benchmarking hierarchical intent identification: probe embeddings vs precomputed capability → intent centroids, constrained arg extract (incl. Latin Hinglish / open-place frames), PlaceResolve, and confidence-gated tool invoke vs soft-fail structured LLM repair.
 
 Requires **Python 3.11+** and [Poetry](https://python-poetry.org/).
 
@@ -38,7 +38,8 @@ Copy `.env.example` → `.env`. Important knobs:
 | `EXTRACT_ENGINE` | `regex` (default), `hybrid` (regex-first / spaCy-on-miss), or `spacy` |
 | `ROUTE_*` | Confidence gate, margins, boost, abstain |
 | `TOOL_PORT` | Tool invoke (`fake` by default) |
-| `LLM_PORT` / `LLM_MODEL` | LLM repair / knowledge (`fake` or `openai_compat`) |
+| `PLACE_RESOLVE_PORT` | Place alias resolve (`fake` local gazetteer; cloud later) |
+| `LLM_PORT` / `LLM_MODEL` | Structured LLM repair / knowledge (`fake` or `openai_compat`) |
 | `VERIFY_HF` | Live HF verify (`0` skips download/encode) |
 
 Optional spaCy extract (INIT-009 trial):
@@ -83,4 +84,4 @@ Domain APIs (`classify`, `classify_and_extract`, `run_batch`, loaders, route / t
 Product truth: [docs/specification/README.md](docs/specification/README.md).  
 As-built: [docs/specification/as-built/implementation-status.md](docs/specification/as-built/implementation-status.md).
 
-Initiatives **INIT-INTENTIFIER-001** through **008** are Done. No active INIT.
+Initiatives **INIT-INTENTIFIER-001** through **012** are Done (India production NLU closed). No active INIT.
