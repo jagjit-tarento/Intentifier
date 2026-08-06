@@ -50,6 +50,18 @@
 | Assistant reliability (INIT-008 close) | **Done** | INIT-008 W6 — Select/Type scroll; S8 Met |
 | Optional spaCy extract + session preload | **Done** (opt-in) | INIT-009 W0–W4 — remain `EXTRACT_ENGINE=regex`; spaCy optional; S1–S5 Met |
 | Full-bank extract reliability (ASR gold, structured slots, hybrid, ask-merge) | **Done** | INIT-010 W0–W6 (S1–S7 Met); W6 remain `regex` (RSS); acceptance report |
+| Indian vernacular readiness (Latin Hinglish) | **Done** | INIT-011 W0–W5; S1–S6 Met — dual EN/IN acceptance; remain `regex` |
+| INIT-011 IN extract gold + baseline | **Done** | INIT-011 W1 — `args_gold_in` / `args_gold_asr_in`; `verify_extract_baseline_in`; S2 Met |
+| INIT-011 gazetteer + Hinglish filler frames | **Done** | INIT-011 W2 — `gazetteer_in` + place/contact/clock frames; progress report; S3 Met |
+| INIT-011 strong-rule Hinglish frames | **Done** | INIT-011 W3 — nav/distance/reminder synonyms; strong-rule exact 100%; S4 Met |
+| INIT-011 bank paraphrases + P0 Hinglish cues | **Done** | INIT-011 W4 — P0/P1 additive Hinglish; cues; re-precompute; EN floors hold; S5 Met |
+| INIT-011 dual IN acceptance | **Done** | INIT-011 W5 — `assistant_eval_in`; music filler; IN floors; dual-acceptance report; S6 Met |
+| India production NLU (hybrid PlaceResolve + soft-fail cloud) | **Done** | INIT-012 W0–W5; S1–S6 Met — remain MiniLM; `{intent,args}` repair; dual/open acceptance |
+| INIT-012 open-place baseline | **Done** | INIT-012 W1 — `args_gold_open_place` / `assistant_eval_open_place`; baseline report; S2 Met |
+| INIT-012 PlaceResolve + fat gazetteer | **Done** | INIT-012 W2 — `PlaceResolvePort` + Fake; ≥50 aliases; N→ask candidates; S3 Met |
+| INIT-012 open-place bank/cues/frames | **Done** | INIT-012 W3 — bank/cues/`kahan hai` frames; ask-gold; progress report; S4 Met |
+| INIT-012 multilingual encoder bake-off | **Done** | INIT-012 W4 — remain MiniLM (EN floors); S5 Met |
+| INIT-012 LLM structured repair + acceptance | **Done** | INIT-012 W5 — `{intent,args}`; Fake scripted; dual/open acceptance; S6 Met |
 
 ## Verification matrix
 
@@ -87,14 +99,16 @@
 | classify→extract + TSV args cols | yes | skip-or-pass | INIT-006 W3/W4; units + live header asserts |
 | TUI args + missing display | yes | skip-or-pass | INIT-006 W4; Pilot + type/select/random label prefixes |
 | Assistant eval suite (§5f) | yes | skip-or-pass | INIT-008 W1/W2; `test_assistant_eval_*`; `verify_assistant_eval` floors |
-| Embedder bake-off | n/a | skip-or-pass | INIT-008 W1; `verify_embedder_bakeoff`; keep MiniLM |
+| Embedder bake-off | yes (W4 gate math) | skip-or-pass | INIT-008 W1 keep MiniLM; INIT-012 W4 `verify_encoder_bakeoff_012` **remain** MiniLM |
 | Bank collision hygiene | yes | skip-or-pass | INIT-008 W2; `test_bank_collisions`; suite remeasure |
 | Optional spaCy extract + session preload | yes | skip-or-pass | INIT-009 W0–W4 Done; `test_spacy_extract` / `test_runtime` / `test_pipeline`; `verify_extract_bakeoff`; remain opt-in |
 | Full-bank extract reliability (INIT-010) | yes (W1–W6) | skip-or-pass | W6 hybrid bake-off + acceptance (`verify_extract_bakeoff` / `verify_full_bank_acceptance`); remain `regex` |
+| Indian vernacular (INIT-011) | yes (W1–W5) | skip-or-pass | extract floors; `verify_assistant_eval` + `verify_assistant_eval_in`; dual-acceptance W5 |
+| India production NLU (INIT-012) | yes (W1–W5) | yes (W1 extract; W3 progress; W5 acceptance); skip-or-pass (classify HF + W4 bake-off) | W1–W4 Done; W5 Dual-Open-Acceptance; INIT Done |
 
 ## Testing harness
 
-Domain: [`INIT-INTENTIFIER-001`](../product/INIT-INTENTIFIER-001.md). Surface: [`INIT-INTENTIFIER-002`](../product/INIT-INTENTIFIER-002.md) (**Done** on `main`). Hierarchy: [`INIT-INTENTIFIER-003`](../product/INIT-INTENTIFIER-003.md) (**Done**). Latency: [`INIT-INTENTIFIER-004`](../product/INIT-INTENTIFIER-004.md) (**Done**). Runtime session: [`INIT-INTENTIFIER-005`](../product/INIT-INTENTIFIER-005.md) (**Done**). Arg extract: [`INIT-INTENTIFIER-006`](../product/INIT-INTENTIFIER-006.md) (**Done**). Confidence-gated tool path: [`INIT-INTENTIFIER-007`](../product/INIT-INTENTIFIER-007.md) (**Done**). Assistant reliability: [`INIT-INTENTIFIER-008`](../product/INIT-INTENTIFIER-008.md) (**Done** — W0–W6; S1–S8 Met). Optional spaCy extract: [`INIT-INTENTIFIER-009`](../product/INIT-INTENTIFIER-009.md) (**Done** — W0–W4; S1–S5 Met; remain opt-in). Extract reliability: [`INIT-INTENTIFIER-010`](../product/INIT-INTENTIFIER-010.md) (**Done** — W0–W6; S1–S7 Met; remain `regex`). Feature map: [`tests/README.md`](../../../tests/README.md).
+Domain: [`INIT-INTENTIFIER-001`](../product/INIT-INTENTIFIER-001.md). Surface: [`INIT-INTENTIFIER-002`](../product/INIT-INTENTIFIER-002.md) (**Done** on `main`). Hierarchy: [`INIT-INTENTIFIER-003`](../product/INIT-INTENTIFIER-003.md) (**Done**). Latency: [`INIT-INTENTIFIER-004`](../product/INIT-INTENTIFIER-004.md) (**Done**). Runtime session: [`INIT-INTENTIFIER-005`](../product/INIT-INTENTIFIER-005.md) (**Done**). Arg extract: [`INIT-INTENTIFIER-006`](../product/INIT-INTENTIFIER-006.md) (**Done**). Confidence-gated tool path: [`INIT-INTENTIFIER-007`](../product/INIT-INTENTIFIER-007.md) (**Done**). Assistant reliability: [`INIT-INTENTIFIER-008`](../product/INIT-INTENTIFIER-008.md) (**Done** — W0–W6; S1–S8 Met). Optional spaCy extract: [`INIT-INTENTIFIER-009`](../product/INIT-INTENTIFIER-009.md) (**Done** — W0–W4; S1–S5 Met; remain opt-in). Extract reliability: [`INIT-INTENTIFIER-010`](../product/INIT-INTENTIFIER-010.md) (**Done** — W0–W6; S1–S7 Met; remain `regex`). Indian vernacular: [`INIT-INTENTIFIER-011`](../product/INIT-INTENTIFIER-011.md) (**Done** — W0–W5; S1–S6 Met). Feature map: [`tests/README.md`](../../../tests/README.md).
 
 | Item | Value |
 |------|-------|
@@ -140,7 +154,7 @@ Domain: [`INIT-INTENTIFIER-001`](../product/INIT-INTENTIFIER-001.md). Surface: [
 | Absolute latency SLOs in CI | Out of INIT-004 |
 | Hot-reload embedder without TUI restart | Out of INIT-005 v1 — change `.env`, re-precompute, restart |
 | Live Cara tool execute / HTTP adapter | Optional behind `TOOL_PORT`; FakeToolPort for Done (INIT-007/008) |
-| LLM slot-fill / repair | Fake **live**; real `openai_compat` adapter **live-optional** INIT-008 W5 |
+| LLM slot-fill / repair | Fake **live**; real `openai_compat` **live-optional**; INIT-012 W5 structured `{intent, args}` |
 | Arg schemas for full intent bank | **Delivered** INIT-007 W1 (was OOS INIT-006) |
 | Ask-for-missing → merge → re-check dialogue | **Done** INIT-010 W5 (Type; sticky + merge C; Select deferred) |
 | ASR-style args gold + false-complete metric | **Done** INIT-010 W1 (`args_gold_asr.tsv`; bake-off report-only false-complete) |
@@ -150,3 +164,7 @@ Domain: [`INIT-INTENTIFIER-001`](../product/INIT-INTENTIFIER-001.md). Surface: [
 | Structured music / call arg schemas | **Done** INIT-010 W3 (`music_play` xor track/query; `make_call` contact gold) |
 | Pipe-delimited Cara formatter that invokes tools | **Deferred** — live Cara HTTP still optional |
 | Live Cara/LLM required for Done | Out of INIT-007/008/010 — fakes satisfy CI Done |
+| Devanagari / Indic NER as default | **Deferred** past INIT-012 (ADR-011); Latin primary; PlaceResolve not NER |
+| Multilingual embedder promote | **Done** INIT-012 W4 bake-off — **remain** MiniLM (`paraphrase-multilingual-MiniLM-L12-v2` EN intent 89.5% < 90%) |
+| PlaceResolve + soft-fail cloud LLM repair | PlaceResolve **Done** INIT-012 W2; structured `{intent,args}` repair **Done** W5 (Fake CI; openai_compat optional) |
+| Localized ask-merge / abstain copy | **Deferred** past INIT-011/012 (English remain) |

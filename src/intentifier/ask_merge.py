@@ -26,7 +26,7 @@ def merge_nonempty(prior: dict[str, str], new: dict[str, str]) -> dict[str, str]
 def args_result_from_filled(intent_id: str, filled: dict[str, str]) -> ArgsResult:
     """Apply schema constraints + enum validators to a merged fill dict."""
     intent_schema = _resolve_schema(intent_id, None)
-    filled2, missing, strength = _finalize_filled(
+    filled2, missing, strength, place_candidates = _finalize_filled(
         dict(filled),
         intent_schema,
         strong_rule=intent_id in _RULES,
@@ -38,6 +38,7 @@ def args_result_from_filled(intent_id: str, filled: dict[str, str]) -> ArgsResul
         missing_required=missing,
         unused_spans=(),
         rule_strength=strength,
+        place_candidates=place_candidates,
     )
 
 

@@ -15,9 +15,15 @@ REGISTERED = (
     "tests.verify.verify_tui_select_random",
     "tests.verify.verify_tui_batch_summary",
     "tests.verify.verify_embedder_bakeoff",
+    "tests.verify.verify_encoder_bakeoff_012",
     "tests.verify.verify_assistant_eval",
+    "tests.verify.verify_assistant_eval_in",
     "tests.verify.verify_llm_openai_compat",
     "tests.verify.verify_extract_bakeoff",
+    "tests.verify.verify_extract_baseline_in",
+    "tests.verify.verify_extract_baseline_open_place",
+    "tests.verify.verify_assistant_eval_open_place",
+    "tests.verify.verify_dual_open_acceptance_012",
     "tests.verify.verify_full_bank_acceptance",
 )
 

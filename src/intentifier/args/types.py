@@ -15,3 +15,4 @@ class ArgsResult:
     missing_required: tuple[str, ...]
     unused_spans: tuple[str, ...] = ()
     rule_strength: float = 1.0
+    place_candidates: tuple[str, ...] = ()

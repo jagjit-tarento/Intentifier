@@ -8,6 +8,7 @@ from typing import Any
 from intentifier.args.default_extract import default_fill
 from intentifier.args.engine_ctx import extract_context, get_extract_engine
 from intentifier.args.fillers import fill_by_schema
+from intentifier.args.gazetteer_in import normalize_filled_args
 from intentifier.args.rules_distance import extract_distance
 from intentifier.args.rules_navigate import extract_navigate_direct
 from intentifier.args.rules_reminder import extract_set_reminder
@@ -21,6 +22,8 @@ from intentifier.args.spacy_nlp import SpacyUnavailableError, get_spacy_nlp
 from intentifier.args.types import ArgsResult
 from intentifier.args.validate import apply_enum_validators
 from intentifier.config import Settings
+from intentifier.place_resolve import apply_place_resolve, default_place_resolve_port
+from intentifier.place_resolve.base import PlaceResolvePort
 
 _RULES: dict[str, Callable[[str, IntentArgSchema], dict[str, str]]] = {
     "navigate_direct": extract_navigate_direct,
@@ -86,11 +89,19 @@ def _finalize_filled(
     intent_schema: IntentArgSchema,
     *,
     strong_rule: bool,
-) -> tuple[dict[str, str], tuple[str, ...], float]:
+    place_resolve: PlaceResolvePort | None = None,
+) -> tuple[dict[str, str], tuple[str, ...], float, tuple[str, ...]]:
     filled, missing = _apply_schema_constraints(filled, intent_schema)
     filled, cleared = apply_enum_validators(filled, intent_schema)
     if cleared:
         filled, missing = _apply_schema_constraints(filled, intent_schema)
+    # INIT-011/012: honorific + unique alias, then PlaceResolve (1→canon; N→ask).
+    filled = normalize_filled_args(filled)
+    filled, place_candidates = apply_place_resolve(
+        filled,
+        place_resolve if place_resolve is not None else default_place_resolve_port(),
+    )
+    filled, missing = _apply_schema_constraints(filled, intent_schema)
     if strong_rule:
         strength = STRENGTH_STRONG_COMPLETE if not missing else STRENGTH_STRONG_INCOMPLETE
     elif not filled:
@@ -99,7 +110,7 @@ def _finalize_filled(
         strength = STRENGTH_STRONG_INCOMPLETE
     else:
         strength = STRENGTH_STRONG_COMPLETE
-    return filled, missing, strength
+    return filled, missing, strength, place_candidates
 
 
 def _extract_args_inner(
@@ -123,12 +134,16 @@ def _extract_args_inner(
     rule = _RULES.get(intent_id)
     if rule is not None:
         filled = dict(rule(text, intent_schema))
-        filled, missing, strength = _finalize_filled(filled, intent_schema, strong_rule=True)
+        filled, missing, strength, place_candidates = _finalize_filled(
+            filled, intent_schema, strong_rule=True
+        )
         # Strong rules stay regex SSOT on hit; on miss, hybrid/spacy type fillers
         # may recover place / clock / contact (INIT-010 hybrid on-miss).
         if missing and get_extract_engine() in {"hybrid", "spacy"}:
             filled = _merge_engine_fills_for_missing(text, intent_schema, filled, missing)
-            filled, missing, strength = _finalize_filled(filled, intent_schema, strong_rule=True)
+            filled, missing, strength, place_candidates = _finalize_filled(
+                filled, intent_schema, strong_rule=True
+            )
         return ArgsResult(
             intent_id=intent_id,
             cara_action=intent_schema.cara_action,
@@ -136,11 +151,14 @@ def _extract_args_inner(
             missing_required=missing,
             unused_spans=(),
             rule_strength=strength,
+            place_candidates=place_candidates,
         )
 
     # Type-platform path (INIT-008 W3) — never raise for known schema ids
     filled = dict(default_fill(text, intent_schema))
-    filled, missing, strength = _finalize_filled(filled, intent_schema, strong_rule=False)
+    filled, missing, strength, place_candidates = _finalize_filled(
+        filled, intent_schema, strong_rule=False
+    )
     return ArgsResult(
         intent_id=intent_id,
         cara_action=intent_schema.cara_action,
@@ -148,6 +166,7 @@ def _extract_args_inner(
         missing_required=missing,
         unused_spans=(),
         rule_strength=strength,
+        place_candidates=place_candidates,
     )
 
 

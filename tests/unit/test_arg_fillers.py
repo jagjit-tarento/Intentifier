@@ -69,6 +69,17 @@ def test_fill_text_music_structured() -> None:
     assert fill_text(text, _arg("text"), name="query") is None
 
 
+def test_fill_text_music_gaana_chalao() -> None:
+    text = "gaana chalao Tum Hi Ho"
+    assert fill_text(text, _arg("text"), name="track") == "Tum Hi Ho"
+    assert fill_text(text, _arg("text"), name="query") is None
+    asr = "gaana chalao tum hi ho"
+    assert fill_text(asr, _arg("text"), name="track") == "tum hi ho"
+    pe = "Spotify pe Believer chalao"
+    assert fill_text(pe, _arg("text"), name="track") == "Believer"
+    assert fill_text(pe, _arg("text"), name="platform") == "spotify"
+
+
 def test_fill_text_music_vague_query() -> None:
     text = "Play some jazz"
     assert fill_text(text, _arg("text"), name="track") is None
@@ -78,4 +89,57 @@ def test_fill_text_music_vague_query() -> None:
 def test_fill_clock_tomorrow() -> None:
     assert (
         fill_clock_or_datetime("flights to Delhi tomorrow", _arg("clock_or_datetime")) == "tomorrow"
+    )
+
+
+def test_fill_place_mein_location() -> None:
+    assert (
+        fill_place("bangalore mein mausam kaisa hai", _arg("place"), name="location") == "bangalore"
+    )
+    assert (
+        fill_place("kal bangalore mein barish hogi kya", _arg("place"), name="location")
+        == "bangalore"
+    )
+
+
+def test_fill_place_ke_paas_near() -> None:
+    assert (
+        fill_place("Cubbon Park ke paas restaurants dikhao", _arg("place"), name="near")
+        == "Cubbon Park"
+    )
+
+
+def test_fill_place_ka_traffic_destination() -> None:
+    assert (
+        fill_place("Whitefield ka traffic kaisa hai", _arg("place"), name="destination")
+        == "Whitefield"
+    )
+
+
+def test_fill_text_ko_call_contact() -> None:
+    assert fill_text("Neha ko call karo", _arg("text"), name="contact") == "Neha"
+
+
+def test_fill_text_ke_paas_query() -> None:
+    assert (
+        fill_text("Cubbon Park ke paas restaurants dikhao", _arg("text"), name="query")
+        == "restaurants"
+    )
+
+
+def test_fill_text_kahan_hai_query() -> None:
+    assert fill_text("Koramangala kahan hai", _arg("text"), name="query") == "Koramangala"
+    assert fill_text("Gandhi Nagar kahan hai", _arg("text"), name="query") == "Gandhi Nagar"
+    assert fill_text("nazdeek hospital kahan hai", _arg("text"), name="query") is None
+
+
+def test_fill_place_nazdeek_does_not_pollute_near() -> None:
+    assert fill_place("nazdeek hospital kahan hai", _arg("place"), name="near") is None
+    assert fill_text("nazdeek hospital kahan hai", _arg("text"), name="place_type") == "hospital"
+
+
+def test_fill_clock_kal_subah() -> None:
+    assert (
+        fill_clock_or_datetime("remind me kal subah", _arg("clock_or_datetime"))
+        == "tomorrow morning"
     )

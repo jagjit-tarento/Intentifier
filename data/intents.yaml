@@ -23,6 +23,9 @@ capabilities:
         - Can you navigate me to my favorite restaurant?
         - Can you please start the navigation to Madhavan Park?
         - Can you navigate me to Burger King?
+        - le chalo Indiranagar
+        - chalo Cubbon Park
+        - mujhe airport le chalo
       navigate_with_stops:
         description: I want navigation to a destination with one or more stops along the way.
         examples:
@@ -56,6 +59,9 @@ capabilities:
         - How far is church street
         - how far church street
         - How far Lal Bagh
+        - mysore se bangalore kitna door
+        - bangalore se chennai kitna door hai
+        - airport se kitna door hai
       traffic:
         description: I want traffic conditions for an area.
         examples:
@@ -63,6 +69,8 @@ capabilities:
         - What's the traffic like? What's my current location?
         - How bad is the traffic near Indiranagar right now?
         - Is there heavy traffic on Outer Ring Road?
+        - Whitefield ka traffic kaisa hai
+        - Outer Ring Road pe traffic bahut hai kya
       transit_directions:
         description: I want public transport options like metro or bus to a destination.
         examples:
@@ -74,6 +82,8 @@ capabilities:
           available in Bangalore?
         - Hey Kara, please suggest me the metro that I can use if I have to go to Whitefield right now.
         - How long by bus to Electronic City?
+        - Whitefield ke liye metro kaise jaaye
+        - Electronic City bus se kitna time lagega
   places:
     description: I want to find nearby or named places and points of interest.
     intents:
@@ -91,6 +101,8 @@ capabilities:
         - Find charging stations near me
         - Show nearby EV charging stations
         - Where can I find a petrol pump nearby?
+        - paas mein restaurants dikhao
+        - nazdeek hospital kahan hai
       places_search_text:
         description: I want to find a specific place or named venue nearby.
         examples:
@@ -102,6 +114,16 @@ capabilities:
         - Find nearby Citroen service centers in Bangalore
         - Then can you please tell me which is the nearest McDonald's?
         - Find Tesla nearby
+        - nearest McDonald's kahan hai
+        - Cubbon Park ke paas parking dikhao
+        - where is Gandhi Nagar?
+        - Where is Koramangala?
+        - where's Indiranagar
+        - where is HSR Layout?
+        - where is Cubbon Park?
+        - Gandhi Nagar kahan hai
+        - Koramangala kahan hai
+        - find Gandhi Nagar near me
       on_route_places:
         description: I want places along my route between here and a destination.
         examples:
@@ -123,6 +145,8 @@ capabilities:
         - Hey Kara, can you play Kamli Kamli song from Dhoom 3 for me?
         - Ha okay so can you play Naaninna Mariyallare on YouTube music?
         - Can you please play Believer on YouTube music?
+        - gaana chalao Tum Hi Ho
+        - Spotify pe Believer chalao
       play_favorite_song:
         description: I want to play my favorite song.
         examples:
@@ -200,6 +224,9 @@ capabilities:
         - Please set one more time-based reminder at 7:00 p.m. today asking me to send a report to my
           manager.
         - Let's try with a reminder. Set up a reminder in 5 minutes to drink coffee.
+        - kal subah yaad dilana call mom
+        - aaj shaam ko yaad dilana buy milk
+        - 7 baje yaad dilana take medicine
       cancel_reminder:
         description: I want to delete, cancel, or clear one or more of my reminders.
         examples:
@@ -227,6 +254,8 @@ capabilities:
         - Lara, can you please call my brother?
         - Can you make a phone call to the roadside assistance?
         - Ekara call on the number 920717048.
+        - Neha ko call karo
+        - papa ko phone lagao
       sos:
         description: I am in an emergency and need SOS, ambulance, fire, or roadside help.
         examples:
@@ -249,6 +278,8 @@ capabilities:
         - How is the weather in my location?
         - Would it be snowing there?
         - Hi, what is the time and how is the weather in my location?
+        - bangalore mein mausam kaisa hai
+        - aaj mausam kaisa hai
       future_weather:
         description: I want a weather forecast for tomorrow or the next few days.
         examples:
@@ -274,6 +305,8 @@ capabilities:
         - Will it rain tomorrow in Bangalore?
         - Is it going to rain later today?
         - Do I need an umbrella for the rain tomorrow?
+        - kal bangalore mein barish hogi kya
+        - aaj barish hogi kya
       uv_index:
         description: I want the UV index for a city.
         examples:
